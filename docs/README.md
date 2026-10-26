@@ -142,6 +142,9 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   entrada (com membro opcional), pedir saída, contas (saldo inicial, renomear, arquivar) e categorias, cancelar e estornar na
   própria linha. No backend, `reversedBy` em todo lançamento, para a tela só oferecer "Estornar" quando cabe. Conferida no
   navegador contra a API real, no banco de teste.
+- ✅ **Fatia 2, Finanças da sede** ([plano](plano-front-end.md), "Como a fatia 2 ficou"): fila de aprovação (repasse como um item
+  de duas pernas, recusa com motivo), pedir repasse, resumo financeiro do período e extrato de contribuição do membro (leitura
+  auditada). Só web; conferida contra a API real com Administrador, Diretoria e Tesoureiro de uma congregação.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -151,8 +154,11 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
    com armazenamento privado, exige decidir onde guardar os arquivos).
 3. **Fase de front-end** para todos os módulos, **planejada**: [ADR 0021](adr/0021-fase-de-front-end.md) e [`plano-front-end.md`](plano-front-end.md)
    (mapa de telas por papel e sete fatias: fundação, Finanças do Tesoureiro, Finanças da sede, início por papel, Membros,
-   Administração e acabamento). Fatias 0 e 1 entregues; a próxima é a fatia 2 (Finanças da sede: fila de aprovação,
-   repasse, painel financeiro e extrato do membro).
+   Administração e acabamento). Fatias 0, 1 e 2 entregues; a próxima é a fatia 3 (início por papel: painéis no celular para
+   Dirigente e Diretoria).
+
+4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
+   perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

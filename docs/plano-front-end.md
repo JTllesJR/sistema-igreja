@@ -135,6 +135,24 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
   liberando outro), cancelamento, pedido de saída, filtro, foco do diálogo e celular. **Não conferido no navegador:** um
   Tesoureiro de UMA congregação (as regras de escopo estão cobertas pelos testes de `logic.ts`).
 
+### Como a fatia 2 ficou (entregue)
+
+- **Telas:** `/financeiro/aprovacoes` (a fila da sede em cartões; o repasse é **um** item com as duas pernas, "sai de" e "entra
+  em"; aprovar com confirmação, recusar com motivo obrigatório; quem pediu vê "outra pessoa da sede decide" em vez dos botões),
+  `/financeiro/lancamentos/repasse` (origem entre as contas em que a pessoa lança; destinos vindos da API, que aplica a regra
+  congregação ↔ sede), `/financeiro` (resumo do período: receita, despesa, resultado, saldo, repasses e saldos iniciais à parte,
+  por categoria com barras em CSS, por congregação, por conta e pedidos pendentes) e `/financeiro/contribuicoes` (busca do
+  membro e extrato, com o aviso de leitura auditada e o filtro "últimos 12 meses").
+- **Menu:** "Aprovações" só para quem tem `finance:approve` **na sede** (a sede vem da lista de congregações; sem ela, o item não
+  aparece). "Resumo financeiro" para `finance:read`; "Contribuições" para `finance:read-individual`.
+- **Regras de tela** em `finance/logic.ts`, testadas: `groupApprovals`, `canDecide`, `requestLabel`, `validateTransfer` e
+  `toTransferRequest`. Mutação manual: 7 mutantes; o único sobrevivente ("sede desconhecida") revelou um caso sem teste (quem
+  aprova na igreja toda sem sede conhecida) e ganhou o teste.
+- **Conferida contra a API real** no banco de teste, com três pessoas (Administrador, Diretoria e Tesoureiro da Norte) criadas por
+  um script de semente: fila com 4 itens para 5 lançamentos; saldo insuficiente recusado dentro do diálogo; repasse aprovado nas
+  duas pernas; recusa sem motivo barrada; saldos do resumo conferidos à mão (sede R$ 1.200, Norte R$ 300); extrato e as leituras
+  registradas na trilha; o Tesoureiro sem "Aprovações" e com o 403 da API ao abrir a fila à mão.
+
 ## 6. Como cada fatia é conferida (critério de pronto)
 
 1. `format:check`, `lint` (com `jsx-a11y`), `typecheck`, `test` e `build` passam. A lógica nova tem teste, e os pontos críticos
