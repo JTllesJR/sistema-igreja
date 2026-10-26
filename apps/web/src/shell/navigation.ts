@@ -1,7 +1,7 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { hasPermission, hasPermissionAnywhere } from '../auth/permissions';
 
-export type IconName = 'home' | 'users' | 'building' | 'key';
+export type IconName = 'home' | 'users' | 'building' | 'key' | 'list' | 'bank';
 
 export interface NavItem {
   to: string;
@@ -25,6 +25,22 @@ export function navigationFor(user: CurrentUser): NavItem[] {
       description: 'Resumo e atalhos.',
     },
   ];
+  if (hasPermissionAnywhere(user, 'finance:read')) {
+    items.push(
+      {
+        to: '/financeiro/lancamentos',
+        label: 'Lançamentos',
+        icon: 'list',
+        description: 'Entradas, saídas e pedidos, com filtros.',
+      },
+      {
+        to: '/financeiro/contas',
+        label: 'Contas e categorias',
+        icon: 'bank',
+        description: 'Caixas e bancos, saldos e categorias.',
+      },
+    );
+  }
   if (hasPermissionAnywhere(user, 'members:read')) {
     items.push({
       to: '/membros',

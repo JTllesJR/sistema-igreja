@@ -26,7 +26,7 @@ export interface MembersApi {
 }
 
 /** Só inclui na URL o que foi informado (nada de `?search=undefined`). */
-export function toQueryString(query: ListMembersQuery): string {
+export function toQueryString(query: object): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== '') params.set(key, String(value));

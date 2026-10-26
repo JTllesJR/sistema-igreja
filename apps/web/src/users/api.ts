@@ -1,11 +1,13 @@
 import {
   roleSchema,
   temporaryPasswordResponseSchema,
+  userDirectoryEntrySchema,
   userSummarySchema,
   type CreateUserRequest,
   type Role,
   type RoleAssignmentRequest,
   type TemporaryPasswordResponse,
+  type UserDirectoryEntry,
   type UserSummary,
 } from '@igreja/contracts';
 import type { AuthorizedApi } from '../auth/authorized-api';
@@ -20,6 +22,8 @@ export interface UsersApi {
   disable(id: string): Promise<UserSummary>;
   enable(id: string): Promise<UserSummary>;
   resetPassword(id: string): Promise<TemporaryPasswordResponse>;
+  /** Troca ids por e-mails (ADR 0020): só os pedidos, até 50. Para mostrar quem pediu ou aprovou. */
+  directory(ids: readonly string[]): Promise<UserDirectoryEntry[]>;
 }
 
 export function createUsersApi(api: AuthorizedApi): UsersApi {
@@ -42,6 +46,12 @@ export function createUsersApi(api: AuthorizedApi): UsersApi {
     list: () =>
       api.request('/users', { method: 'GET' }, userSummarySchema.array()),
     roles: () => api.request('/roles', { method: 'GET' }, roleSchema.array()),
+    directory: (ids) =>
+      api.request(
+        `/users/directory?ids=${ids.map(encodeURIComponent).join(',')}`,
+        { method: 'GET' },
+        userDirectoryEntrySchema.array(),
+      ),
     create: (request) =>
       post('/users', temporaryPasswordResponseSchema, request),
     assignRole: (id, request) =>

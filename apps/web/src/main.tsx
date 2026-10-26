@@ -11,6 +11,7 @@ import { SessionProvider } from './auth/SessionProvider';
 import { SessionManager } from './auth/session';
 import { createAccountApi } from './account/api';
 import { createCongregationsApi } from './congregations/api';
+import { createFinanceApi } from './finance/api';
 import { createMembersApi } from './members/api';
 import { createUsersApi } from './users/api';
 import './index.css';
@@ -47,6 +48,7 @@ const apis = {
   members: createMembersApi(authorized),
   users: createUsersApi(authorized),
   account: createAccountApi(authorized),
+  finance: createFinanceApi(authorized),
 };
 
 createRoot(root).render(

@@ -4,7 +4,10 @@ import { AndamentoPage } from './pages/AndamentoPage';
 import { CongregacaoFormPage } from './pages/CongregacaoFormPage';
 import { CongregacoesPage } from './pages/CongregacoesPage';
 import { ContaPage } from './pages/ContaPage';
+import { ContasPage } from './pages/ContasPage';
 import { InicioPage } from './pages/InicioPage';
+import { LancamentoFormPage } from './pages/LancamentoFormPage';
+import { LancamentosPage } from './pages/LancamentosPage';
 import { LoginPage } from './pages/LoginPage';
 import { MembroFichaPage } from './pages/MembroFichaPage';
 import { MembroFormPage } from './pages/MembroFormPage';
@@ -32,6 +35,19 @@ export function App() {
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
             <Route index element={<InicioPage />} />
+            <Route
+              path="financeiro/lancamentos"
+              element={<LancamentosPage />}
+            />
+            <Route
+              path="financeiro/lancamentos/entrada"
+              element={<LancamentoFormPage mode="income" />}
+            />
+            <Route
+              path="financeiro/lancamentos/saida"
+              element={<LancamentoFormPage mode="expense" />}
+            />
+            <Route path="financeiro/contas" element={<ContasPage />} />
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="usuarios/novo" element={<UsuarioNovoPage />} />
             <Route path="conta" element={<ContaPage />} />

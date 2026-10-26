@@ -26,6 +26,8 @@ describe('navigationFor', () => {
   it('o Administrador (curinga) vê tudo o que existe', () => {
     expect(labels(user(role('Administrador', ['*'])))).toEqual([
       'Início',
+      'Lançamentos',
+      'Contas e categorias',
       'Membros',
       'Congregações',
       'Usuários',
@@ -43,7 +45,7 @@ describe('navigationFor', () => {
     expect(labels(secretary)).toEqual(['Início', 'Membros', 'Congregações']);
   });
 
-  it('o Tesoureiro não vê membros (não tem members:read)', () => {
+  it('o Tesoureiro vê o financeiro e não vê membros (não tem members:read)', () => {
     const treasurer = user(
       role(
         'Tesoureiro',
@@ -51,7 +53,12 @@ describe('navigationFor', () => {
         'c1',
       ),
     );
-    expect(labels(treasurer)).toEqual(['Início', 'Congregações']);
+    expect(labels(treasurer)).toEqual([
+      'Início',
+      'Lançamentos',
+      'Contas e categorias',
+      'Congregações',
+    ]);
   });
 
   it('gerir acessos numa congregação só não abre "Usuários" (a API exige a igreja toda)', () => {
