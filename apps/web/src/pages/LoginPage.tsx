@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { ApiError } from '../auth/client';
 import { safeRedirect } from '../auth/redirect';
 import { useSession, useSessionManager } from '../auth/SessionProvider';
+import { ChurchMark } from '../ui/ChurchMark';
 import { ErrorAlert, Field } from '../ui/Field';
 import { cardClass, fieldClass, primaryButtonClass } from '../ui/styles';
 
@@ -49,6 +50,9 @@ export function LoginPage() {
       aria-labelledby="entrar"
       className={`${cardClass} mx-auto max-w-md sm:p-6`}
     >
+      <div className="mb-5">
+        <ChurchMark size="lg" />
+      </div>
       <h1 id="entrar" className="text-xl font-semibold">
         Entrar
       </h1>

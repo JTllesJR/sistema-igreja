@@ -1,4 +1,5 @@
 import { Link, Outlet } from 'react-router';
+import { ChurchMark } from '../ui/ChurchMark';
 
 /** Páginas abertas a quem não entrou (entrada, andamento): só o nome do sistema e o conteúdo, sem menu. */
 export function PublicLayout() {
@@ -10,7 +11,7 @@ export function PublicLayout() {
             to="/"
             className="inline-flex min-h-11 items-center rounded-md text-lg font-semibold"
           >
-            Sistema de Igreja
+            <ChurchMark />
           </Link>
         </div>
       </header>

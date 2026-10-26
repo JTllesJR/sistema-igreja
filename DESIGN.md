@@ -107,7 +107,7 @@ Uma mesa de secretaria bem arrumada: papel claro, cada coisa no seu lugar, nenhu
 
 A densidade é média e confortável: texto pequeno nos detalhes (14px), mas com respiro generoso entre blocos e linhas separadas por filetes finos, não por caixas. Os componentes são calmos e diretos: planos, de borda fina, com rótulos óbvios e nada que peça atenção sem necessidade. O sistema nasceu em modo **Operate** (tarefa e consulta), e a interface existente é pequena e ainda sem formulários nem tabelas; as decisões abaixo são as observadas no código atual.
 
-O visual **evita** a cara de painel de startup (gradientes, brilhos, cartões de métrica chamativos) e **não usa símbolos religiosos como decoração**: a igreja ainda não definiu identidade, e nenhum símbolo deve fingir que definiu.
+O visual **evita** a cara de painel de startup (gradientes, brilhos, cartões de métrica chamativos) e **não usa símbolos religiosos como decoração**. A exceção é o **brasão da igreja** (PRODUCT.md), que é a marca e aparece só como assinatura (menu, cabeçalho e entrada), sempre ao lado do nome; nunca como fundo, ícone de seção ou enfeite.
 
 **Key Characteristics:**
 
@@ -236,7 +236,7 @@ Itens separados por uma linha de 1px; id em mono pequeno e cinza, título à esq
 ### Don't:
 
 - **Don't** usar gradientes, brilhos ou cartões de métrica chamativos: nada de cara de painel de startup.
-- **Don't** usar símbolos religiosos (cruzes, pombas, vitrais) como decoração.
+- **Don't** usar símbolos religiosos (cruzes, pombas, vitrais) como decoração. O brasão da igreja é marca, não decoração: só no `ChurchMark`.
 - **Don't** colocar sombra em cartões em repouso.
 - **Don't** usar cor como o único indicador de estado.
-- **Don't** introduzir uma cor de marca ou fonte web sem que a igreja defina a identidade.
+- **Don't** introduzir uma cor de marca ou fonte web sem que a igreja defina a paleta (o brasão existe; as cores de marca, ainda não).
