@@ -101,6 +101,9 @@ function EntriesScreen({ user }: { user: CurrentUser }) {
         accountName.get(entry.accountId),
         entry.member?.name ?? (entry.memberLinked ? 'membro vinculado' : null),
         `pedido por ${names.get(entry.requestedBy) ?? '…'}`,
+        entry.status === 'REJECTED' && entry.decisionNote
+          ? `motivo da recusa: ${entry.decisionNote}`
+          : null,
       ]
         .filter(Boolean)
         .join(' · '),

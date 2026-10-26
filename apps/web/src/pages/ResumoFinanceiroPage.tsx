@@ -36,6 +36,10 @@ function Summary({ user }: { user: CurrentUser }) {
     headquartersId !== null &&
     hasPermission(user, 'finance:approve', headquartersId);
 
+  // O filtro só oferece congregações cujo financeiro a pessoa lê (a API recusaria as outras com 403).
+  const readable = (congregations.data ?? []).filter((c) =>
+    hasPermission(user, 'finance:read', c.id),
+  );
   const congregationName = new Map(
     (congregations.data ?? []).map((c) => [c.id, c.name] as const),
   );
@@ -87,7 +91,7 @@ function Summary({ user }: { user: CurrentUser }) {
               />
             )}
           </Field>
-          {(congregations.data?.length ?? 0) > 1 && (
+          {readable.length > 1 && (
             <Field id="resumo-congregacao" label="Congregação">
               {(props) => (
                 <select
@@ -97,7 +101,7 @@ function Summary({ user }: { user: CurrentUser }) {
                   className={fieldClass}
                 >
                   <option value="">Todas as que você vê</option>
-                  {(congregations.data ?? []).map((c) => (
+                  {readable.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
