@@ -1,10 +1,10 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { RequireAuth } from './auth/RequireAuth';
-import { Layout } from './Layout';
 import { AndamentoPage } from './pages/AndamentoPage';
 import { CongregacaoFormPage } from './pages/CongregacaoFormPage';
 import { CongregacoesPage } from './pages/CongregacoesPage';
 import { ContaPage } from './pages/ContaPage';
+import { InicioPage } from './pages/InicioPage';
 import { LoginPage } from './pages/LoginPage';
 import { MembroFichaPage } from './pages/MembroFichaPage';
 import { MembroFormPage } from './pages/MembroFormPage';
@@ -13,18 +13,25 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { TrocarSenhaPage } from './pages/TrocarSenhaPage';
 import { UsuarioNovoPage } from './pages/UsuarioNovoPage';
 import { UsuariosPage } from './pages/UsuariosPage';
+import { AppShell } from './shell/AppShell';
+import { PublicLayout } from './shell/PublicLayout';
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<AndamentoPage />} />
+        <Route element={<PublicLayout />}>
           <Route path="entrar" element={<LoginPage />} />
-          <Route element={<RequireAuth allowPasswordChangePending />}>
+          <Route path="andamento" element={<AndamentoPage />} />
+        </Route>
+        <Route element={<RequireAuth allowPasswordChangePending />}>
+          <Route element={<AppShell />}>
             <Route path="trocar-senha" element={<TrocarSenhaPage />} />
           </Route>
-          <Route element={<RequireAuth />}>
+        </Route>
+        <Route element={<RequireAuth />}>
+          <Route element={<AppShell />}>
+            <Route index element={<InicioPage />} />
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="usuarios/novo" element={<UsuarioNovoPage />} />
             <Route path="conta" element={<ContaPage />} />
@@ -38,8 +45,8 @@ export function App() {
               path="congregacoes/:id/editar"
               element={<CongregacaoFormPage />}
             />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
-          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

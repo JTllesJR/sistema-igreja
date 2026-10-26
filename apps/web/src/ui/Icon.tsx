@@ -1,0 +1,41 @@
+import type { IconName } from '../shell/navigation';
+
+// Traços dos mockups (docs/mockups). Sem biblioteca de ícones: são poucos e não mudam.
+const PATHS: Record<IconName | 'menu' | 'close', string[]> = {
+  home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
+  users: [
+    'M12.5 8a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0z',
+    'M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6',
+    'M20 9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z',
+    'M17 14.2c2.7.2 4.5 2.2 4.5 5',
+  ],
+  building: [
+    'M4 21V4h10v17',
+    'M14 9h6v12',
+    'M8 8h2',
+    'M8 12h2',
+    'M8 16h2',
+    'M2 21h20',
+  ],
+  key: ['M14 10a4 4 0 11-8 0 4 4 0 018 0z', 'M13 13l7 7', 'M17 17l2-2'],
+  menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  close: ['M6 6l12 12', 'M18 6L6 18'],
+};
+
+/** Ícone decorativo: o texto ao lado é quem informa, então fica escondido de leitores de tela. */
+export function Icon({ name }: { name: keyof typeof PATHS }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-5 flex-none fill-none stroke-current"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {PATHS[name].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}

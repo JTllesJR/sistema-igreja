@@ -65,10 +65,10 @@ export function TrocarSenhaPage() {
       aria-labelledby="trocar-senha"
       className={`${cardClass} mx-auto max-w-md sm:p-6`}
     >
-      <h2 id="trocar-senha" className="text-lg font-semibold">
+      <h1 id="trocar-senha" className="text-xl font-semibold">
         {forced ? 'Escolha a sua senha' : 'Trocar a senha'}
-      </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      </h1>
+      <p className="mt-1 text-sm text-muted">
         {forced
           ? 'Você entrou com uma senha temporária. Escolha uma senha só sua para continuar.'
           : 'Ao trocar, os outros aparelhos em que você está logado são desconectados.'}

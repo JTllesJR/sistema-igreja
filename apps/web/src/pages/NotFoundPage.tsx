@@ -1,15 +1,16 @@
 import { Link } from 'react-router';
+import { cardClass } from '../ui/styles';
 
 export function NotFoundPage() {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="text-lg font-semibold">Página não encontrada</h2>
-      <p className="mt-2 text-sm text-slate-600">
+    <section className={cardClass}>
+      <h1 className="text-xl font-semibold">Página não encontrada</h1>
+      <p className="mt-2 text-sm text-soft-ink">
         O endereço que você abriu não existe.
       </p>
       <Link
         to="/"
-        className="mt-4 inline-block text-sm font-medium text-slate-900 underline"
+        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
       >
         Voltar ao início
       </Link>

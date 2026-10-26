@@ -8,11 +8,13 @@ import { useApis } from '../api/context';
 /** Chave do cache: toda mutação a invalida, e a lista é buscada de novo. */
 export const CONGREGATIONS_KEY = ['congregations'] as const;
 
-export function useCongregations() {
+/** `enabled: false` para quem não tem `organization:read`: a API recusaria (403), então nem se pergunta. */
+export function useCongregations(enabled = true) {
   const { congregations } = useApis();
   return useQuery({
     queryKey: CONGREGATIONS_KEY,
     queryFn: () => congregations.list(),
+    enabled,
   });
 }
 

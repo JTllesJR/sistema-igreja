@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { ApiError } from '../auth/client';
 import { safeRedirect } from '../auth/redirect';
 import { useSession, useSessionManager } from '../auth/SessionProvider';
-
-const inputClass =
-  'mt-1 block h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900';
+import { ErrorAlert, Field } from '../ui/Field';
+import { cardClass, fieldClass, primaryButtonClass } from '../ui/styles';
 
 export function LoginPage() {
   const sessionManager = useSessionManager();
@@ -48,12 +47,12 @@ export function LoginPage() {
   return (
     <section
       aria-labelledby="entrar"
-      className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
+      className={`${cardClass} mx-auto max-w-md sm:p-6`}
     >
-      <h2 id="entrar" className="text-lg font-semibold">
+      <h1 id="entrar" className="text-xl font-semibold">
         Entrar
-      </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      </h1>
+      <p className="mt-1 text-sm text-muted">
         Use o e-mail e a senha cadastrados na sua igreja.
       </p>
 
@@ -62,52 +61,54 @@ export function LoginPage() {
         className="mt-5 space-y-4"
         noValidate
       >
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-          >
-            {error}
-          </p>
-        )}
-        <div>
-          <label htmlFor="email" className="text-sm font-medium">
-            E-mail
-          </label>
-          <input
-            id="email"
-            type="email"
-            name="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="password" className="text-sm font-medium">
-            Senha
-          </label>
-          <input
-            id="password"
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={inputClass}
-          />
-        </div>
+        {error && <ErrorAlert>{error}</ErrorAlert>}
+        <Field id="email" label="E-mail">
+          {(props) => (
+            <input
+              {...props}
+              type="email"
+              name="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <Field id="password" label="Senha">
+          {(props) => (
+            <input
+              {...props}
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
         <button
           type="submit"
           disabled={pending || email.trim() === '' || password === ''}
-          className="h-11 w-full rounded-lg bg-slate-900 px-4 text-base font-medium text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+          className={`${primaryButtonClass} w-full`}
         >
           {pending ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
+      <p className="mt-5 text-sm text-muted">
+        Esqueceu a senha? Peça ao administrador da sua igreja para redefini-la.
+      </p>
+      <p className="mt-2 text-sm">
+        <Link
+          to="/andamento"
+          className="inline-flex min-h-11 items-center text-soft-ink underline underline-offset-4"
+        >
+          Ver o andamento do sistema
+        </Link>
+      </p>
     </section>
   );
 }

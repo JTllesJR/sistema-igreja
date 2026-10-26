@@ -19,12 +19,12 @@ describe('safeRedirect', () => {
     ['conta'],
     [''],
   ])('recusa %j e usa o padrão', (value) => {
-    expect(safeRedirect(value)).toBe('/conta');
+    expect(safeRedirect(value)).toBe('/');
   });
 
   it('recusa o que não é texto', () => {
-    expect(safeRedirect(undefined)).toBe('/conta');
-    expect(safeRedirect({ from: '/x' })).toBe('/conta');
+    expect(safeRedirect(undefined)).toBe('/');
+    expect(safeRedirect({ from: '/x' })).toBe('/');
   });
 
   it('usa o padrão informado', () => {

@@ -1,8 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "env": { "browser": true },
+  "env": {
+    "browser": true
+  },
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
   "rules": {
     "typescript/no-floating-promises": "error",
-    "typescript/no-explicit-any": "error"
+    "typescript/no-explicit-any": "error",
+    "jsx-a11y/prefer-tag-over-role": "off"
   }
 }

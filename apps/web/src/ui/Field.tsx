@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Notice } from './Notice';
 
 /**
  * Rótulo sempre visível (nunca só placeholder), controle e mensagem de erro ligados por `aria-describedby`.
@@ -36,7 +37,7 @@ export function Field({
         'aria-describedby': describedBy || undefined,
       })}
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-sm text-slate-500">
+        <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
           {hint}
         </p>
       )}
@@ -50,12 +51,5 @@ export function Field({
 }
 
 export function ErrorAlert({ children }: { children: ReactNode }) {
-  return (
-    <p
-      role="alert"
-      className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-    >
-      {children}
-    </p>
-  );
+  return <Notice tone="danger">{children}</Notice>;
 }

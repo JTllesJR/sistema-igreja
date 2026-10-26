@@ -1,1 +1,42 @@
 @import 'tailwindcss';
+
+/*
+ * Tokens do DESIGN.md (ADR 0021). Cada cor vira classe do Tailwind: `bg-canvas`, `text-ink`, `border-hairline`...
+ * Cor só quando carrega informação (estado, alerta); o resto fica nos neutros. Nada de cor de marca: a igreja ainda não
+ * definiu identidade (PRODUCT.md).
+ */
+@theme {
+  --color-ink: #0f172a;
+  --color-soft-ink: #475569;
+  /* Texto de apoio. Sobre `track` não chega a 4,5:1 (WCAG AA): ali, use `soft-ink`. */
+  --color-muted: #64748b;
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-track: #f1f5f9;
+  --color-hairline: #e2e8f0;
+  /* Borda de campos: mais forte que o filete, para o campo ser percebido. */
+  --color-control: #94a3b8;
+
+  --color-done-tint: #d1fae5;
+  --color-done-ink: #065f46;
+  --color-wait-tint: #fef3c7;
+  --color-wait-ink: #92400e;
+  --color-wait-line: #fde68a;
+  --color-alert-tint: #fee2e2;
+  --color-alert-ink: #991b1b;
+  --color-alert-line: #fecaca;
+  --color-info-tint: #e0f2fe;
+  --color-info-ink: #075985;
+  --color-info-line: #bae6fd;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink;
+    /* Números alinhados em colunas de valores. */
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink;
+  }
+}
