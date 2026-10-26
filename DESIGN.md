@@ -213,7 +213,7 @@ Itens separados por uma linha de 1px; id em mono pequeno e cinza, título à esq
 
 ### Navegação, campos e botões
 
-**Navegação:** links de texto em 14px e peso médio, com cantos de 6px; o ativo ganha fundo Trilho e tinta profunda, os demais ficam em cinza-escuro. Ficam no cabeçalho, ao lado do indicador da API.
+**Navegação:** no computador, menu lateral de 248px em fundo Trilho, com itens de 44px (ícone e texto, peso médio); o ativo ganha fundo branco, borda de filete e tinta profunda, os demais ficam em Tinta Suave. No celular, barra branca de 56px no topo com o botão de menu, que abre o mesmo menu por cima do conteúdo. **Sobre o Trilho, texto de apoio usa Tinta Suave (#475569), nunca a Tinta Apagada (#64748b), que ali dá só 4,3:1** (abaixo do WCAG AA). Os tokens estão em `apps/web/src/index.css`.
 
 **Campos:** rótulo SEMPRE visível acima (14px, peso médio), nunca só placeholder. Altura de 44px, canto de 8px, borda de 1px em cinza médio (#94a3b8, mais forte que o filete dos cartões, para o campo ser percebido) e texto de 16px. Foco com contorno de 2px na tinta profunda.
 

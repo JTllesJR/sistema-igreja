@@ -132,6 +132,13 @@ própria, para todos os módulos de uma vez. As telas que existem hoje (login, c
 foram feitas para provar a arquitetura de ponta a ponta e podem ser refeitas; não há telas de finanças. Isso também deixa
 o desenho visual mais consistente, porque será pensado sobre a API completa.
 
+- ✅ **Fatia 0, fundação** ([plano](plano-front-end.md), seção 4): tokens do `DESIGN.md` no Tailwind (`index.css`), regras de
+  acessibilidade `jsx-a11y` no lint da web, casca com menu lateral no computador e menu recolhível no celular montados pelas
+  permissões (`shell/navigation.ts`, testado), entrar, trocar senha e minha conta refeitas, tela **Início** em `/` com atalhos
+  por papel, andamento movido para `/andamento`, `parseMoney`/`formatMoney` estritos em centavos (testados e com mutação manual).
+  Conferida no navegador contra uma API simulada (Tesoureiro e Administrador, celular e computador, só teclado) e, pelo dono
+  do projeto, contra a API real com o banco (2026-10-25).
+
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
 1. **Conferir o CI**: é o que valida as migrations (inclusive `finance` e o cargo), os repositórios Prisma, o gatilho da
@@ -140,7 +147,8 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
    com armazenamento privado, exige decidir onde guardar os arquivos).
 3. **Fase de front-end** para todos os módulos, **planejada**: [ADR 0021](adr/0021-fase-de-front-end.md) e [`plano-front-end.md`](plano-front-end.md)
    (mapa de telas por papel e sete fatias: fundação, Finanças do Tesoureiro, Finanças da sede, início por papel, Membros,
-   Administração e acabamento). Primeira entrega: a fundação e as telas de entrada refeitas.
+   Administração e acabamento). Fundação entregue; a próxima é a fatia 1 (Finanças do Tesoureiro), que começa pelo
+   `reversedBy` no lançamento (seção 7 do plano).
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

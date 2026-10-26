@@ -102,6 +102,20 @@ lote (até 50) sobre `GET /users/directory`.
 **Casca:** menu lateral no computador; no celular, barra superior com menu recolhível e **alvos de toque de 44 px**. Marca: nenhuma
 identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Brand Commitments").
 
+### Como a fatia 0 ficou (entregue)
+
+- **Feito:** tokens no `index.css` (`@theme`), casca (`shell/AppShell.tsx`, `shell/PublicLayout.tsx`), menu por permissão
+  (`shell/navigation.ts`), entrar, trocar senha, minha conta e **Início** em `/` (andamento passou para `/andamento`), `Notice`,
+  `Badge`, `Icon`, classes de botão (inclusive perigo) e de campo com tokens, `formatMoney`/`parseMoney`. As telas antigas já
+  herdam os tokens pelas classes compartilhadas.
+- **Fica para a fatia em que tiver a primeira tela de verdade** (componente sem uso é palpite de API): `DataTable`, `Pagination`,
+  `MoneyInput`, `DateInput`, `ConfirmDialog`, `CongregationPicker`, `MemberSearch` e `useUserNames` entram na fatia 1. O dia sem
+  fuso já existe (`formatDate` em `members/form.ts`) e será reaproveitado; o erro da API já chega traduzido no `ApiError.message`.
+- **Lint:** plugins `react` e `jsx-a11y` ligados no nível padrão (avisos), conferidos com um arquivo de prova. A regra
+  `prefer-tag-over-role` foi desligada: ela troca `role="status"` por `<output>`, que é para resultado de cálculo em formulário,
+  não para "Carregando…" ou um aviso.
+- **Depois de entrar** a pessoa cai no Início (`safeRedirect` passou a voltar para `/`, não mais para `/conta`).
+
 ## 6. Como cada fatia é conferida (critério de pronto)
 
 1. `format:check`, `lint` (com `jsx-a11y`), `typecheck`, `test` e `build` passam. A lógica nova tem teste, e os pontos críticos
