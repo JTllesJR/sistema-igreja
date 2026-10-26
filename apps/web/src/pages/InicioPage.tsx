@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
+import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
+import { useHeadquartersId } from '../congregations/queries';
 import { navigationFor } from '../shell/navigation';
 import { Icon } from '../ui/Icon';
 import { Notice } from '../ui/Notice';
@@ -11,9 +13,15 @@ import { cardClass } from '../ui/styles';
  */
 export function InicioPage() {
   const session = useSession();
-  if (session.status !== 'authenticated') return null;
+  const user = session.status === 'authenticated' ? session.user : null;
+  const headquartersId = useHeadquartersId(
+    user !== null && hasPermissionAnywhere(user, 'organization:read'),
+  );
+  if (user === null) return null;
 
-  const shortcuts = navigationFor(session.user).filter((i) => i.to !== '/');
+  const shortcuts = navigationFor(user, headquartersId).filter(
+    (i) => i.to !== '/',
+  );
 
   return (
     <div className="space-y-5">

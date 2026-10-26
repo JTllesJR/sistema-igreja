@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession, useSessionManager } from '../auth/SessionProvider';
 import { useCongregations } from '../congregations/queries';
+import { ChurchMark } from '../ui/ChurchMark';
 import { Icon } from '../ui/Icon';
 import { describeRoles, navigationFor } from './navigation';
 
@@ -27,6 +28,8 @@ function Shell({ user }: { user: CurrentUser }) {
   const names = new Map(
     (congregations.data ?? []).map((c) => [c.id, c.name] as const),
   );
+  const headquartersId =
+    congregations.data?.find((c) => c.isHeadquarters)?.id ?? null;
   const pending = user.mustChangePassword;
 
   useEffect(() => {
@@ -42,7 +45,13 @@ function Shell({ user }: { user: CurrentUser }) {
   const close = () => setMenuOpen(false);
   const sidebar = (
     <>
-      {!pending && <Navigation user={user} onNavigate={close} />}
+      {!pending && (
+        <Navigation
+          user={user}
+          headquartersId={headquartersId}
+          onNavigate={close}
+        />
+      )}
       <Who user={user} roles={describeRoles(user, names)} onNavigate={close} />
     </>
   );
@@ -57,7 +66,9 @@ function Shell({ user }: { user: CurrentUser }) {
 
       {/* Celular: barra no topo e menu que abre por cima do conteúdo. */}
       <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-hairline bg-surface pr-2 pl-4 lg:hidden">
-        <span className="flex-1 text-lg font-semibold">Sistema de Igreja</span>
+        <span className="flex-1">
+          <ChurchMark />
+        </span>
         <button
           type="button"
           aria-expanded={menuOpen}
@@ -92,21 +103,23 @@ function Shell({ user }: { user: CurrentUser }) {
 function Brand() {
   return (
     <div className="px-3">
-      <span className="block text-lg font-semibold">Sistema de Igreja</span>
+      <ChurchMark />
     </div>
   );
 }
 
 function Navigation({
   user,
+  headquartersId,
   onNavigate,
 }: {
   user: CurrentUser;
+  headquartersId: string | null;
   onNavigate: () => void;
 }) {
   return (
     <nav aria-label="Principal" className="grid gap-0.5">
-      {navigationFor(user).map((item) => (
+      {navigationFor(user, headquartersId).map((item) => (
         <NavLink
           key={item.to}
           to={item.to}

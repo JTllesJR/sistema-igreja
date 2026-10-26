@@ -24,10 +24,17 @@ const labels = (u: CurrentUser) => navigationFor(u).map((i) => i.label);
 
 describe('navigationFor', () => {
   it('o Administrador (curinga) vê tudo o que existe', () => {
-    expect(labels(user(role('Administrador', ['*'])))).toEqual([
+    expect(
+      navigationFor(user(role('Administrador', ['*'])), 'hq').map(
+        (i) => i.label,
+      ),
+    ).toEqual([
       'Início',
+      'Resumo financeiro',
+      'Aprovações',
       'Lançamentos',
       'Contas e categorias',
+      'Contribuições',
       'Membros',
       'Congregações',
       'Usuários',
@@ -55,6 +62,7 @@ describe('navigationFor', () => {
     );
     expect(labels(treasurer)).toEqual([
       'Início',
+      'Resumo financeiro',
       'Lançamentos',
       'Contas e categorias',
       'Congregações',
@@ -69,6 +77,25 @@ describe('navigationFor', () => {
 
   it('sem papel: só o Início', () => {
     expect(labels(user())).toEqual(['Início']);
+  });
+});
+
+describe('Aprovações: só para quem aprova NA SEDE', () => {
+  const approver = (congregationId: string | null) =>
+    user(
+      role('Dirigente', ['finance:read', 'finance:approve'], congregationId),
+    );
+  const sees = (u: CurrentUser, hq: string | null) =>
+    navigationFor(u, hq).some((i) => i.label === 'Aprovações');
+
+  it('aprova na sede (ou na igreja toda): vê', () => {
+    expect(sees(approver('hq'), 'hq')).toBe(true);
+    expect(sees(approver(null), 'hq')).toBe(true);
+  });
+
+  it('aprova em OUTRA congregação, ou a sede ainda não é conhecida: não vê', () => {
+    expect(sees(approver('c2'), 'hq')).toBe(false);
+    expect(sees(approver(null), null)).toBe(false);
   });
 });
 

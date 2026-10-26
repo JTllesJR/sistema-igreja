@@ -16,6 +16,9 @@ export const secondaryButtonClass = `${buttonBase} border border-control bg-surf
 /** Ação destrutiva (estornar, desativar, anonimizar). Sempre com confirmação e texto que diz o que acontece. */
 export const dangerButtonClass = `${buttonBase} bg-red-700 text-white hover:bg-red-800`;
 
+/** O lado "não" de uma decisão (recusar), ao lado de um botão principal: destrutivo, mas sem competir com ele. */
+export const dangerOutlineButtonClass = `${buttonBase} border border-alert-line bg-surface text-alert-ink hover:bg-alert-tint`;
+
 /** Botão menor para ações dentro de listas (continua com alvo de toque de 40px). */
 export const smallButtonClass =
   'inline-flex h-10 items-center justify-center rounded-lg border border-control bg-surface px-3 text-sm font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60';

@@ -1,10 +1,12 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { RequireAuth } from './auth/RequireAuth';
 import { AndamentoPage } from './pages/AndamentoPage';
+import { AprovacoesPage } from './pages/AprovacoesPage';
 import { CongregacaoFormPage } from './pages/CongregacaoFormPage';
 import { CongregacoesPage } from './pages/CongregacoesPage';
 import { ContaPage } from './pages/ContaPage';
 import { ContasPage } from './pages/ContasPage';
+import { ContribuicoesPage } from './pages/ContribuicoesPage';
 import { InicioPage } from './pages/InicioPage';
 import { LancamentoFormPage } from './pages/LancamentoFormPage';
 import { LancamentosPage } from './pages/LancamentosPage';
@@ -13,6 +15,8 @@ import { MembroFichaPage } from './pages/MembroFichaPage';
 import { MembroFormPage } from './pages/MembroFormPage';
 import { MembrosPage } from './pages/MembrosPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { RepassePage } from './pages/RepassePage';
+import { ResumoFinanceiroPage } from './pages/ResumoFinanceiroPage';
 import { TrocarSenhaPage } from './pages/TrocarSenhaPage';
 import { UsuarioNovoPage } from './pages/UsuarioNovoPage';
 import { UsuariosPage } from './pages/UsuariosPage';
@@ -48,6 +52,20 @@ export function App() {
               element={<LancamentoFormPage mode="expense" />}
             />
             <Route path="financeiro/contas" element={<ContasPage />} />
+            <Route path="financeiro" element={<ResumoFinanceiroPage />} />
+            <Route path="financeiro/aprovacoes" element={<AprovacoesPage />} />
+            <Route
+              path="financeiro/lancamentos/repasse"
+              element={<RepassePage />}
+            />
+            <Route
+              path="financeiro/contribuicoes"
+              element={<ContribuicoesPage />}
+            />
+            <Route
+              path="financeiro/contribuicoes/:memberId"
+              element={<ContribuicoesPage />}
+            />
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="usuarios/novo" element={<UsuarioNovoPage />} />
             <Route path="conta" element={<ContaPage />} />

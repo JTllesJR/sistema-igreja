@@ -1,7 +1,8 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { hasPermission, hasPermissionAnywhere } from '../auth/permissions';
 
-export type IconName = 'home' | 'users' | 'building' | 'key' | 'list' | 'bank';
+export type IconName =
+  'home' | 'users' | 'building' | 'key' | 'list' | 'bank' | 'chart' | 'check';
 
 export interface NavItem {
   to: string;
@@ -16,7 +17,11 @@ export interface NavItem {
  * responde 403 a quem abrir a rota à mão. A regra de cada item é a mesma que a API exige para a tela abrir. Entra um item
  * aqui quando a tela dele existir, para o menu nunca levar a uma página vazia.
  */
-export function navigationFor(user: CurrentUser): NavItem[] {
+/** `headquartersId`: a sede, se conhecida. Sem ela, "Aprovações" não aparece (aprovar é decisão da sede, ADR 0015). */
+export function navigationFor(
+  user: CurrentUser,
+  headquartersId: string | null = null,
+): NavItem[] {
   const items: NavItem[] = [
     {
       to: '/',
@@ -25,6 +30,25 @@ export function navigationFor(user: CurrentUser): NavItem[] {
       description: 'Resumo e atalhos.',
     },
   ];
+  if (hasPermissionAnywhere(user, 'finance:read')) {
+    items.push({
+      to: '/financeiro',
+      label: 'Resumo financeiro',
+      icon: 'chart',
+      description: 'Receita, despesa, saldos e pedidos no período.',
+    });
+  }
+  if (
+    headquartersId !== null &&
+    hasPermission(user, 'finance:approve', headquartersId)
+  ) {
+    items.push({
+      to: '/financeiro/aprovacoes',
+      label: 'Aprovações',
+      icon: 'check',
+      description: 'Pedidos que aguardam a decisão da sede.',
+    });
+  }
   if (hasPermissionAnywhere(user, 'finance:read')) {
     items.push(
       {
@@ -40,6 +64,14 @@ export function navigationFor(user: CurrentUser): NavItem[] {
         description: 'Caixas e bancos, saldos e categorias.',
       },
     );
+  }
+  if (hasPermissionAnywhere(user, 'finance:read-individual')) {
+    items.push({
+      to: '/financeiro/contribuicoes',
+      label: 'Contribuições',
+      icon: 'users',
+      description: 'Extrato de contribuição de um membro.',
+    });
   }
   if (hasPermissionAnywhere(user, 'members:read')) {
     items.push({

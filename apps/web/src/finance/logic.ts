@@ -6,6 +6,7 @@ import type {
   RecordIncomeRequest,
   RequestExpenseRequest,
   RequestOpeningBalanceRequest,
+  RequestTransferRequest,
 } from '@igreja/contracts';
 import { hasPermission } from '../auth/permissions';
 import type { FieldErrors } from '../congregations/form';
@@ -141,4 +142,85 @@ export function toOpeningBalanceRequest(
     occurredOn: form.occurredOn,
     description: optionalText(form.description),
   };
+}
+
+/** Um item da fila da sede: um pedido comum, ou as DUAS pernas de um repasse, que a sede decide juntas (ADR 0015, item 6). */
+export interface ApprovalItem {
+  /** O lançamento a mandar para `approve`/`reject` (qualquer perna serve: a API decide o par). */
+  id: string;
+  entries: Entry[];
+  isTransfer: boolean;
+}
+
+/** Junta as pernas de cada repasse num item só, mantendo a ordem da fila (do mais recente para o mais antigo). */
+export function groupApprovals(entries: readonly Entry[]): ApprovalItem[] {
+  const items: ApprovalItem[] = [];
+  const byTransfer = new Map<string, ApprovalItem>();
+  for (const entry of entries) {
+    const group =
+      entry.transferId === null ? undefined : byTransfer.get(entry.transferId);
+    if (group) {
+      group.entries.push(entry);
+      continue;
+    }
+    const item = {
+      id: entry.id,
+      entries: [entry],
+      isTransfer: entry.transferId !== null,
+    };
+    if (entry.transferId !== null) byTransfer.set(entry.transferId, item);
+    items.push(item);
+  }
+  // Saída antes da entrada: "sai daqui, entra ali".
+  for (const item of items) {
+    const order = (entry: Entry) => (entry.direction === 'OUT' ? 0 : 1);
+    item.entries.sort((a, b) => order(a) - order(b));
+  }
+  return items;
+}
+
+/**
+ * Decidir (aprovar ou recusar) um pedido: quem aprova NA SEDE, e nunca quem pediu (separação de funções; a API e o banco
+ * também barram). Sem saber qual é a sede, não oferece.
+ */
+export function canDecide(
+  user: CurrentUser,
+  item: ApprovalItem,
+  headquartersId: string | null,
+): boolean {
+  return (
+    headquartersId !== null &&
+    hasPermission(user, 'finance:approve', headquartersId) &&
+    item.entries.every((entry) => entry.requestedBy !== user.id)
+  );
+}
+
+/** O formulário de repasse: o do lançamento (sem categoria nem membro) mais a conta de destino. */
+export interface TransferForm extends EntryForm {
+  toAccountId: string;
+}
+
+export function validateTransfer(form: TransferForm): FieldErrors {
+  const errors = validateEntry(form, { needsCategory: false });
+  if (errors['accountId']) errors['fromAccountId'] = errors['accountId'];
+  delete errors['accountId'];
+  if (form.toAccountId === '')
+    errors['toAccountId'] = 'Escolha a conta de destino.';
+  return errors;
+}
+
+export function toTransferRequest(form: TransferForm): RequestTransferRequest {
+  return {
+    fromAccountId: form.accountId,
+    toAccountId: form.toAccountId,
+    amountCents: parseMoney(form.amount)!,
+    occurredOn: form.occurredOn,
+    description: optionalText(form.description),
+  };
+}
+
+/** Como chamar um pedido na fila: "Saída" ou "Entrada" para o comum; o tipo para saldo inicial, repasse e estorno. */
+export function requestLabel(entry: Entry): string {
+  if (entry.kind !== 'ORDINARY') return KIND_LABELS[entry.kind];
+  return entry.direction === 'OUT' ? 'Saída' : 'Entrada';
 }

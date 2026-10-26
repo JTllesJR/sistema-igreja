@@ -2,12 +2,23 @@ import {
   accountSchema,
   categorySchema,
   contributorSchema,
+  dashboardSchema,
+  memberContributionsSchema,
+  transferCreatedSchema,
+  transferDestinationSchema,
   defaultCategoriesResultSchema,
   entryListResponseSchema,
   financeCreatedSchema,
   type Account,
   type Category,
   type Contributor,
+  type Dashboard,
+  type DashboardQuery,
+  type MemberContributions,
+  type RejectEntryRequest,
+  type RequestTransferRequest,
+  type TransferCreated,
+  type TransferDestination,
   type CreateAccountRequest,
   type CreateCategoryRequest,
   type DefaultCategoriesResult,
@@ -44,6 +55,15 @@ export interface FinanceApi {
     request: RequestReversalRequest,
   ): Promise<FinanceCreated>;
   cancel(id: string): Promise<void>;
+  /** A fila da sede: só quem aprova na sede (senão, 403 `finance.approval_not_allowed`). */
+  approvals(offset: number): Promise<EntryListResponse>;
+  approve(id: string): Promise<void>;
+  reject(id: string, request: RejectEntryRequest): Promise<void>;
+  transferDestinations(fromAccountId: string): Promise<TransferDestination[]>;
+  requestTransfer(request: RequestTransferRequest): Promise<TransferCreated>;
+  dashboard(query: DashboardQuery): Promise<Dashboard>;
+  /** Extrato de um membro: leitura AUDITADA (`finance:read-individual`). */
+  contributions(memberId: string, since?: string): Promise<MemberContributions>;
   /** Busca mínima de quem contribuiu (só com `finance:read-individual`). */
   searchContributors(search: string): Promise<Contributor[]>;
 }
@@ -101,6 +121,40 @@ export function createFinanceApi(api: AuthorizedApi): FinanceApi {
     requestReversal: (entryId, request) =>
       create(`/finance/entries/${id(entryId)}/reversal`, request),
     cancel: (entryId) => send(`/finance/entries/${id(entryId)}/cancel`, 'POST'),
+    approvals: (offset) =>
+      api.request(
+        `/finance/approvals${toQueryString({ limit: 100, offset })}`,
+        { method: 'GET' },
+        entryListResponseSchema,
+      ),
+    approve: (entryId) =>
+      send(`/finance/entries/${id(entryId)}/approve`, 'POST'),
+    reject: (entryId, request) =>
+      send(`/finance/entries/${id(entryId)}/reject`, 'POST', request),
+    transferDestinations: (fromAccountId) =>
+      api.request(
+        `/finance/transfer-destinations${toQueryString({ fromAccountId })}`,
+        { method: 'GET' },
+        transferDestinationSchema.array(),
+      ),
+    requestTransfer: (request) =>
+      api.request(
+        '/finance/entries/transfers',
+        { method: 'POST', body: request },
+        transferCreatedSchema,
+      ),
+    dashboard: (query) =>
+      api.request(
+        `/finance/dashboard${toQueryString(query)}`,
+        { method: 'GET' },
+        dashboardSchema,
+      ),
+    contributions: (memberId, since) =>
+      api.request(
+        `/finance/members/${id(memberId)}/contributions${toQueryString({ since })}`,
+        { method: 'GET' },
+        memberContributionsSchema,
+      ),
     searchContributors: (search) =>
       api.request(
         `/finance/members/search${toQueryString({ search })}`,

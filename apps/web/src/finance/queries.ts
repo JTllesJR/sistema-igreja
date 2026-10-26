@@ -7,11 +7,13 @@ import {
 import type {
   CreateAccountRequest,
   CreateCategoryRequest,
+  DashboardQuery,
   ListEntriesQuery,
   RecordIncomeRequest,
   RequestExpenseRequest,
   RequestOpeningBalanceRequest,
   RequestReversalRequest,
+  RequestTransferRequest,
   UpdateAccountRequest,
   UpdateCategoryRequest,
 } from '@igreja/contracts';
@@ -77,6 +79,49 @@ export function useUserNames(ids: readonly string[]) {
   return new Map((query.data ?? []).map((entry) => [entry.id, entry.email]));
 }
 
+/** A fila da sede. `enabled: false` para quem não aprova na sede (a API recusaria). */
+export function useApprovals(enabled: boolean) {
+  const { finance } = useApis();
+  return useQuery({
+    queryKey: [...FINANCE_KEY, 'approvals'],
+    queryFn: () => finance.approvals(0),
+    enabled,
+    staleTime: 0,
+    gcTime: 60_000,
+  });
+}
+
+export function useTransferDestinations(fromAccountId: string) {
+  const { finance } = useApis();
+  return useQuery({
+    queryKey: [...FINANCE_KEY, 'transfer-destinations', fromAccountId],
+    queryFn: () => finance.transferDestinations(fromAccountId),
+    enabled: fromAccountId !== '',
+  });
+}
+
+export function useDashboard(query: DashboardQuery) {
+  const { finance } = useApis();
+  return useQuery({
+    queryKey: [...FINANCE_KEY, 'dashboard', query],
+    queryFn: () => finance.dashboard(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Extrato de um membro: cada abertura é uma leitura registrada na trilha, então não repete sozinho nem fica em cache. */
+export function useContributions(memberId: string, since: string | undefined) {
+  const { finance } = useApis();
+  return useQuery({
+    queryKey: [...FINANCE_KEY, 'contributions', memberId, since],
+    queryFn: () => finance.contributions(memberId, since),
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 0,
+    gcTime: 60_000,
+  });
+}
+
 export function useFinanceMutations() {
   const { finance } = useApis();
   const queryClient = useQueryClient();
@@ -130,6 +175,20 @@ export function useFinanceMutations() {
     }),
     cancel: useMutation({
       mutationFn: (id: string) => finance.cancel(id),
+      onSuccess: refresh,
+    }),
+    approve: useMutation({
+      mutationFn: (id: string) => finance.approve(id),
+      onSuccess: refresh,
+    }),
+    reject: useMutation({
+      mutationFn: (input: { id: string; note: string }) =>
+        finance.reject(input.id, { note: input.note }),
+      onSuccess: refresh,
+    }),
+    requestTransfer: useMutation({
+      mutationFn: (request: RequestTransferRequest) =>
+        finance.requestTransfer(request),
       onSuccess: refresh,
     }),
   };

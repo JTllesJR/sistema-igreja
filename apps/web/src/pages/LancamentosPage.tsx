@@ -161,6 +161,12 @@ function EntriesScreen({ user }: { user: CurrentUser }) {
             >
               Pedir saída
             </Link>
+            <Link
+              to="/financeiro/lancamentos/repasse"
+              className={secondaryButtonClass}
+            >
+              Pedir repasse
+            </Link>
           </div>
         )}
       </div>

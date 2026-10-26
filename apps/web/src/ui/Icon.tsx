@@ -20,6 +20,8 @@ const PATHS: Record<IconName | 'menu' | 'close', string[]> = {
   key: ['M14 10a4 4 0 11-8 0 4 4 0 018 0z', 'M13 13l7 7', 'M17 17l2-2'],
   list: ['M4 6h16', 'M4 12h16', 'M4 18h10'],
   bank: ['M3 9l9-5 9 5', 'M5 9v9', 'M9 9v9', 'M15 9v9', 'M19 9v9', 'M3 20h18'],
+  chart: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M3 20h18'],
+  check: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'M8 12l3 3 5-6'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
 };

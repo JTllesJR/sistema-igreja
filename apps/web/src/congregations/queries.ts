@@ -50,3 +50,9 @@ export function useCongregationMutations() {
     }),
   };
 }
+
+/** A sede da igreja (id), ou `null` enquanto não chegou ou para quem não lê congregações. */
+export function useHeadquartersId(canRead: boolean): string | null {
+  const query = useCongregations(canRead);
+  return query.data?.find((c) => c.isHeadquarters)?.id ?? null;
+}
