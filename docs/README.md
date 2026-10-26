@@ -138,6 +138,10 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   por papel, andamento movido para `/andamento`, `parseMoney`/`formatMoney` estritos em centavos (testados e com mutação manual).
   Conferida no navegador contra uma API simulada (Tesoureiro e Administrador, celular e computador, só teclado) e, pelo dono
   do projeto, contra a API real com o banco (2026-10-25).
+- ✅ **Fatia 1, Finanças do Tesoureiro** ([plano](plano-front-end.md), "Como a fatia 1 ficou"): lançamentos com filtros, nova
+  entrada (com membro opcional), pedir saída, contas (saldo inicial, renomear, arquivar) e categorias, cancelar e estornar na
+  própria linha. No backend, `reversedBy` em todo lançamento, para a tela só oferecer "Estornar" quando cabe. Conferida no
+  navegador contra a API real, no banco de teste.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -147,8 +151,8 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
    com armazenamento privado, exige decidir onde guardar os arquivos).
 3. **Fase de front-end** para todos os módulos, **planejada**: [ADR 0021](adr/0021-fase-de-front-end.md) e [`plano-front-end.md`](plano-front-end.md)
    (mapa de telas por papel e sete fatias: fundação, Finanças do Tesoureiro, Finanças da sede, início por papel, Membros,
-   Administração e acabamento). Fundação entregue; a próxima é a fatia 1 (Finanças do Tesoureiro), que começa pelo
-   `reversedBy` no lançamento (seção 7 do plano).
+   Administração e acabamento). Fatias 0 e 1 entregues; a próxima é a fatia 2 (Finanças da sede: fila de aprovação,
+   repasse, painel financeiro e extrato do membro).
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

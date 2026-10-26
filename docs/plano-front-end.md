@@ -116,6 +116,25 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
   não para "Carregando…" ou um aviso.
 - **Depois de entrar** a pessoa cai no Início (`safeRedirect` passou a voltar para `/`, não mais para `/conta`).
 
+### Como a fatia 1 ficou (entregue)
+
+- **Telas:** `/financeiro/lancamentos` (filtros por conta, categoria, situação e período; paginação; tabela no computador e
+  cartões no celular; quem pediu pelo diretório de usuários), `/financeiro/lancamentos/entrada` e `/saida` (um só formulário em
+  dois modos; a entrada liga um membro só para quem tem `finance:read-individual`, com busca a partir de 2 letras) e
+  `/financeiro/contas` (contas com saldo confirmado, criar, renomear, arquivar e reativar, **saldo inicial** num diálogo;
+  categorias por sentido, criar, arquivar e "criar as padrão", só para quem lança na igreja toda).
+- **Ações na linha:** "Cancelar" (pendente, para quem pediu ou lança na congregação) e "Estornar" (confirmado, comum ou saldo
+  inicial, sem estorno ativo), com o motivo num diálogo. As regras de tela estão em `finance/logic.ts`, testadas, com 8 mutantes
+  mortos.
+- **Componentes que nasceram aqui:** `ConfirmDialog` (`<dialog>` nativo; devolve o foco a quem abriu mesmo quando a tela o tira de
+  cena ainda aberto, inclusive no modo estrito do React) e `MoneyField` (texto com `inputMode="decimal"`, nunca `type="number"`).
+  `DataTable`, `Pagination` e `CongregationPicker` genéricos **não** foram criados: a única tabela é a de lançamentos, e o seletor
+  de congregação é um `<select>` filtrado pelas permissões. Nascem quando houver o segundo uso.
+- **Conferida no navegador contra a API real**, numa segunda instância (API na 3100, web na 5175) apontada para o banco de teste
+  `igreja_test`: categorias padrão, conta, saldo inicial, valor ambíguo recusado, entrada, estorno (e o estorno cancelado
+  liberando outro), cancelamento, pedido de saída, filtro, foco do diálogo e celular. **Não conferido no navegador:** um
+  Tesoureiro de UMA congregação (as regras de escopo estão cobertas pelos testes de `logic.ts`).
+
 ## 6. Como cada fatia é conferida (critério de pronto)
 
 1. `format:check`, `lint` (com `jsx-a11y`), `typecheck`, `test` e `build` passam. A lógica nova tem teste, e os pontos críticos
@@ -131,9 +150,9 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
 
 ## 7. Pequenos ajustes de backend previstos (descobertos ao desenhar as telas)
 
-- **Lançamento já estornado:** a lista de lançamentos não diz se um lançamento já tem estorno, então a tela não sabe se mostra
-  o botão "Estornar". Hoje só o `409` (`finance.already_reversed`) avisa. Vale acrescentar `reversedBy` (id do estorno, ou `null`)
-  na visão do lançamento. É pequeno, fica no começo da fatia 1.
+- ✅ **Lançamento já estornado (feito na fatia 1):** toda visão de lançamento traz `reversedBy`, o id do estorno PENDENTE ou
+  CONFIRMADO (a mesma regra que barra um segundo estorno), ou `null`. Vem de `EntryRepository.findActiveReversals`, uma consulta
+  só por página, com teste de contrato no fake e no PostgreSQL e mutação manual.
 - Nada mais bloqueia o início: nomes de usuário já têm o diretório ([ADR 0020](adr/0020-diretorio-minimo-de-usuarios.md)), nomes de
   congregação vêm de `/congregations` (o Tesoureiro tem `organization:read`), e nomes de categoria de `/finance/categories`.
 
