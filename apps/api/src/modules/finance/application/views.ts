@@ -67,6 +67,8 @@ export interface EntryView {
   member: { id: string; name: string | null } | null;
   transferId: string | null;
   reversesEntryId: string | null;
+  /** O estorno pendente ou confirmado DESTE lançamento, ou null. Com ele, pedir outro estorno é recusado (409). */
+  reversedBy: string | null;
   status: EntryStatus;
   requestedBy: string;
   requestedAt: string;
@@ -78,6 +80,7 @@ export interface EntryView {
 export function toEntryView(
   entry: LedgerEntry,
   member: { id: string; name: string | null } | null,
+  reversedBy: string | null,
 ): EntryView {
   return {
     id: entry.id,
@@ -93,6 +96,7 @@ export function toEntryView(
     member,
     transferId: entry.transferId,
     reversesEntryId: entry.reversesEntryId,
+    reversedBy,
     status: entry.status,
     requestedBy: entry.requestedBy,
     requestedAt: entry.requestedAt.toISOString(),

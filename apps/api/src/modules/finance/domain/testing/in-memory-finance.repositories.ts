@@ -252,6 +252,22 @@ export class InMemoryEntryRepository implements EntryRepository {
     );
   }
 
+  findActiveReversals(
+    organizationId: OrganizationId,
+    entryIds: readonly EntryId[],
+  ): Promise<LedgerEntry[]> {
+    const wanted = new Set<string>(entryIds);
+    return Promise.resolve(
+      [...this.#store.values()].filter(
+        (e) =>
+          e.organizationId === organizationId &&
+          e.reversesEntryId !== null &&
+          wanted.has(e.reversesEntryId) &&
+          (e.status === 'PENDING' || e.status === 'CONFIRMED'),
+      ),
+    );
+  }
+
   add(entries: readonly LedgerEntry[]): Promise<void> {
     // Tudo ou nada: valida o lote inteiro antes de gravar qualquer um.
     const reversed = new Set<string>();

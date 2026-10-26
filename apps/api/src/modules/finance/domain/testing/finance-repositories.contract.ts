@@ -435,6 +435,42 @@ export function describeFinanceRepositoriesContract(
 
         await repos.entries.add([reversalOf(original, 4)]);
       });
+
+      it('findActiveReversals: só os estornos pendentes ou confirmados dos lançamentos pedidos, e só desta igreja', async () => {
+        const pending = anIncome({ id: 1 });
+        const confirmed = anIncome({ id: 3 });
+        const rejected = anIncome({ id: 5 });
+        const untouched = anIncome({ id: 7 });
+        const confirmedReversal = reversalOf(confirmed, 4);
+        const rejectedReversal = reversalOf(rejected, 6);
+        await repos.entries.add([pending, confirmed, rejected, untouched]);
+        await repos.entries.add([
+          reversalOf(pending, 2),
+          confirmedReversal,
+          rejectedReversal,
+        ]);
+        await repos.entries.decide([
+          confirmedReversal.approve(actor(9), NOW),
+          rejectedReversal.reject(actor(9), 'engano', NOW),
+        ]);
+
+        const found = await repos.entries.findActiveReversals(org, [
+          entryId(1),
+          entryId(3),
+          entryId(5),
+          entryId(7),
+        ]);
+
+        const pairs = found.map((r) => `${r.reversesEntryId}>${r.id}`);
+        expect(pairs.sort((a, b) => a.localeCompare(b))).toEqual([
+          `${entryId(1)}>${entryId(2)}`,
+          `${entryId(3)}>${entryId(4)}`,
+        ]);
+        expect(
+          await repos.entries.findActiveReversals(other, [entryId(1)]),
+        ).toEqual([]);
+        expect(await repos.entries.findActiveReversals(org, [])).toEqual([]);
+      });
     });
 
     describe('lançamentos: decisão', () => {

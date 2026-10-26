@@ -212,6 +212,8 @@ export const entrySchema = z.object({
   member: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
   transferId: z.string().nullable(),
   reversesEntryId: z.string().nullable(),
+  /** O estorno pendente ou confirmado deste lançamento, ou null: com ele, a tela não oferece "Estornar". */
+  reversedBy: z.string().nullable(),
   status: entryStatusSchema,
   requestedBy: z.string(),
   requestedAt: z.iso.datetime(),

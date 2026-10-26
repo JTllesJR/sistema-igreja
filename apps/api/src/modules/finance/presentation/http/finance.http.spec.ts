@@ -584,6 +584,16 @@ describe('fluxo do dinheiro: pedir, aprovar, saldo', () => {
     expect(second.status).toBe(409);
     expect(second.body.code).toBe('finance.already_reversed');
     expect(noReason.status).toBe(422);
+
+    // A lista diz qual lançamento já tem estorno, para a tela não oferecer "Estornar" de novo.
+    const list = entryListResponseSchema.parse(
+      (await get(s, u.treasurer1, '/finance/entries')).body,
+    );
+    const reversedBy = new Map(list.items.map((e) => [e.id, e.reversedBy]));
+    expect(reversedBy.get(entryId(1))).toBe(first.body.id);
+    reversedBy.delete(entryId(1));
+    expect(reversedBy.size).toBeGreaterThan(0);
+    expect(new Set(reversedBy.values())).toEqual(new Set([null]));
   });
 });
 

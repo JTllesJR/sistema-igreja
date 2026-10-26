@@ -269,6 +269,21 @@ export class PrismaEntryRepository implements EntryRepository {
     return rows.map(toEntry);
   }
 
+  async findActiveReversals(
+    organizationId: OrganizationId,
+    entryIds: readonly EntryId[],
+  ): Promise<LedgerEntry[]> {
+    if (entryIds.length === 0) return [];
+    const rows = await this.prisma.financialEntry.findMany({
+      where: {
+        organizationId,
+        reversesEntryId: { in: [...entryIds] },
+        status: { in: ['PENDING', 'CONFIRMED'] },
+      },
+    });
+    return rows.map(toEntry);
+  }
+
   async add(entries: readonly LedgerEntry[]): Promise<void> {
     try {
       // Um único INSERT: tudo ou nada, inclusive as duas pernas de um repasse.

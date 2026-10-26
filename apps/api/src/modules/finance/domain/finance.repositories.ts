@@ -97,6 +97,8 @@ export interface AggregateRow {
  *  - `aggregate` soma só os CONFIRMADOS, agrupados; `to` inclusive, `from` nulo = desde o início.
  *  - `listByMember` devolve os lançamentos CONFIRMADOS ligados a um membro (entradas e estornos), do mais recente para o
  *    mais antigo, só das congregações permitidas e a partir de `since`.
+ *  - `findActiveReversals` devolve os estornos PENDENTES ou CONFIRMADOS dos lançamentos dados (os que impedem um novo
+ *    estorno, a mesma regra de `add`), em qualquer ordem. Estorno recusado ou cancelado não conta. Aceita lista vazia.
  */
 export interface EntryRepository {
   findById(
@@ -108,6 +110,10 @@ export interface EntryRepository {
     transferId: TransferId,
   ): Promise<LedgerEntry[]>;
   add(entries: readonly LedgerEntry[]): Promise<void>;
+  findActiveReversals(
+    organizationId: OrganizationId,
+    entryIds: readonly EntryId[],
+  ): Promise<LedgerEntry[]>;
   decide(entries: readonly LedgerEntry[]): Promise<void>;
   search(
     organizationId: OrganizationId,

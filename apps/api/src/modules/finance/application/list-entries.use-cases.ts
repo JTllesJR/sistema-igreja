@@ -108,6 +108,7 @@ export class ListEntriesUseCase {
       access,
       this.members,
       this.audit,
+      this.entries,
     );
     return { items, total: page.total, limit, offset };
   }
@@ -155,6 +156,7 @@ export class ListApprovalsUseCase {
       access,
       this.members,
       this.audit,
+      this.entries,
     );
     return { items, total: page.total, limit, offset };
   }
