@@ -153,6 +153,26 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
   duas pernas; recusa sem motivo barrada; saldos do resumo conferidos à mão (sede R$ 1.200, Norte R$ 300); extrato e as leituras
   registradas na trilha; o Tesoureiro sem "Aprovações" e com o 403 da API ao abrir a fila à mão.
 
+### Como a fatia 3 ficou (entregue)
+
+- **Decisão: a tela inicial é a soma de blocos por permissão**, não uma tela por papel (`shell/home.ts`, `homeBlocksFor`). Resolve a
+  pergunta em aberto de quem tem vários papéis (vê tudo o que pode, sem regra de qual vence) e funciona com papéis personalizados
+  (ADR 0019), que o código não conhece pelo nome. Alternativa descartada: "o papel de maior escopo vence", que esconderia, por
+  exemplo, a busca de membros de quem é Tesoureiro e Secretário ao mesmo tempo.
+- **Blocos, nesta ordem** (a fila primeiro, porque pede ação): **Aprovações da sede** (quantos pedidos e os três mais recentes;
+  decidir continua na fila, com o diálogo), **Financeiro do mês** (receita, despesa e saldo; por congregação para quem vê a igreja
+  toda, por conta para quem vê uma congregação; "Nova entrada" para quem lança), **Seus pedidos aguardando a sede** (só os que a
+  própria pessoa pediu), **Membros** (contagem por situação, busca pelo nome e "Novo membro" para quem cadastra) e
+  **Administração** (atalhos conforme `access:manage-users` e `organization:manage`). No fim, "Todas as áreas", os itens do menu.
+- **Busca de membro sem dado pessoal na URL:** o nome digitado vai para `/membros` pelo estado da navegação (ADR 0006).
+- **Atalho consciente:** "Seus pedidos" filtra no navegador os 100 pendentes mais recentes (`shortcut:` no código); se a fila
+  crescer, a API ganha o filtro por quem pediu.
+- **Conferida por teste de ponta a ponta** (`apps/web/e2e/inicio.e2e.ts`), que parte do que o teste do financeiro deixou: o
+  Tesoureiro da Norte pede uma saída e a vê no início; a Diretoria vê a fila primeiro, o consolidado (R$ 1.310,00) e os membros; o
+  Administrador vê tudo, mas não o pedido alheio em "seus pedidos"; o Dirigente, só a Norte; o Secretário, só membros. No celular,
+  sem rolagem lateral. Mutação manual: "aprovar em qualquer lugar" (pego pelo teste de unidade) e "seus pedidos sem filtro" (pego
+  pelo ponta a ponta).
+
 ## 6. Como cada fatia é conferida (critério de pronto)
 
 1. `format:check`, `lint` (com `jsx-a11y`), `typecheck`, `test` e `build` passam. A lógica nova tem teste, e os pontos críticos
@@ -177,7 +197,7 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
 ## 8. Em aberto
 
 - **Identidade visual** (nome, logo, cores) da igreja: segue sem definição; o sistema continua neutro.
-- **Testes de componente e de ponta a ponta:** fora desta fase por decisão; reavaliar se a conferência manual pesar.
+- **Testes de componente:** fora desta fase. **Ponta a ponta:** adotado ([ADR 0022](adr/0022-testes-de-ponta-a-ponta-com-playwright.md)).
 - **Documentos e foto do membro (UC-08)** e **convite por link (UC-03)**: backend ainda não existe; entram como telas extras.
 - **Exportação e relatórios** (versão 1.1) e **portal do membro** (2.0): fora do MVP.
-- **Primeira tela por papel quando uma pessoa tem vários papéis:** regra proposta, a de maior escopo vence; confirmar na fatia 3.
+- ✅ **Primeira tela por papel quando uma pessoa tem vários papéis:** resolvida na fatia 3 (soma dos blocos por permissão).

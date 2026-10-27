@@ -2,11 +2,13 @@ import {
   memberCreatedSchema,
   memberDetailSchema,
   memberListResponseSchema,
+  memberStatsResponseSchema,
   type ChangeMemberStatusRequest,
   type ListMembersQuery,
   type MemberCreated,
   type MemberDetail,
   type MemberListResponse,
+  type MemberStatsResponse,
   type RecordMemberEventRequest,
   type RegisterMemberRequest,
   type TransferMemberRequest,
@@ -16,6 +18,8 @@ import type { AuthorizedApi } from '../auth/authorized-api';
 
 export interface MembersApi {
   list(query: ListMembersQuery): Promise<MemberListResponse>;
+  /** Só números, por situação e congregação (a API registra a consulta na trilha). */
+  stats(): Promise<MemberStatsResponse>;
   detail(id: string): Promise<MemberDetail>;
   create(request: RegisterMemberRequest): Promise<MemberCreated>;
   update(id: string, request: UpdateMemberRequest): Promise<void>;
@@ -51,6 +55,12 @@ export function createMembersApi(api: AuthorizedApi): MembersApi {
         `/members${toQueryString(query)}`,
         { method: 'GET' },
         memberListResponseSchema,
+      ),
+    stats: () =>
+      api.request(
+        '/members/stats',
+        { method: 'GET' },
+        memberStatsResponseSchema,
       ),
     detail: (id) =>
       api.request(path(id), { method: 'GET' }, memberDetailSchema),

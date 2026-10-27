@@ -30,6 +30,20 @@ export function useMemberList(query: ListMembersQuery) {
   });
 }
 
+/** Contagem por situação (painel da tela inicial). `enabled: false` para quem não lê membros: a API recusaria. */
+export function useMemberStats(enabled: boolean) {
+  const { members } = useApis();
+  return useQuery({
+    queryKey: [...MEMBERS_KEY, 'stats'],
+    queryFn: () => members.stats(),
+    enabled,
+    // Cada consulta vai para a trilha de auditoria: não repetir sozinho.
+    retry: false,
+    refetchOnWindowFocus: false,
+    ...SENSITIVE,
+  });
+}
+
 export function useMember(id: string) {
   const { members } = useApis();
   return useQuery({

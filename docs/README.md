@@ -146,6 +146,11 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
 - ✅ **Fatia 2, Finanças da sede** ([plano](plano-front-end.md), "Como a fatia 2 ficou"): fila de aprovação (repasse como um item
   de duas pernas, recusa com motivo), pedir repasse, resumo financeiro do período e extrato de contribuição do membro (leitura
   auditada). Só web; conferida contra a API real com Administrador, Diretoria e Tesoureiro de uma congregação.
+- ✅ **Testes de ponta a ponta** ([ADR 0022](adr/0022-testes-de-ponta-a-ponta-com-playwright.md)): o roteiro das fatias 1 e 2 roda
+  sozinho no Chrome (`pnpm e2e:ver` para assistir), numa igreja nova a cada execução, no banco de teste.
+- ✅ **Fatia 3, Início por papel** ([plano](plano-front-end.md), "Como a fatia 3 ficou"): a tela inicial soma os blocos que as
+  permissões alcançam (fila da sede, financeiro do mês, seus pedidos, membros por situação com busca, administração), com teste de
+  ponta a ponta para cada papel.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -155,8 +160,8 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
    com armazenamento privado, exige decidir onde guardar os arquivos).
 3. **Fase de front-end** para todos os módulos, **planejada**: [ADR 0021](adr/0021-fase-de-front-end.md) e [`plano-front-end.md`](plano-front-end.md)
    (mapa de telas por papel e sete fatias: fundação, Finanças do Tesoureiro, Finanças da sede, início por papel, Membros,
-   Administração e acabamento). Fatias 0, 1 e 2 entregues; a próxima é a fatia 3 (início por papel: painéis no celular para
-   Dirigente e Diretoria).
+   Administração e acabamento). Fatias 0 a 3 entregues; a próxima é a fatia 4 (Membros: lista, cadastro com cargo, ficha,
+   história, transferência e anonimização).
 
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).

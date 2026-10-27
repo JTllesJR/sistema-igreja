@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { MemberStatus } from '@igreja/contracts';
 import { ApiError } from '../auth/http';
 import { hasPermissionAnywhere } from '../auth/permissions';
@@ -21,8 +21,12 @@ const SEARCH_DEBOUNCE_MS = 400;
 
 export function MembrosPage() {
   const session = useSession();
-  const [searchText, setSearchText] = useState('');
-  const [search, setSearch] = useState('');
+  // A busca feita na tela inicial chega pelo estado da navegação (nunca pela URL: é dado pessoal, ADR 0006).
+  const location = useLocation() as { state: { search?: unknown } | null };
+  const initial =
+    typeof location.state?.search === 'string' ? location.state.search : '';
+  const [searchText, setSearchText] = useState(initial);
+  const [search, setSearch] = useState(initial);
   const [status, setStatus] = useState<MemberStatus | ''>('');
   const [congregationId, setCongregationId] = useState('');
   const [offset, setOffset] = useState(0);

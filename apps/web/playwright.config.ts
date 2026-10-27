@@ -49,8 +49,14 @@ export default defineConfig({
     { name: 'semente', testMatch: /seed\.setup\.ts/ },
     {
       name: 'financeiro',
-      testMatch: /\.e2e\.ts/,
+      testMatch: /financeiro\.e2e\.ts/,
       dependencies: ['semente'],
+    },
+    // Cada fatia nova entra como um projeto que parte do que o anterior deixou no banco.
+    {
+      name: 'inicio',
+      testMatch: /inicio\.e2e\.ts/,
+      dependencies: ['financeiro'],
     },
   ],
   webServer: [
