@@ -6,3 +6,6 @@ pnpm-lock.yaml
 apps/api/src/generated
 apps/api/prisma/migrations
 docs
+apps/web/playwright-report
+apps/web/test-results
+apps/web/e2e/.cache

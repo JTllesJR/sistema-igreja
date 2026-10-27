@@ -1,5 +1,9 @@
 # Roteiro de teste no navegador: financeiro (fatias 1 e 2)
 
+> **Automatizado:** este roteiro roda sozinho com `pnpm e2e:ver` (janela aberta) ou `pnpm e2e:ui` (modo interativo), em
+> `apps/web/e2e/financeiro.e2e.ts` ([ADR 0022](adr/0022-testes-de-ponta-a-ponta-com-playwright.md)). O texto abaixo continua valendo
+> para conferir à mão ou com o Claude operando o navegador.
+
 Roteiro para uma conversa com o Claude **operando o navegador** (Claude in Chrome) contra o ambiente local. Cobre as telas
 das fatias 1 (Tesoureiro: contas, categorias, lançamentos, estorno e cancelamento) e 2 (sede: aprovações, repasse, resumo e
 extrato), cada uma **no contexto de cada papel**, porque o que muda de um papel para outro é justamente o que mais quebra.
@@ -115,7 +119,7 @@ esconde e reage como a regra manda, com a API e o banco de verdade.
 |---|---|---|
 | E1 | Lançamentos. Procure a saída de 2.000. | Situação **Recusado** e, nos detalhes, "motivo da recusa: Teste: sem saldo". |
 | E2 | Procure a entrada do repasse (50, Repasse) e o saldo inicial de 1.000. | Repasse confirmado **sem** "Estornar" (repasse não se estorna por perna). Saldo inicial confirmado **com** "Estornar". |
-| E3 | No Dízimo de 150, "Estornar": motivo vazio; depois data anterior à do lançamento; depois motivo "Teste de estorno" e data de hoje. | "Informe o motivo do estorno."; "O estorno não pode ser anterior ao lançamento."; por fim o pedido de estorno é criado, pendente, com valor negativo. |
+| E3 | No Dízimo de 150, "Estornar": motivo vazio; depois data anterior à do lançamento; depois motivo "Teste de estorno" e data de hoje. | "Informe o motivo do estorno."; a data anterior é barrada pelo próprio navegador (o campo tem data mínima) e o diálogo continua aberto; por fim o pedido de estorno é criado, pendente, com valor negativo. |
 | E4 | Olhe de novo a linha do Dízimo de 150. | **Não** oferece mais "Estornar" (já há um estorno ativo). |
 
 ### F. Administrador (ADM): quem pede nunca aprova

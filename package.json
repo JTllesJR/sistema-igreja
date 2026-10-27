@@ -19,7 +19,10 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:deploy": "pnpm --filter @igreja/api db:deploy",
-    "db:migrate": "pnpm --filter @igreja/api db:migrate"
+    "db:migrate": "pnpm --filter @igreja/api db:migrate",
+    "e2e": "pnpm --filter @igreja/web e2e",
+    "e2e:ver": "pnpm --filter @igreja/web e2e:ver",
+    "e2e:ui": "pnpm --filter @igreja/web e2e:ui"
   },
   "devDependencies": {
     "prettier": "catalog:",

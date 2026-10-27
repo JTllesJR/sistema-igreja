@@ -35,6 +35,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0019](adr/0019-editor-de-papeis-e-catalogo-de-permissoes.md) | Editor de papéis (UC-02) e catálogo de permissões montado na raiz | aceita |
 | [0020](adr/0020-diretorio-minimo-de-usuarios.md) | Diretório mínimo de usuários: ids viram e-mails nas telas do financeiro e da trilha | aceita |
 | [0021](adr/0021-fase-de-front-end.md) | Fase de front-end: ordem, fundação e padrões (WCAG 2.2 AA, componentes à mão) | aceita |
+| [0022](adr/0022-testes-de-ponta-a-ponta-com-playwright.md) | Testes de ponta a ponta no navegador com Playwright (instância própria, igreja nova a cada execução) | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,
