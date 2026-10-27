@@ -41,12 +41,11 @@ describe('validateCreateUser', () => {
     });
   });
 
-  it('papel de congregação exige escolher a congregação; o Administrador não', () => {
+  it('qualquer papel pode valer para a igreja toda (congregação vazia); escolher uma também vale', () => {
     const base = { email: 'ana@igreja.com', congregationId: '' };
 
-    expect(validateCreateUser({ ...base, roleId: 'r-sec' }, roles)).toEqual({
-      congregationId: 'Escolha a congregação deste papel.',
-    });
+    // A Diretoria, por exemplo, precisa da igreja toda para alcançar a sede (a API aceita; só o Administrador é SÓ igreja toda).
+    expect(validateCreateUser({ ...base, roleId: 'r-sec' }, roles)).toEqual({});
     expect(validateCreateUser({ ...base, roleId: 'r-admin' }, roles)).toEqual(
       {},
     );

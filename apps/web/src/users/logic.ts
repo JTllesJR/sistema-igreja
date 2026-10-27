@@ -39,11 +39,8 @@ export function validateCreateUser(
   if (!EMAIL.test(form.email.trim()))
     errors['email'] = 'Informe um e-mail válido.';
   const role = roles.find((r) => r.id === form.roleId);
-  if (!role) {
-    errors['roleId'] = 'Escolha o papel.';
-  } else if (!isWholeChurchOnly(role) && form.congregationId === '') {
-    errors['congregationId'] = 'Escolha a congregação deste papel.';
-  }
+  // Congregação vazia = a igreja toda, o que vale para qualquer papel (a API só restringe o Administrador a ela).
+  if (!role) errors['roleId'] = 'Escolha o papel.';
   return errors;
 }
 

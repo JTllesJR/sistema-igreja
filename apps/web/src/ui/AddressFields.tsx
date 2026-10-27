@@ -15,7 +15,7 @@ export function AddressFields({
   return (
     <fieldset className="space-y-4">
       <legend className="text-base font-semibold">Endereço</legend>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Opcional. Se preencher algum campo, informe rua, cidade e estado.
       </p>
       <Field id="street" label="Rua" error={errors['address.street']}>

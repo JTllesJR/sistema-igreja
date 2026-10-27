@@ -192,6 +192,27 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
   "anonimizar para todos" (pego pelo ponta a ponta).
 - **Ficou para a fatia 5:** Congregações e Usuários ainda usam as cores cruas; entram junto com o resto da administração.
 
+### Como a fatia 5 ficou (entregue)
+
+- **Editor de papéis** (`/papeis`, `/papeis/novo`, `/papeis/:id`, ADR 0019): lista com "Papel padrão" ou "Personalizado"; o
+  padrão só se consulta (as permissões com a descrição do catálogo); o personalizado tem nome e caixas de seleção agrupadas por
+  módulo, a partir de `GET /roles/permissions` (o curinga e gerir acessos nem aparecem). Excluir pede confirmação e mostra o 409
+  da API quando o papel ainda está com alguém. Regras de tela em `roles/logic.ts`, testadas.
+- **Trilha de auditoria** (`/auditoria`, ADR 0017): para quem tem `audit:read` na igreja toda. Filtros por módulo e período (o
+  dia vira o intervalo de instantes UTC no fuso de quem usa), "Só desta pessoa" e "Carregar mais" por cursor. As ações aparecem
+  em português; um código novo, sem texto, aparece como está. Regras em `audit/logic.ts`, testadas.
+- **Falha corrigida: Diretoria pela tela.** A criação de usuário e a atribuição de papel obrigavam a escolher uma congregação para
+  qualquer papel que não fosse o de Administrador, então não dava para criar pela tela alguém da Diretoria para a igreja toda (e,
+  sem isso, a Diretoria não alcança a sede). O campo virou "Onde o papel vale", com "A igreja toda" como primeira opção, que a API
+  sempre aceitou. Achada ao escrever o teste de ponta a ponta, que agora cria essa pessoa pela tela e confere que ela vê a fila.
+- **Padrões do sistema em Congregações e Usuários:** tokens do `DESIGN.md`, títulos em `h1`, `Badge`, e as confirmações
+  (desativar, mudar a sede, redefinir senha, desativar usuário, remover papel) no `ConfirmDialog`. Não sobrou `window.confirm`.
+- **Conferida por teste de ponta a ponta** (`apps/web/e2e/administracao.e2e.ts`): Diretoria criada pela tela entra, troca a
+  senha e vê "Aprovações"; papel padrão só leitura; papel novo com validação, criado, alterado, atribuído ao Secretário (que passa
+  a ver o financeiro na hora), recusado na exclusão enquanto em uso, tirado e excluído; trilha filtrada por módulo, período e
+  pessoa, com a própria consulta registrada; Tesoureiro sem acesso; celular sem rolagem lateral. Mutação manual: limite do nome
+  do papel e período invertido (pegos pelos testes de unidade).
+
 ## 6. Como cada fatia é conferida (critério de pronto)
 
 1. `format:check`, `lint` (com `jsx-a11y`), `typecheck`, `test` e `build` passam. A lógica nova tem teste, e os pontos críticos

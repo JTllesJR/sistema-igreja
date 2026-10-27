@@ -415,6 +415,9 @@ function AdminBlock({ user }: { user: CurrentUser }) {
             <Link to="/usuarios" className={secondaryButtonClass}>
               Usuários
             </Link>
+            <Link to="/papeis" className={secondaryButtonClass}>
+              Papéis
+            </Link>
           </>
         )}
         {hasPermission(user, 'organization:manage') && (

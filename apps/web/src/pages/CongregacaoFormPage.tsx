@@ -38,7 +38,7 @@ export function CongregacaoFormPage() {
 
   if (query.isPending) {
     return (
-      <p role="status" className="text-sm text-slate-500">
+      <p role="status" className="text-sm text-muted">
         Carregando…
       </p>
     );
@@ -47,7 +47,7 @@ export function CongregacaoFormPage() {
   if (!congregation) {
     return (
       <section className={cardClass}>
-        <h2 className="text-lg font-semibold">Congregação não encontrada</h2>
+        <h1 className="text-xl font-semibold">Congregação não encontrada</h1>
         <Link
           to="/congregacoes"
           className="mt-3 inline-block text-sm font-medium underline"
@@ -129,9 +129,9 @@ function CongregationFormView({
       aria-labelledby="titulo"
       className={`${cardClass} mx-auto max-w-2xl sm:p-6`}
     >
-      <h2 id="titulo" className="text-lg font-semibold">
+      <h1 id="titulo" className="text-xl font-semibold">
         {editing ? 'Editar congregação' : 'Nova congregação'}
-      </h2>
+      </h1>
 
       <form
         onSubmit={submit}
@@ -163,12 +163,12 @@ function CongregationFormView({
         <fieldset className="space-y-4">
           <legend className="text-base font-semibold">Horários de culto</legend>
           {form.serviceTimes.length === 0 && (
-            <p className="text-sm text-slate-600">Nenhum horário informado.</p>
+            <p className="text-sm text-muted">Nenhum horário informado.</p>
           )}
           {form.serviceTimes.map((service, index) => (
             <div
               key={index}
-              className="space-y-3 rounded-lg border border-slate-200 p-3"
+              className="space-y-3 rounded-lg border border-hairline p-3"
             >
               <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
                 <Field id={`weekday-${index}`} label="Dia da semana">

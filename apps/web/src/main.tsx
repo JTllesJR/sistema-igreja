@@ -10,6 +10,7 @@ import { createHttp, ApiError } from './auth/http';
 import { SessionProvider } from './auth/SessionProvider';
 import { SessionManager } from './auth/session';
 import { createAccountApi } from './account/api';
+import { createAuditApi } from './audit/api';
 import { createCongregationsApi } from './congregations/api';
 import { createFinanceApi } from './finance/api';
 import { createMembersApi } from './members/api';
@@ -49,6 +50,7 @@ const apis = {
   users: createUsersApi(authorized),
   account: createAccountApi(authorized),
   finance: createFinanceApi(authorized),
+  audit: createAuditApi(authorized),
 };
 
 createRoot(root).render(

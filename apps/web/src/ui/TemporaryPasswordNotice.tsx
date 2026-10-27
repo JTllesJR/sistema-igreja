@@ -29,19 +29,19 @@ export function TemporaryPasswordNotice({
   return (
     <section
       aria-labelledby="senha-temporaria"
-      className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-5"
+      className="space-y-3 rounded-xl border border-wait-line bg-wait-tint p-5"
     >
-      <h3 id="senha-temporaria" className="font-semibold text-amber-950">
+      <h2 id="senha-temporaria" className="font-semibold text-wait-ink">
         Senha temporária de {email}
-      </h3>
-      <p className="text-sm text-amber-950">
+      </h2>
+      <p className="text-sm text-wait-ink">
         Esta senha aparece <strong>só agora</strong> e não poderá ser vista de
         novo (se perder, é preciso redefinir). Entregue-a só à própria pessoa;
         ela será obrigada a trocá-la no primeiro acesso.
       </p>
       <p
         aria-label="Senha temporária"
-        className="select-all break-all rounded-lg border border-amber-300 bg-white px-3 py-3 font-mono text-lg tracking-wide text-slate-900"
+        className="select-all break-all rounded-lg border border-wait-line bg-surface px-3 py-3 font-mono text-lg tracking-wide text-ink"
       >
         {password}
       </p>
@@ -57,12 +57,12 @@ export function TemporaryPasswordNotice({
           Já anotei
         </button>
         {copied === 'sim' && (
-          <span role="status" className="text-sm text-amber-950">
+          <span role="status" className="text-sm text-wait-ink">
             Copiada.
           </span>
         )}
         {copied === 'falhou' && (
-          <span role="status" className="text-sm text-amber-950">
+          <span role="status" className="text-sm text-wait-ink">
             Não foi possível copiar: selecione e copie à mão.
           </span>
         )}

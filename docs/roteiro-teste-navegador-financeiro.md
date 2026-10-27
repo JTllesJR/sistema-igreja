@@ -16,9 +16,10 @@ esconde e reage como a regra manda, com a API e o banco de verdade.
 1. `pnpm db:up` e `pnpm dev` (web em `http://localhost:5173`).
 2. Entre como **Administrador** e crie, se ainda não existir, a congregação **"Congregação Norte"** (Congregações → Nova).
 3. Em **Usuários → Novo**, crie as contas abaixo. Cada uma recebe senha temporária; entre uma vez com cada e troque para a
-   **mesma senha de teste** (uma senha só de teste, que você não usa em lugar nenhum):
+   **mesma senha de teste** (uma senha só de teste, que você não usa em lugar nenhum). "Igreja toda" é a opção **"A igreja
+   toda"** do campo "Onde o papel vale":
 
-   | Sigla | E-mail | Papel | Congregação |
+   | Sigla | E-mail | Papel | Onde o papel vale |
    |---|---|---|---|
    | ADM | o seu administrador | Administrador | igreja toda |
    | TS | `tesoureiro.sede@exemplo.test` | Tesoureiro | Sede |

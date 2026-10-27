@@ -2,7 +2,16 @@ import type { CurrentUser } from '@igreja/contracts';
 import { hasPermission, hasPermissionAnywhere } from '../auth/permissions';
 
 export type IconName =
-  'home' | 'users' | 'building' | 'key' | 'list' | 'bank' | 'chart' | 'check';
+  | 'home'
+  | 'users'
+  | 'building'
+  | 'key'
+  | 'list'
+  | 'bank'
+  | 'chart'
+  | 'check'
+  | 'shield'
+  | 'clock';
 
 export interface NavItem {
   to: string;
@@ -95,6 +104,20 @@ export function navigationFor(
       label: 'Usuários',
       icon: 'key',
       description: 'Quem acessa o sistema e com qual papel.',
+    });
+    items.push({
+      to: '/papeis',
+      label: 'Papéis',
+      icon: 'shield',
+      description: 'O que cada papel deixa fazer; papéis personalizados.',
+    });
+  }
+  if (hasPermission(user, 'audit:read')) {
+    items.push({
+      to: '/auditoria',
+      label: 'Trilha de auditoria',
+      icon: 'clock',
+      description: 'Quem fez o quê e quando.',
     });
   }
   return items;

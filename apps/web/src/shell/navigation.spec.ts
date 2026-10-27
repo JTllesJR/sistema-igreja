@@ -38,7 +38,18 @@ describe('navigationFor', () => {
       'Membros',
       'Congregações',
       'Usuários',
+      'Papéis',
+      'Trilha de auditoria',
     ]);
+  });
+
+  it('a trilha só aparece para quem a lê na igreja toda (a API exige assim)', () => {
+    expect(labels(user(role('Diretoria', ['audit:read'])))).toContain(
+      'Trilha de auditoria',
+    );
+    expect(labels(user(role('X', ['audit:read'], 'c1')))).not.toContain(
+      'Trilha de auditoria',
+    );
   });
 
   it('o Secretário de UMA congregação vê membros e congregações, não usuários', () => {

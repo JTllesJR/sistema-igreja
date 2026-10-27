@@ -158,6 +158,7 @@ test('I3 · Administrador: tudo, e só os pedidos dele em "seus pedidos"', async
   await expect(admin.getByRole('link')).toHaveText([
     'Novo usuário',
     'Usuários',
+    'Papéis',
     'Nova congregação',
   ]);
 });

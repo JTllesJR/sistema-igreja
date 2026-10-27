@@ -4,7 +4,9 @@ import type { Role, UserSummary } from '@igreja/contracts';
 import { ApiError } from '../auth/http';
 import { useSession } from '../auth/SessionProvider';
 import { useCongregations } from '../congregations/queries';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
+import { Badge } from '../ui/Notice';
 import { TemporaryPasswordNotice } from '../ui/TemporaryPasswordNotice';
 import {
   cardClass,
@@ -40,58 +42,75 @@ export function UsuariosPage() {
     email: string;
     password: string;
   } | null>(null);
+  // Ação séria à espera de confirmação no diálogo do sistema (ADR 0021): o que perguntar e o que fazer se a pessoa confirmar.
+  const [confirming, setConfirming] = useState<{
+    title: string;
+    text: string;
+    confirmLabel: string;
+    run: () => void;
+  } | null>(null);
 
   const names = new Map((congregations.data ?? []).map((c) => [c.id, c.name]));
   const congregationName = (id: string) => names.get(id) ?? 'Congregação';
   const myId = session.status === 'authenticated' ? session.user.id : null;
 
   function resetPassword(user: UserSummary) {
-    if (
-      !window.confirm(
-        `Redefinir a senha de ${user.email}? Ela será desconectada de todos os aparelhos e receberá uma senha temporária nova.`,
-      )
-    ) {
-      return;
-    }
-    setError(null);
-    setReset(null);
-    mutations.resetPassword.mutate(user.id, {
-      onSuccess: (result) =>
-        setReset({
-          email: result.user.email,
-          password: result.temporaryPassword,
-        }),
-      onError: (e) => setError(messageOf(e)),
+    setConfirming({
+      title: 'Redefinir a senha?',
+      text: `${user.email} será desconectada de todos os aparelhos e receberá uma senha temporária nova.`,
+      confirmLabel: 'Redefinir',
+      run: () => {
+        setError(null);
+        setReset(null);
+        mutations.resetPassword.mutate(user.id, {
+          onSuccess: (result) =>
+            setReset({
+              email: result.user.email,
+              password: result.temporaryPassword,
+            }),
+          onError: (e) => setError(messageOf(e)),
+        });
+      },
     });
   }
 
   function toggle(user: UserSummary) {
     const disabling = user.status === 'ACTIVE';
-    if (
-      disabling &&
-      !window.confirm(
-        `Desativar ${user.email}? A pessoa perde o acesso e é desconectada na hora.`,
-      )
-    ) {
-      return;
-    }
-    setError(null);
-    (disabling ? mutations.disable : mutations.enable).mutate(user.id, {
-      onError: (e) => setError(messageOf(e)),
+    const run = () => {
+      setError(null);
+      (disabling ? mutations.disable : mutations.enable).mutate(user.id, {
+        onError: (e) => setError(messageOf(e)),
+      });
+    };
+    // Reativar devolve o acesso: não precisa de pergunta. Desativar tira na hora.
+    if (!disabling) return run();
+    setConfirming({
+      title: 'Desativar o usuário?',
+      text: `${user.email} perde o acesso e é desconectada na hora.`,
+      confirmLabel: 'Desativar',
+      run,
     });
   }
 
   function revoke(user: UserSummary, role: UserSummary['roles'][number]) {
-    if (!window.confirm(`Remover o papel "${role.roleName}" de ${user.email}?`))
-      return;
-    setError(null);
-    mutations.revokeRole.mutate(
-      {
-        id: user.id,
-        request: { roleId: role.roleId, congregationId: role.congregationId },
+    setConfirming({
+      title: 'Remover o papel?',
+      text: `${user.email} deixa de ter "${describeAssignment(role, congregationName)}".`,
+      confirmLabel: 'Remover',
+      run: () => {
+        setError(null);
+        mutations.revokeRole.mutate(
+          {
+            id: user.id,
+            request: {
+              roleId: role.roleId,
+              congregationId: role.congregationId,
+            },
+          },
+          { onError: (e) => setError(messageOf(e)) },
+        );
       },
-      { onError: (e) => setError(messageOf(e)) },
-    );
+    });
   }
 
   const busy = Object.values(mutations).some((m) => m.isPending);
@@ -100,10 +119,10 @@ export function UsuariosPage() {
     <section aria-labelledby="usuarios" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="usuarios" className="text-lg font-semibold">
+          <h1 id="usuarios" className="text-xl font-semibold">
             Usuários
-          </h2>
-          <p className="text-sm text-slate-600">
+          </h1>
+          <p className="text-sm text-muted">
             Quem entra no sistema e o que cada pessoa pode fazer.
           </p>
         </div>
@@ -122,7 +141,7 @@ export function UsuariosPage() {
       {error && <ErrorAlert>{error}</ErrorAlert>}
 
       {users.isPending && (
-        <p role="status" className="text-sm text-slate-500">
+        <p role="status" className="text-sm text-muted">
           Carregando usuários…
         </p>
       )}
@@ -167,6 +186,22 @@ export function UsuariosPage() {
           />
         ))}
       </ul>
+
+      {confirming && (
+        <ConfirmDialog
+          open
+          title={confirming.title}
+          confirmLabel={confirming.confirmLabel}
+          tone="danger"
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            confirming.run();
+            setConfirming(null);
+          }}
+        >
+          <p>{confirming.text}</p>
+        </ConfirmDialog>
+      )}
     </section>
   );
 }
@@ -202,35 +237,24 @@ function UserItem({
   const [congregationId, setCongregationId] = useState('');
   const disabled = user.status === 'DISABLED';
   const chosen = roles.find((r) => r.id === roleId);
-  const needsCongregation = chosen !== undefined && !isWholeChurchOnly(chosen);
-  const canAssign =
-    roleId !== '' && (!needsCongregation || congregationId !== '');
+  const canChooseScope = chosen !== undefined && !isWholeChurchOnly(chosen);
+  const canAssign = roleId !== '';
 
   return (
     <li className={cardClass}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="break-all font-semibold">{user.email}</h3>
-        {isMe && (
-          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
-            Você
-          </span>
-        )}
-        <span
-          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-            disabled
-              ? 'bg-slate-100 text-slate-600'
-              : 'bg-emerald-100 text-emerald-800'
-          }`}
-        >
+        <h2 className="break-all font-semibold">{user.email}</h2>
+        {isMe && <Badge tone="info">Você</Badge>}
+        <Badge tone={disabled ? 'neutral' : 'done'}>
           {STATUS_LABELS[user.status]}
-        </span>
+        </Badge>
       </div>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-muted">
         Último acesso: {formatLastLogin(user.lastLoginAt)}
       </p>
 
       {user.roles.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-600">Nenhum papel atribuído.</p>
+        <p className="mt-3 text-sm text-muted">Nenhum papel atribuído.</p>
       ) : (
         <ul className="mt-3 space-y-2" aria-label={`Papéis de ${user.email}`}>
           {user.roles.map((role) => (
@@ -282,7 +306,7 @@ function UserItem({
 
       {assigning && (
         <form
-          className="mt-4 grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="mt-4 grid gap-3 rounded-lg border border-hairline p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             if (!canAssign) return;
@@ -310,8 +334,8 @@ function UserItem({
               </select>
             )}
           </Field>
-          {needsCongregation ? (
-            <Field id={`cong-${user.id}`} label="Congregação">
+          {canChooseScope ? (
+            <Field id={`cong-${user.id}`} label="Onde o papel vale">
               {(props) => (
                 <select
                   {...props}
@@ -319,7 +343,7 @@ function UserItem({
                   onChange={(e) => setCongregationId(e.target.value)}
                   className={fieldClass}
                 >
-                  <option value="">Escolher</option>
+                  <option value="">A igreja toda</option>
                   {congregations.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -329,7 +353,7 @@ function UserItem({
               )}
             </Field>
           ) : (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               {chosen ? 'Vale para a igreja toda.' : ''}
             </p>
           )}

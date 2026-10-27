@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  CreateRoleRequest,
   CreateUserRequest,
   RoleAssignmentRequest,
+  UpdateRoleRequest,
 } from '@igreja/contracts';
 import { useApis } from '../api/context';
 
@@ -64,6 +66,39 @@ export function useUserMutations() {
     }),
     enable: useMutation({
       mutationFn: (id: string) => users.enable(id),
+      onSuccess: refresh,
+    }),
+  };
+}
+
+/** O catálogo de permissões do editor de papéis. Muda só com nova versão do sistema: pode ficar em cache. */
+export function usePermissionCatalog() {
+  const { users } = useApis();
+  return useQuery({
+    queryKey: [...USERS_KEY, 'permission-catalog'],
+    queryFn: () => users.permissions(),
+    staleTime: Infinity,
+  });
+}
+
+/** Criar, alterar e excluir papel: invalidam papéis e usuários (a lista de usuários mostra o nome do papel). */
+export function useRoleMutations() {
+  const { users } = useApis();
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: USERS_KEY });
+
+  return {
+    create: useMutation({
+      mutationFn: (request: CreateRoleRequest) => users.createRole(request),
+      onSuccess: refresh,
+    }),
+    update: useMutation({
+      mutationFn: (input: { id: string; request: UpdateRoleRequest }) =>
+        users.updateRole(input.id, input.request),
+      onSuccess: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => users.deleteRole(id),
       onSuccess: refresh,
     }),
   };

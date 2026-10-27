@@ -18,24 +18,13 @@ if (!new URL(testDatabaseUrl).pathname.endsWith('_test')) {
   throw new Error('TEST_DATABASE_URL precisa apontar para um banco "_test".');
 }
 
-// Com a janela aberta (`pnpm e2e:ver`), cada ação espera um pouco para dar tempo de acompanhar. Com `--project`, só os
-// projetos escolhidos vão devagar; as dependências (semente, fatias anteriores) passam rápido. Os workers não recebem os
-// argumentos da linha de comando, só o env: por isso a escolha é guardada nele aqui, no processo principal.
-const argv = process.argv;
-if (argv.includes('--headed')) process.env['E2E_SLOWMO'] ??= '1200';
-const chosen = argv.flatMap((arg, i) =>
-  arg.startsWith('--project=')
-    ? [arg.slice('--project='.length)]
-    : arg === '--project' && argv[i + 1]
-      ? [argv[i + 1]!]
-      : [],
-);
-if (chosen.length > 0) process.env['E2E_SLOW_PROJECTS'] ??= chosen.join(',');
+// Para assistir (`pnpm e2e:ver`, com `--headed`, e o modo interativo `--ui`): cada ação espera antes de acontecer, para dar
+// tempo de acompanhar no Chrome. Padrão de 2,5 s; `E2E_SLOWMO` (em ms) muda. Os workers não recebem os argumentos da linha de
+// comando, só o env: por isso o padrão é guardado nele aqui, no processo principal.
+if (process.argv.includes('--headed') || process.argv.includes('--ui')) {
+  process.env['E2E_SLOWMO'] ??= '2500';
+}
 const slowMo = Number(process.env['E2E_SLOWMO'] ?? 0);
-const slowProjects = process.env['E2E_SLOW_PROJECTS']?.split(',') ?? null;
-const launchOptionsFor = (project: string) => ({
-  slowMo: slowProjects === null || slowProjects.includes(project) ? slowMo : 0,
-});
 
 const API_URL = 'http://localhost:3100';
 const WEB_URL = 'http://localhost:5175';
@@ -46,7 +35,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   // Com folga para a espera do limite de login (ver loginAs) e, com a janela aberta, para a câmera lenta.
-  timeout: slowMo > 0 ? 900_000 : 240_000,
+  timeout: slowMo > 0 ? 1_800_000 : 240_000,
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
@@ -57,6 +46,7 @@ export default defineConfig({
     timezoneId: 'America/Sao_Paulo',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    launchOptions: { slowMo },
   },
   projects: [
     { name: 'semente', testMatch: /seed\.setup\.ts/ },
@@ -64,20 +54,22 @@ export default defineConfig({
       name: 'financeiro',
       testMatch: /financeiro\.e2e\.ts/,
       dependencies: ['semente'],
-      use: { launchOptions: launchOptionsFor('financeiro') },
     },
     // Cada fatia nova entra como um projeto que parte do que o anterior deixou no banco.
     {
       name: 'inicio',
       testMatch: /inicio\.e2e\.ts/,
       dependencies: ['financeiro'],
-      use: { launchOptions: launchOptionsFor('inicio') },
     },
     {
       name: 'membros',
       testMatch: /membros\.e2e\.ts/,
       dependencies: ['inicio'],
-      use: { launchOptions: launchOptionsFor('membros') },
+    },
+    {
+      name: 'administracao',
+      testMatch: /administracao\.e2e\.ts/,
+      dependencies: ['membros'],
     },
   ],
   webServer: [

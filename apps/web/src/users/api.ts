@@ -1,13 +1,17 @@
 import {
+  permissionDefinitionSchema,
   roleSchema,
   temporaryPasswordResponseSchema,
   userDirectoryEntrySchema,
   userSummarySchema,
+  type CreateRoleRequest,
   type CreateUserRequest,
+  type PermissionDefinition,
   type Role,
   type RoleAssignmentRequest,
   type TemporaryPasswordResponse,
   type UserDirectoryEntry,
+  type UpdateRoleRequest,
   type UserSummary,
 } from '@igreja/contracts';
 import type { AuthorizedApi } from '../auth/authorized-api';
@@ -15,6 +19,11 @@ import type { AuthorizedApi } from '../auth/authorized-api';
 export interface UsersApi {
   list(): Promise<UserSummary[]>;
   roles(): Promise<Role[]>;
+  /** O catálogo do que um papel personalizado pode receber (sem `*` nem gerir acessos, ADR 0019). */
+  permissions(): Promise<PermissionDefinition[]>;
+  createRole(request: CreateRoleRequest): Promise<Role>;
+  updateRole(id: string, request: UpdateRoleRequest): Promise<Role>;
+  deleteRole(id: string): Promise<void>;
   /** A resposta traz a senha temporária, que só existe aqui: quem chama a mostra e a descarta. */
   create(request: CreateUserRequest): Promise<TemporaryPasswordResponse>;
   assignRole(id: string, request: RoleAssignmentRequest): Promise<UserSummary>;
@@ -46,6 +55,26 @@ export function createUsersApi(api: AuthorizedApi): UsersApi {
     list: () =>
       api.request('/users', { method: 'GET' }, userSummarySchema.array()),
     roles: () => api.request('/roles', { method: 'GET' }, roleSchema.array()),
+    permissions: () =>
+      api.request(
+        '/roles/permissions',
+        { method: 'GET' },
+        permissionDefinitionSchema.array(),
+      ),
+    createRole: (request) =>
+      api.request('/roles', { method: 'POST', body: request }, roleSchema),
+    updateRole: (id, request) =>
+      api.request(
+        `/roles/${encodeURIComponent(id)}`,
+        { method: 'PATCH', body: request },
+        roleSchema,
+      ),
+    deleteRole: (id) =>
+      api.request<void>(
+        `/roles/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+        null,
+      ),
     directory: (ids) =>
       api.request(
         `/users/directory?ids=${ids.map(encodeURIComponent).join(',')}`,

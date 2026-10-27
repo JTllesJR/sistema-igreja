@@ -12,7 +12,9 @@ import {
   useCongregationMutations,
   useCongregations,
 } from '../congregations/queries';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert } from '../ui/Field';
+import { Badge } from '../ui/Notice';
 import {
   cardClass,
   primaryButtonClass,
@@ -28,14 +30,19 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'INACTIVE', label: 'Inativas' },
 ];
 
-const badge = 'rounded-full px-2 py-0.5 text-xs font-medium';
-
 export function CongregacoesPage() {
   const session = useSession();
   const query = useCongregations();
   const mutations = useCongregationMutations();
   const [filter, setFilter] = useState<Filter>('ALL');
   const [actionError, setActionError] = useState<string | null>(null);
+  // Ação séria à espera de confirmação no diálogo do sistema (ADR 0021).
+  const [confirming, setConfirming] = useState<{
+    title: string;
+    text: string;
+    confirmLabel: string;
+    go: () => void;
+  } | null>(null);
 
   const canManage =
     session.status === 'authenticated' && canManageOrganization(session.user);
@@ -43,18 +50,21 @@ export function CongregacoesPage() {
   const run = (
     mutate: (id: string, options: object) => void,
     id: string,
-    confirmation?: string,
+    confirmation?: { title: string; text: string; confirmLabel: string },
   ) => {
-    if (confirmation && !window.confirm(confirmation)) return;
-    setActionError(null);
-    mutate(id, {
-      onError: (error: unknown) =>
-        setActionError(
-          error instanceof ApiError
-            ? error.message
-            : 'Não foi possível concluir a ação. Tente novamente.',
-        ),
-    });
+    const go = () => {
+      setActionError(null);
+      mutate(id, {
+        onError: (error: unknown) =>
+          setActionError(
+            error instanceof ApiError
+              ? error.message
+              : 'Não foi possível concluir a ação. Tente novamente.',
+          ),
+      });
+    };
+    if (confirmation) setConfirming({ ...confirmation, go });
+    else go();
   };
 
   const all = query.data ?? [];
@@ -65,11 +75,11 @@ export function CongregacoesPage() {
     <section aria-labelledby="congregacoes" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="congregacoes" className="text-lg font-semibold">
+          <h1 id="congregacoes" className="text-xl font-semibold">
             Congregações
-          </h2>
+          </h1>
           {query.isSuccess && (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               {all.length === 1
                 ? '1 congregação'
                 : `${all.length} congregações`}
@@ -94,10 +104,10 @@ export function CongregacoesPage() {
             type="button"
             aria-pressed={filter === option.value}
             onClick={() => setFilter(option.value)}
-            className={`h-10 rounded-lg border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+            className={`h-10 rounded-lg border px-3 text-sm font-medium ${
               filter === option.value
-                ? 'border-slate-900 bg-slate-900 text-white'
-                : 'border-slate-400 bg-white text-slate-900 hover:bg-slate-50'
+                ? 'border-ink bg-ink text-white'
+                : 'border-control bg-surface text-ink hover:bg-canvas'
             }`}
           >
             {option.label}
@@ -108,7 +118,7 @@ export function CongregacoesPage() {
       {actionError && <ErrorAlert>{actionError}</ErrorAlert>}
 
       {query.isPending && (
-        <p role="status" className="text-sm text-slate-500">
+        <p role="status" className="text-sm text-muted">
           Carregando congregações…
         </p>
       )}
@@ -131,7 +141,7 @@ export function CongregacoesPage() {
       )}
 
       {query.isSuccess && visible.length === 0 && (
-        <p className={`${cardClass} text-sm text-slate-600`}>
+        <p className={`${cardClass} text-sm text-muted`}>
           {all.length === 0
             ? 'Nenhuma congregação cadastrada ainda.'
             : 'Nenhuma congregação nesta situação.'}
@@ -147,25 +157,40 @@ export function CongregacoesPage() {
               canManage={canManage}
               busy={busy}
               onDeactivate={() =>
-                run(
-                  mutations.deactivate.mutate,
-                  congregation.id,
-                  `Desativar a congregação "${congregation.name}"? Ela deixa de aparecer como ativa, mas nada é apagado.`,
-                )
+                run(mutations.deactivate.mutate, congregation.id, {
+                  title: 'Desativar a congregação?',
+                  text: `"${congregation.name}" deixa de aparecer como ativa, mas nada é apagado.`,
+                  confirmLabel: 'Desativar',
+                })
               }
               onReactivate={() =>
                 run(mutations.reactivate.mutate, congregation.id)
               }
               onDesignate={() =>
-                run(
-                  mutations.designateHeadquarters.mutate,
-                  congregation.id,
-                  `Tornar "${congregation.name}" a sede? A sede atual deixa de ser sede.`,
-                )
+                run(mutations.designateHeadquarters.mutate, congregation.id, {
+                  title: 'Mudar a sede?',
+                  text: `"${congregation.name}" passa a ser a sede. A sede atual deixa de ser sede.`,
+                  confirmLabel: 'Tornar sede',
+                })
               }
             />
           ))}
         </ul>
+      )}
+
+      {confirming && (
+        <ConfirmDialog
+          open
+          title={confirming.title}
+          confirmLabel={confirming.confirmLabel}
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            confirming.go();
+            setConfirming(null);
+          }}
+        >
+          <p>{confirming.text}</p>
+        </ConfirmDialog>
       )}
     </section>
   );
@@ -191,21 +216,15 @@ function CongregationItem({
   return (
     <li className={cardClass}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold">{congregation.name}</h3>
-        {congregation.isHeadquarters && (
-          <span className={`${badge} bg-sky-100 text-sky-800`}>Sede</span>
-        )}
-        {inactive && (
-          <span className={`${badge} bg-slate-100 text-slate-600`}>
-            Inativa
-          </span>
-        )}
+        <h2 className="font-semibold">{congregation.name}</h2>
+        {congregation.isHeadquarters && <Badge tone="info">Sede</Badge>}
+        {inactive && <Badge>Inativa</Badge>}
       </div>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-muted">
         {summarizeAddress(congregation.address)}
       </p>
       {congregation.serviceTimes.length > 0 && (
-        <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
+        <ul className="mt-2 space-y-0.5 text-sm text-soft-ink">
           {congregation.serviceTimes.map((service) => (
             <li key={`${service.weekday}-${service.time}`}>
               {describeServiceTime(service)}

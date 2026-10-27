@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { RequireAuth } from './auth/RequireAuth';
 import { AndamentoPage } from './pages/AndamentoPage';
 import { AprovacoesPage } from './pages/AprovacoesPage';
+import { AuditoriaPage } from './pages/AuditoriaPage';
 import { CongregacaoFormPage } from './pages/CongregacaoFormPage';
 import { CongregacoesPage } from './pages/CongregacoesPage';
 import { ContaPage } from './pages/ContaPage';
@@ -15,6 +16,8 @@ import { MembroFichaPage } from './pages/MembroFichaPage';
 import { MembroFormPage } from './pages/MembroFormPage';
 import { MembrosPage } from './pages/MembrosPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PapeisPage } from './pages/PapeisPage';
+import { PapelFormPage } from './pages/PapelFormPage';
 import { RepassePage } from './pages/RepassePage';
 import { ResumoFinanceiroPage } from './pages/ResumoFinanceiroPage';
 import { TrocarSenhaPage } from './pages/TrocarSenhaPage';
@@ -68,6 +71,10 @@ export function App() {
             />
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="usuarios/novo" element={<UsuarioNovoPage />} />
+            <Route path="papeis" element={<PapeisPage />} />
+            <Route path="papeis/novo" element={<PapelFormPage />} />
+            <Route path="papeis/:id" element={<PapelFormPage />} />
+            <Route path="auditoria" element={<AuditoriaPage />} />
             <Route path="conta" element={<ContaPage />} />
             <Route path="membros" element={<MembrosPage />} />
             <Route path="membros/novo" element={<MembroFormPage />} />

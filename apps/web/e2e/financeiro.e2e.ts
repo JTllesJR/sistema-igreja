@@ -77,6 +77,8 @@ test('A · Administrador: foto inicial e categorias', async ({ page }) => {
       'Membros',
       'Congregações',
       'Usuários',
+      'Papéis',
+      'Trilha de auditoria',
     ]);
   });
 
@@ -415,6 +417,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
       'Contribuições',
       'Membros',
       'Congregações',
+      'Trilha de auditoria',
     ]);
     await page.goto('/financeiro/lancamentos');
     await expect(page.getByRole('link', { name: 'Nova entrada' })).toHaveCount(

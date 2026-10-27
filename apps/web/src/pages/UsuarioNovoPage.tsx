@@ -34,8 +34,7 @@ export function UsuarioNovoPage() {
 
   const roleList = roles.data ?? [];
   const selected = roleList.find((r) => r.id === form.roleId);
-  const needsCongregation =
-    selected !== undefined && !isWholeChurchOnly(selected);
+  const canChooseScope = selected !== undefined && !isWholeChurchOnly(selected);
   const activeCongregations = (congregations.data ?? []).filter(
     (c) => c.status === 'ACTIVE',
   );
@@ -91,10 +90,10 @@ export function UsuarioNovoPage() {
       aria-labelledby="titulo"
       className={`${cardClass} mx-auto max-w-2xl sm:p-6`}
     >
-      <h2 id="titulo" className="text-lg font-semibold">
+      <h1 id="titulo" className="text-xl font-semibold">
         Novo usuário
-      </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      </h1>
+      <p className="mt-1 text-sm text-muted">
         O sistema gera uma senha temporária, que você verá uma única vez. A
         pessoa será obrigada a trocá-la ao entrar.
       </p>
@@ -137,10 +136,10 @@ export function UsuarioNovoPage() {
           )}
         </Field>
 
-        {needsCongregation && (
+        {canChooseScope && (
           <Field
             id="congregacao"
-            label="Congregação"
+            label="Onde o papel vale"
             error={errors['congregationId']}
           >
             {(props) => (
@@ -152,7 +151,7 @@ export function UsuarioNovoPage() {
                 }
                 className={fieldClass}
               >
-                <option value="">Escolher</option>
+                <option value="">A igreja toda</option>
                 {activeCongregations.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -162,8 +161,8 @@ export function UsuarioNovoPage() {
             )}
           </Field>
         )}
-        {selected && !needsCongregation && (
-          <p className="text-sm text-slate-600">
+        {selected && !canChooseScope && (
+          <p className="text-sm text-muted">
             O papel {selected.name} vale para a igreja toda.
           </p>
         )}
