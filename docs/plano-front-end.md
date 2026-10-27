@@ -173,6 +173,25 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
   sem rolagem lateral. Mutação manual: "aprovar em qualquer lugar" (pego pelo teste de unidade) e "seus pedidos sem filtro" (pego
   pelo ponta a ponta).
 
+### Como a fatia 4 ficou (entregue)
+
+- **Ponto de partida:** as telas de membros já existiam (feitas antes da fase de front-end): lista com busca e filtros, cadastro e
+  edição, ficha com história, mudança de situação, registro de batismo e recepção, transferência e anonimização. A fatia fechou o
+  que faltava em vez de refazer.
+- **Cargo** (membro, auxiliar, diácono, diaconisa, presbítero, evangelista, pastor): no cadastro (padrão "Membro"), na edição e
+  na ficha. Estava no backend desde o ADR 0015 e a web ainda não mostrava nem enviava.
+- **Padrões do sistema:** cores pelos tokens do `DESIGN.md` (em vez de `slate`/`emerald`/`amber` crus), título da página em `h1`,
+  avisos com o `Notice`, situação com o `Badge`, a transferência confirmada pelo `ConfirmDialog` (antes era `window.confirm`) e uma
+  mensagem de confirmação depois de cada ação (situação, história, transferência, anonimização).
+- **Anonimizar é da igreja toda:** a API só oferece a quem tem `members:anonymize` sem congregação (irreversível, decisão da
+  liderança). O Dirigente de uma congregação edita os membros dela, mas não anonimiza; o teste de ponta a ponta confere os dois.
+- **Conferida por teste de ponta a ponta** (`apps/web/e2e/membros.e2e.ts`): o Secretário busca, cadastra um diácono (com os erros
+  de campo), muda o cargo, a situação, registra o batismo e transfere (com "Voltar" no diálogo); o Dirigente da Norte só vê a Norte
+  e tem a ficha da Sede negada; o Administrador anonimiza digitando a palavra e o membro some da lista; o Tesoureiro tem `/membros`
+  negado; no celular, sem rolagem lateral. Mutação manual: cargo fora do pedido de edição (pego pelo teste de unidade) e
+  "anonimizar para todos" (pego pelo ponta a ponta).
+- **Ficou para a fatia 5:** Congregações e Usuários ainda usam as cores cruas; entram junto com o resto da administração.
+
 ## 6. Como cada fatia é conferida (critério de pronto)
 
 1. `format:check`, `lint` (com `jsx-a11y`), `typecheck`, `test` e `build` passam. A lógica nova tem teste, e os pontos críticos

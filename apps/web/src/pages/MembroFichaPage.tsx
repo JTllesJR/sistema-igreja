@@ -13,6 +13,7 @@ import { summarizeAddress } from '../congregations/form';
 import {
   ANONYMIZE_CONFIRMATION,
   EVENT_TYPE_LABELS,
+  POSITION_LABELS,
   STATUSES,
   STATUS_LABELS,
   describeEvent,
@@ -21,9 +22,12 @@ import {
   isAnonymizeConfirmed,
 } from '../members/form';
 import { useMember, useMemberMutations } from '../members/queries';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
+import { Notice } from '../ui/Notice';
 import {
   cardClass,
+  dangerButtonClass,
   fieldClass,
   primaryButtonClass,
   secondaryButtonClass,
@@ -45,7 +49,7 @@ export function MembroFichaPage() {
 
   if (query.isPending) {
     return (
-      <p role="status" className="text-sm text-slate-500">
+      <p role="status" className="text-sm text-muted">
         Carregando a ficha…
       </p>
     );
@@ -97,8 +101,13 @@ function Ficha({
   const [eventNotes, setEventNotes] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
+  const [transferring, setTransferring] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
 
-  const fail = (caught: unknown) => setError(messageOf(caught));
+  const fail = (caught: unknown) => {
+    setDone(null);
+    setError(messageOf(caught));
+  };
   const { canEdit, canAnonymize } = member.capabilities;
 
   // Só oferece como destino o que a pessoa pode escrever (a API confere de novo e responde 403 se não puder).
@@ -114,25 +123,41 @@ function Ficha({
     event.preventDefault();
     if (newStatus === '') return;
     setError(null);
+    const label = STATUS_LABELS[newStatus];
     mutations.changeStatus.mutate(
       { id: member.id, request: { status: newStatus } },
-      { onSuccess: () => setNewStatus(''), onError: fail },
+      {
+        onSuccess: () => {
+          setNewStatus('');
+          setDone(`Situação alterada para ${label}.`);
+        },
+        onError: fail,
+      },
     );
   }
 
+  // A transferência muda quem cuida do membro: confirma no diálogo do sistema antes de enviar.
   function transfer(event: FormEvent) {
     event.preventDefault();
-    if (destination === '') return;
-    if (
-      !window.confirm(
-        `Transferir ${member.fullName} para ${congregationName(destination)}?`,
-      )
-    )
-      return;
+    if (destination !== '') setTransferring(true);
+  }
+
+  function confirmTransfer() {
     setError(null);
+    const to = congregationName(destination);
     mutations.transfer.mutate(
       { id: member.id, request: { congregationId: destination } },
-      { onSuccess: () => setDestination(''), onError: fail },
+      {
+        onSuccess: () => {
+          setTransferring(false);
+          setDestination('');
+          setDone(`Transferido para ${to}.`);
+        },
+        onError: (caught) => {
+          setTransferring(false);
+          fail(caught);
+        },
+      },
     );
   }
 
@@ -156,6 +181,7 @@ function Ficha({
         onSuccess: () => {
           setEventDate('');
           setEventNotes('');
+          setDone(`${EVENT_TYPE_LABELS[eventType]} registrado na história.`);
         },
         onError: fail,
       },
@@ -169,6 +195,7 @@ function Ficha({
       onSuccess: () => {
         setConfirming(false);
         setTyped('');
+        setDone('Dados pessoais apagados.');
       },
       onError: fail,
     });
@@ -180,8 +207,9 @@ function Ficha({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{member.fullName}</h2>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-xl font-semibold">{member.fullName}</h1>
+          <p className="text-sm text-muted">
+            {POSITION_LABELS[member.position]} ·{' '}
             {congregationName(member.congregationId)} ·{' '}
             {STATUS_LABELS[member.status]}
           </p>
@@ -201,26 +229,27 @@ function Ficha({
         </div>
       </div>
 
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-        Dados sensíveis. Seu acesso a esta ficha foi registrado.
-      </p>
+      <Notice>Dados sensíveis. Seu acesso a esta ficha foi registrado.</Notice>
 
       {member.anonymized && (
-        <p
-          role="status"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-        >
+        <Notice tone="warn">
           Os dados pessoais deste membro foram apagados (anonimizados) e não
           podem mais ser alterados.
-        </p>
+        </Notice>
       )}
       {error && <ErrorAlert>{error}</ErrorAlert>}
+      {done && (
+        <div role="status">
+          <Notice>{done}</Notice>
+        </div>
+      )}
 
       <section aria-labelledby="dados" className={cardClass}>
-        <h3 id="dados" className="font-semibold">
+        <h2 id="dados" className="font-semibold">
           Dados
-        </h3>
+        </h2>
         <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          <Item label="Cargo" value={POSITION_LABELS[member.position]} />
           <Item label="Nascimento" value={formatDate(member.birthDate)} />
           <Item label="Telefone" value={formatPhone(member.phone)} />
           <Item label="E-mail" value={member.email ?? '—'} />
@@ -230,9 +259,9 @@ function Ficha({
 
       {canEdit && (
         <section aria-labelledby="acoes" className={`${cardClass} space-y-5`}>
-          <h3 id="acoes" className="font-semibold">
+          <h2 id="acoes" className="font-semibold">
             Ações
-          </h3>
+          </h2>
 
           <form
             onSubmit={changeStatus}
@@ -358,17 +387,33 @@ function Ficha({
         </section>
       )}
 
+      {transferring && (
+        <ConfirmDialog
+          open
+          title="Transferir o membro?"
+          confirmLabel="Transferir"
+          pending={mutations.transfer.isPending}
+          onClose={() => setTransferring(false)}
+          onConfirm={confirmTransfer}
+        >
+          <p>
+            {member.fullName} passa a ser de {congregationName(destination)}. A
+            mudança fica registrada na história.
+          </p>
+        </ConfirmDialog>
+      )}
+
       <section aria-labelledby="historia" className={cardClass}>
-        <h3 id="historia" className="font-semibold">
+        <h2 id="historia" className="font-semibold">
           História
-        </h3>
+        </h2>
         <ol className="mt-3 space-y-3">
           {member.history.map((event) => (
             <li key={event.id} className="text-sm">
               <p className="font-medium">
                 {describeEvent(event, congregationName)}
               </p>
-              <p className="text-slate-600">
+              <p className="text-muted">
                 {formatDate(event.occurredOn)}
                 {event.notes ? ` · ${event.notes}` : ''}
               </p>
@@ -380,12 +425,12 @@ function Ficha({
       {canAnonymize && (
         <section
           aria-labelledby="anonimizar"
-          className={`${cardClass} space-y-3 border-red-200`}
+          className={`${cardClass} space-y-3 border-alert-line`}
         >
-          <h3 id="anonimizar" className="font-semibold text-red-800">
+          <h2 id="anonimizar" className="font-semibold text-alert-ink">
             Apagar os dados pessoais (LGPD)
-          </h3>
-          <p className="text-sm text-slate-700">
+          </h2>
+          <p className="text-sm text-soft-ink">
             Apaga nome, nascimento, telefone, e-mail, endereço e observações. A
             pessoa deixa de aparecer nas listas. A congregação e a situação
             ficam, para as contas da igreja continuarem fechando.{' '}
@@ -419,7 +464,7 @@ function Ficha({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-red-700 px-4 text-base font-medium text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className={dangerButtonClass}
                   disabled={busy || !isAnonymizeConfirmed(typed)}
                   onClick={anonymize}
                 >
@@ -447,7 +492,7 @@ function Ficha({
 function Item({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
   );

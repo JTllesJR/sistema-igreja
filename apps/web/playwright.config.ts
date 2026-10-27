@@ -73,10 +73,18 @@ export default defineConfig({
       dependencies: ['financeiro'],
       use: { launchOptions: launchOptionsFor('inicio') },
     },
+    {
+      name: 'membros',
+      testMatch: /membros\.e2e\.ts/,
+      dependencies: ['inicio'],
+      use: { launchOptions: launchOptionsFor('membros') },
+    },
   ],
   webServer: [
     {
-      command: 'pnpm --filter @igreja/api dev',
+      // Sem `--watch`: num teste não há o que recarregar, e assim a API não reinicia no meio quando o `pnpm dev` de quem
+      // desenvolve recompila a mesma pasta `dist`. O `.env` já foi carregado acima e chega pelo ambiente.
+      command: 'pnpm --filter @igreja/api exec nest start',
       cwd: root,
       url: `${API_URL}/health`,
       timeout: 180_000,

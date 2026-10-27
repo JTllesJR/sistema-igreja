@@ -151,6 +151,8 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
 - ✅ **Fatia 3, Início por papel** ([plano](plano-front-end.md), "Como a fatia 3 ficou"): a tela inicial soma os blocos que as
   permissões alcançam (fila da sede, financeiro do mês, seus pedidos, membros por situação com busca, administração), com teste de
   ponta a ponta para cada papel.
+- ✅ **Fatia 4, Membros** ([plano](plano-front-end.md), "Como a fatia 4 ficou"): cargo no cadastro, na edição e na ficha; telas no
+  padrão do `DESIGN.md`; transferência confirmada em diálogo; teste de ponta a ponta do Secretário, do Dirigente e da anonimização.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -160,8 +162,8 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
    com armazenamento privado, exige decidir onde guardar os arquivos).
 3. **Fase de front-end** para todos os módulos, **planejada**: [ADR 0021](adr/0021-fase-de-front-end.md) e [`plano-front-end.md`](plano-front-end.md)
    (mapa de telas por papel e sete fatias: fundação, Finanças do Tesoureiro, Finanças da sede, início por papel, Membros,
-   Administração e acabamento). Fatias 0 a 3 entregues; a próxima é a fatia 4 (Membros: lista, cadastro com cargo, ficha,
-   história, transferência e anonimização).
+   Administração e acabamento). Fatias 0 a 4 entregues; a próxima é a fatia 5 (Administração: congregações, usuários, editor
+   de papéis e trilha de auditoria).
 
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).

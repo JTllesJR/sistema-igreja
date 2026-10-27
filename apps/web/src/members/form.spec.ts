@@ -4,6 +4,8 @@ import {
   ANONYMIZE_CONFIRMATION,
   describeEvent,
   emptyMemberForm,
+  POSITION_LABELS,
+  POSITIONS,
   formatDate,
   formatPhone,
   fromMember,
@@ -29,6 +31,7 @@ const filled = (): MemberForm => ({
     state: 'pe',
     postalCode: '',
   },
+  position: 'PRESBYTER',
 });
 
 describe('validateMemberForm', () => {
@@ -91,7 +94,12 @@ describe('conversão para a API', () => {
         state: 'PE',
         postalCode: null,
       },
+      position: 'PRESBYTER',
     });
+  });
+
+  it('cadastro novo começa como membro', () => {
+    expect(emptyMemberForm('c1').position).toBe('MEMBER');
   });
 
   it('edição NÃO leva a congregação (a mudança é pela transferência) e vazio apaga', () => {
@@ -106,6 +114,7 @@ describe('conversão para a API', () => {
       phone: null,
       email: null,
       address: null,
+      position: 'MEMBER',
     });
     expect(request).not.toHaveProperty('congregationId');
   });
@@ -128,7 +137,7 @@ describe('conversão para a API', () => {
         state: 'PE',
         postalCode: null,
       },
-      position: 'MEMBER',
+      position: 'DEACON',
       anonymized: false,
       capabilities: { canEdit: true, canAnonymize: false },
       history: [],
@@ -140,7 +149,23 @@ describe('conversão para a API', () => {
       phone: '81999998888',
       email: 'maria@exemplo.com',
       address: detail.address,
+      position: 'DEACON',
     });
+  });
+});
+
+describe('cargos', () => {
+  it('todo cargo do contrato tem rótulo em português, na ordem do contrato', () => {
+    expect(POSITIONS).toEqual([
+      'MEMBER',
+      'AUXILIARY',
+      'DEACON',
+      'DEACONESS',
+      'PRESBYTER',
+      'EVANGELIST',
+      'PASTOR',
+    ]);
+    expect(POSITION_LABELS.DEACONESS).toBe('Diaconisa');
   });
 });
 

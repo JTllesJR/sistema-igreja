@@ -1,6 +1,7 @@
 import type {
   MemberDetail,
   MemberHistoryEvent,
+  MemberPosition,
   MemberStatus,
   RegisterMemberRequest,
 } from '@igreja/contracts';
@@ -25,6 +26,18 @@ export const STATUS_LABELS: Readonly<Record<MemberStatus, string>> = {
 };
 export const STATUSES = Object.keys(STATUS_LABELS) as MemberStatus[];
 
+/** Cargo na igreja (ADR 0015 trouxe o campo junto com o financeiro). A ordem é a do contrato, do membro ao pastor. */
+export const POSITION_LABELS: Readonly<Record<MemberPosition, string>> = {
+  MEMBER: 'Membro',
+  AUXILIARY: 'Auxiliar',
+  DEACON: 'Diácono',
+  DEACONESS: 'Diaconisa',
+  PRESBYTER: 'Presbítero',
+  EVANGELIST: 'Evangelista',
+  PASTOR: 'Pastor',
+};
+export const POSITIONS = Object.keys(POSITION_LABELS) as MemberPosition[];
+
 export const EVENT_TYPE_LABELS: Readonly<
   Record<MemberHistoryEvent['type'], string>
 > = {
@@ -43,6 +56,7 @@ export interface MemberForm {
   phone: string;
   email: string;
   address: AddressForm;
+  position: MemberPosition;
 }
 
 export const emptyMemberForm = (congregationId = ''): MemberForm => ({
@@ -52,6 +66,7 @@ export const emptyMemberForm = (congregationId = ''): MemberForm => ({
   phone: '',
   email: '',
   address: emptyAddress(),
+  position: 'MEMBER',
 });
 
 export function fromMember(member: MemberDetail): MemberForm {
@@ -72,6 +87,7 @@ export function fromMember(member: MemberDetail): MemberForm {
           postalCode: member.address.postalCode ?? '',
         }
       : emptyAddress(),
+    position: member.position,
   };
 }
 
@@ -126,6 +142,7 @@ export function toCreateRequest(form: MemberForm): RegisterMemberRequest {
     phone: orNull(form.phone),
     email: orNull(form.email),
     address: toAddressRequest(form.address),
+    position: form.position,
   };
 }
 
@@ -137,6 +154,7 @@ export function toUpdateRequest(form: MemberForm) {
     phone: orNull(form.phone),
     email: orNull(form.email),
     address: toAddressRequest(form.address),
+    position: form.position,
   };
 }
 

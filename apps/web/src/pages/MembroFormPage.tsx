@@ -12,6 +12,8 @@ import { useCongregations } from '../congregations/queries';
 import {
   emptyMemberForm,
   fromMember,
+  POSITION_LABELS,
+  POSITIONS,
   toCreateRequest,
   toUpdateRequest,
   validateMemberForm,
@@ -42,7 +44,7 @@ function EditLoader({ id }: { id: string }) {
 
   if (query.isPending) {
     return (
-      <p role="status" className="text-sm text-slate-500">
+      <p role="status" className="text-sm text-muted">
         Carregando…
       </p>
     );
@@ -141,10 +143,10 @@ function MemberFormView({
       aria-labelledby="titulo"
       className={`${cardClass} mx-auto max-w-2xl sm:p-6`}
     >
-      <h2 id="titulo" className="text-lg font-semibold">
+      <h1 id="titulo" className="text-xl font-semibold">
         {editing ? 'Editar membro' : 'Novo membro'}
-      </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      </h1>
+      <p className="mt-1 text-sm text-muted">
         Dados sensíveis: peça e guarde só o que a igreja realmente precisa.
       </p>
 
@@ -185,6 +187,25 @@ function MemberFormView({
               onChange={(e) => set('fullName', e.target.value)}
               className={fieldClass}
             />
+          )}
+        </Field>
+
+        <Field id="cargo" label="Cargo" error={errors['position']}>
+          {(props) => (
+            <select
+              {...props}
+              value={form.position}
+              onChange={(e) =>
+                set('position', e.target.value as MemberForm['position'])
+              }
+              className={fieldClass}
+            >
+              {POSITIONS.map((position) => (
+                <option key={position} value={position}>
+                  {POSITION_LABELS[position]}
+                </option>
+              ))}
+            </select>
           )}
         </Field>
 

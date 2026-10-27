@@ -8,6 +8,7 @@ import { useCongregations } from '../congregations/queries';
 import { STATUS_LABELS, STATUSES } from '../members/form';
 import { useMemberList } from '../members/queries';
 import { ErrorAlert, Field } from '../ui/Field';
+import { Badge } from '../ui/Notice';
 import {
   cardClass,
   fieldClass,
@@ -64,10 +65,10 @@ export function MembrosPage() {
     <section aria-labelledby="membros" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="membros" className="text-lg font-semibold">
+          <h1 id="membros" className="text-xl font-semibold">
             Membros
-          </h2>
-          <p className="text-sm text-slate-600">
+          </h1>
+          <p className="text-sm text-muted">
             Dados sensíveis: seu acesso a esta lista fica registrado.
           </p>
         </div>
@@ -153,13 +154,13 @@ export function MembrosPage() {
       )}
 
       {query.isPending && (
-        <p role="status" className="text-sm text-slate-500">
+        <p role="status" className="text-sm text-muted">
           Carregando membros…
         </p>
       )}
 
       {page && page.items.length === 0 && (
-        <p className={`${cardClass} text-sm text-slate-600`}>
+        <p className={`${cardClass} text-sm text-muted`}>
           {search !== '' || status !== '' || congregationId !== ''
             ? 'Nenhum membro encontrado com esses filtros.'
             : 'Nenhum membro cadastrado ainda.'}
@@ -173,23 +174,17 @@ export function MembrosPage() {
               <li key={member.id}>
                 <Link
                   to={`/membros/${member.id}`}
-                  className={`${cardClass} flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900`}
+                  className={`${cardClass} flex flex-wrap items-center justify-between gap-2 hover:border-control`}
                 >
                   <span>
                     <span className="block font-medium">{member.fullName}</span>
-                    <span className="block text-sm text-slate-600">
+                    <span className="block text-sm text-muted">
                       {names.get(member.congregationId) ?? 'Congregação'}
                     </span>
                   </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      member.status === 'ACTIVE'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
+                  <Badge tone={member.status === 'ACTIVE' ? 'done' : 'neutral'}>
                     {STATUS_LABELS[member.status]}
-                  </span>
+                  </Badge>
                 </Link>
               </li>
             ))}
@@ -199,7 +194,7 @@ export function MembrosPage() {
             aria-label="Páginas"
             className="flex flex-wrap items-center justify-between gap-3"
           >
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               {from} a {to} de {total}
             </p>
             <div className="flex gap-2">
