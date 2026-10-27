@@ -389,13 +389,14 @@ export class InMemoryEntryRepository implements EntryRepository {
     congregationIds: readonly CongregationId[] | null,
   ): Promise<number> {
     const allowed = toSet(congregationIds);
+    const pending = [...this.#store.values()].filter(
+      (e) =>
+        e.organizationId === organizationId &&
+        e.isPending &&
+        inScope(allowed, e.congregationId),
+    );
     return Promise.resolve(
-      [...this.#store.values()].filter(
-        (e) =>
-          e.organizationId === organizationId &&
-          e.isPending &&
-          inScope(allowed, e.congregationId),
-      ).length,
+      new Set(pending.map((e) => e.transferId ?? e.id)).size,
     );
   }
 

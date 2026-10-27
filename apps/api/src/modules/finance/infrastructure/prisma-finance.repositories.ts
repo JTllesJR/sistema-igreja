@@ -414,13 +414,27 @@ export class PrismaEntryRepository implements EntryRepository {
     }));
   }
 
-  countPending(
+  async countPending(
     organizationId: OrganizationId,
     congregationIds: readonly CongregationId[] | null,
   ): Promise<number> {
-    return this.prisma.financialEntry.count({
-      where: { organizationId, status: 'PENDING', ...inScope(congregationIds) },
-    });
+    const where = {
+      organizationId,
+      status: 'PENDING' as const,
+      ...inScope(congregationIds),
+    };
+    // O repasse conta uma vez só (as duas pernas são um pedido): os comuns pela contagem, os repasses por `transferId`.
+    const [single, transfers] = await Promise.all([
+      this.prisma.financialEntry.count({
+        where: { ...where, transferId: null },
+      }),
+      this.prisma.financialEntry.findMany({
+        where: { ...where, transferId: { not: null } },
+        distinct: ['transferId'],
+        select: { transferId: true },
+      }),
+    ]);
+    return single + transfers.length;
   }
 
   async listByMember(

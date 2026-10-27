@@ -810,6 +810,33 @@ export function describeFinanceRepositoriesContract(
         expect(await repos.entries.countPending(other, null)).toBe(0);
       });
 
+      it('countPending conta o repasse uma vez só: as duas pernas são um pedido, como na fila da sede', async () => {
+        const { out, in: incoming } = LedgerEntry.requestTransfer({
+          transferId: transferId(1),
+          organizationId: org,
+          from: {
+            id: entryId(21),
+            congregationId: congId(2),
+            accountId: accountId(3),
+          },
+          to: {
+            id: entryId(20),
+            congregationId: congId(1),
+            accountId: accountId(1),
+          },
+          amount: money(1_000),
+          occurredOn: date('2026-10-10'),
+          requestedBy: actor(1),
+          now: NOW,
+        });
+        await repos.entries.add([out, incoming]);
+
+        expect(await repos.entries.countPending(org, null)).toBe(2);
+        // Quem vê uma congregação só enxerga uma perna, e ela conta como o pedido.
+        expect(await repos.entries.countPending(org, [congId(1)])).toBe(2);
+        expect(await repos.entries.countPending(org, [congId(2)])).toBe(1);
+      });
+
       it('listByMember devolve só confirmados do membro, do mais recente ao mais antigo, no escopo e na janela', async () => {
         const base = { congregationIds: null, since: null };
 
