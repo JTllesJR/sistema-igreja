@@ -59,7 +59,7 @@ export function CongregacoesPage() {
           setActionError(
             error instanceof ApiError
               ? error.message
-              : 'Não foi possível concluir a ação. Tente novamente.',
+              : 'Não foi possível concluir. Tente novamente.',
           ),
       });
     };

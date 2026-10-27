@@ -213,6 +213,26 @@ identidade definida ainda; nada é inventado ([`PRODUCT.md`](../PRODUCT.md), "Br
   pessoa, com a própria consulta registrada; Tesoureiro sem acesso; celular sem rolagem lateral. Mutação manual: limite do nome
   do papel e período invertido (pegos pelos testes de unidade).
 
+### Como a fatia 6 ficou (entregue)
+
+- **Auditoria automática de acessibilidade** (`apps/web/e2e/acessibilidade.e2e.ts`, adendo ao ADR 0022): o axe-core passa por
+  todas as telas, já com dados, e confere as regras WCAG 2.2 A e AA; cada tela também é aberta a 320 px de largura para conferir o
+  reflow (WCAG 1.4.10, o mesmo que zoom de 400%). Um diálogo aberto também é auditado. A varredura navega pelo roteador (sem
+  recarregar), para não esbarrar no limite de renovação de sessão da API. Resultado: **nenhuma violação** nas telas;
+  a única falha achada foi a página de andamento sem título principal (`h1`). Para provar que a auditoria enxerga, o contraste
+  de um selo foi sabotado de propósito e o axe acusou na hora.
+- **Página de andamento** atualizada: título principal, cores pelos tokens, os estados reais (17 de 18 casos de uso concluídos,
+  conferidos de ponta a ponta contra o PostgreSQL; UC-03 em parte, sem o convite por link; UC-08 planejado, sem o armazenamento
+  de arquivos) e a legenda nova ("Concluído" agora significa conferido pelo `pnpm e2e`).
+- **Textos de erro:** o vocabulário já era um só ("Não foi possível… Tente novamente."). Corrigida a tela inicial, que mostrava
+  a mensagem crua de qualquer erro (um erro de rede ou de programação viria em inglês); agora, como nas outras telas, só a
+  mensagem da API vai para a tela. Unificadas as duas versões de "concluir".
+- **Cores cruas restantes** trocadas pelos tokens (andamento, carregando da sessão, erro de campo). Ficam de propósito, em
+  `ui/styles.ts`, a borda vermelha do campo inválido (escura o bastante para o contraste de 3:1 de contornos, que o token claro
+  `alert-line` não alcança) e o vermelho sólido do botão de perigo, que ainda não tem token no `DESIGN.md`.
+- **O que a automação não cobre** e segue para conferência humana: leitor de tela de verdade (NVDA no Windows) lendo os fluxos
+  principais, e a clareza dos textos com quem vai usar (a Diretoria e os tesoureiros da igreja).
+
 ## 6. Como cada fatia é conferida (critério de pronto)
 
 1. `format:check`, `lint` (com `jsx-a11y`), `typecheck`, `test` e `build` passam. A lógica nova tem teste, e os pontos críticos

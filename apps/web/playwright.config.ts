@@ -71,6 +71,12 @@ export default defineConfig({
       testMatch: /administracao\.e2e\.ts/,
       dependencies: ['membros'],
     },
+    // Por último: audita todas as telas já com os dados das fatias.
+    {
+      name: 'acessibilidade',
+      testMatch: /acessibilidade\.e2e\.ts/,
+      dependencies: ['administracao'],
+    },
   ],
   webServer: [
     {

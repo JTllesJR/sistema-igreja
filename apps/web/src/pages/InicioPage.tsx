@@ -1,6 +1,7 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { ApiError } from '../auth/http';
 import { hasPermission, hasPermissionAnywhere } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
 import { useCongregations, useHeadquartersId } from '../congregations/queries';
@@ -129,8 +130,11 @@ const loading = (
   </p>
 );
 
+// Só a mensagem da API vai para a tela: um erro de programação ou de rede viria em inglês e sem o que fazer.
 const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : 'Não foi possível carregar.';
+  error instanceof ApiError
+    ? error.message
+    : 'Não foi possível carregar. Tente novamente.';
 
 /** A fila da sede: quantos pedidos e os três mais recentes. Decidir é na tela da fila, com o diálogo de confirmação. */
 function ApprovalsBlock() {

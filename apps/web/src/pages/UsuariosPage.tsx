@@ -27,7 +27,7 @@ import { useRoles, useUserMutations, useUsers } from '../users/queries';
 function messageOf(error: unknown): string {
   return error instanceof ApiError
     ? error.message
-    : 'Não foi possível concluir a ação. Tente novamente.';
+    : 'Não foi possível concluir. Tente novamente.';
 }
 
 export function UsuariosPage() {

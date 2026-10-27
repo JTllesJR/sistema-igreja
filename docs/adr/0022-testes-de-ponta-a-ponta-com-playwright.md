@@ -66,3 +66,16 @@ crescer e o tempo de execução for conhecido. Até lá roda localmente, antes d
 - (−) Depende do Chrome instalado na máquina e do Docker com o banco no ar.
 - (−) Teste de navegador é mais lento e mais frágil que o de unidade: aqui ficam só os fluxos e as fronteiras de permissão; a
   regra fina continua nos testes de unidade.
+
+## Adendo (2026-10-27, fatia 6): auditoria automática de acessibilidade
+
+- **Dependência nova:** `@axe-core/playwright` (e o `axe-core`), só de desenvolvimento da web, na versão que o
+  `minimumReleaseAge` aceitou; sem script de instalação. O axe-core é o motor de regras WCAG mais usado (é o das ferramentas de
+  acessibilidade do Chrome), mantido pela Deque; escrever essas regras à mão seria reinventar centenas de verificações.
+- **Como entra:** um projeto `acessibilidade`, o último da corrente, que passa por todas as telas (com dados de verdade, deixados
+  pelas fatias anteriores), roda as regras WCAG 2.2 A e AA e confere o reflow a 320 px (WCAG 1.4.10, o mesmo que zoom de 400%).
+  Junta todos os problemas antes de falhar, para uma execução listar tudo.
+- **Limite conhecido:** o axe acha só o que dá para medir (de 30% a 50% dos problemas, segundo a própria Deque). Teclado, ordem
+  de leitura e clareza dos textos continuam com os testes de foco das fatias e com a conferência humana.
+- **Alternativas:** Lighthouse (audita uma página por vez e mistura desempenho e SEO; pior para rodar em todas as telas logadas);
+  pa11y (outro executor do mesmo axe, com navegador próprio); só conferência manual (não se repete a cada mudança).

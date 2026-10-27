@@ -2,8 +2,8 @@
  * Estado de cada caso de uso do MVP (fonte: docs/casos-de-uso-mvp.md e docs/README.md).
  * É mantido à mão: ao entregar algo, atualize o status aqui.
  *
- * - `concluido`: funciona de ponta a ponta e foi validado com o banco real.
- * - `entregue`: API e tela prontas e testadas; falta validar com o PostgreSQL real (hoje só o CI tem banco).
+ * - `concluido`: API e tela prontas, conferidas de ponta a ponta no navegador contra o PostgreSQL (`pnpm e2e`, ADR 0022).
+ * - `entregue`: funciona, mas falta uma parte do caso (dita no título).
  * - `backend`: regra de negócio e banco prontos e testados; falta a API HTTP e/ou a tela.
  * - `planejado`: ainda não começou.
  */
@@ -21,17 +21,17 @@ export const casosDeUso: readonly CasoDeUso[] = [
     id: 'UC-01',
     titulo: 'Entrar e sair do sistema',
     modulo: 'Identidade e acesso',
-    status: 'entregue',
+    status: 'concluido',
   },
   {
     id: 'UC-02',
     titulo: 'Gerenciar papéis e permissões',
     modulo: 'Identidade e acesso',
-    status: 'planejado',
+    status: 'concluido',
   },
   {
     id: 'UC-03',
-    titulo: 'Convidar usuário e atribuir papel',
+    titulo: 'Convidar usuário e atribuir papel (falta o convite por link)',
     modulo: 'Identidade e acesso',
     status: 'entregue',
   },
@@ -39,19 +39,19 @@ export const casosDeUso: readonly CasoDeUso[] = [
     id: 'UC-18',
     titulo: 'Trocar a própria senha',
     modulo: 'Identidade e acesso',
-    status: 'entregue',
+    status: 'concluido',
   },
   {
     id: 'UC-04',
     titulo: 'Consultar trilha de auditoria',
     modulo: 'Identidade e acesso',
-    status: 'planejado',
+    status: 'concluido',
   },
   {
     id: 'UC-05',
     titulo: 'Cadastrar e editar congregações',
     modulo: 'Organização',
-    status: 'entregue',
+    status: 'concluido',
   },
   {
     id: 'UC-17',
@@ -63,17 +63,17 @@ export const casosDeUso: readonly CasoDeUso[] = [
     id: 'UC-06',
     titulo: 'Cadastrar e editar membro',
     modulo: 'Membros',
-    status: 'entregue',
+    status: 'concluido',
   },
   {
     id: 'UC-07',
     titulo: 'Registrar histórico do membro',
     modulo: 'Membros',
-    status: 'entregue',
+    status: 'concluido',
   },
   {
     id: 'UC-08',
-    titulo: 'Anexar documentos ao membro',
+    titulo: 'Anexar documentos ao membro (falta decidir o armazenamento)',
     modulo: 'Membros',
     status: 'planejado',
   },
@@ -81,49 +81,49 @@ export const casosDeUso: readonly CasoDeUso[] = [
     id: 'UC-09',
     titulo: 'Listar e buscar membros',
     modulo: 'Membros',
-    status: 'entregue',
+    status: 'concluido',
   },
   {
     id: 'UC-10',
     titulo: 'Transferir membro entre congregações',
     modulo: 'Membros',
-    status: 'entregue',
+    status: 'concluido',
   },
   {
     id: 'UC-11',
     titulo: 'Gerenciar contas e categorias',
     modulo: 'Finanças',
-    status: 'planejado',
+    status: 'concluido',
   },
   {
     id: 'UC-12',
     titulo: 'Registrar entrada',
     modulo: 'Finanças',
-    status: 'planejado',
+    status: 'concluido',
   },
   {
     id: 'UC-13',
     titulo: 'Registrar saída',
     modulo: 'Finanças',
-    status: 'planejado',
+    status: 'concluido',
   },
   {
     id: 'UC-14',
     titulo: 'Estornar lançamento',
     modulo: 'Finanças',
-    status: 'planejado',
+    status: 'concluido',
   },
   {
     id: 'UC-15',
     titulo: 'Dashboard financeiro da congregação',
     modulo: 'Finanças',
-    status: 'planejado',
+    status: 'concluido',
   },
   {
     id: 'UC-16',
     titulo: 'Dashboard consolidado da diretoria',
     modulo: 'Diretoria',
-    status: 'planejado',
+    status: 'concluido',
   },
 ];
 

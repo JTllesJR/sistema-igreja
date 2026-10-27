@@ -16,7 +16,7 @@ export function RequireAuth({
 
   if (state.status === 'restoring') {
     return (
-      <p className="text-sm text-slate-500" role="status">
+      <p className="text-sm text-muted" role="status">
         Carregando…
       </p>
     );

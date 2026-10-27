@@ -23,10 +23,10 @@ Escopo do MVP no PRD: **login, permissões, cadastro de membros, finanças bási
 | ID | Caso de uso | Ator | Observações |
 |---|---|---|---|
 | UC-01 | Entrar e sair do sistema | Todos | Sessão com token curto + refresh; bloqueio após tentativas falhas. |
-| UC-02 | Gerenciar papéis e permissões | Administrador | Papéis semente + personalizados. **Editor implementado no backend** ([ADR 0019](adr/0019-editor-de-papeis-e-catalogo-de-permissoes.md)): catálogo de permissões, criar, editar e excluir. |
-| UC-03 | Convidar usuário e atribuir papel com escopo | Administrador | Escopo = organização ou congregação. O **primeiro** administrador é criado pelo Operador com `pnpm cli create-administrator` (implementado); o convite pela interface virá depois. |
+| UC-02 | Gerenciar papéis e permissões | Administrador | Papéis semente + personalizados. **Editor implementado** (API e telas, [ADR 0019](adr/0019-editor-de-papeis-e-catalogo-de-permissoes.md)): catálogo de permissões, criar, editar e excluir. |
+| UC-03 | Convidar usuário e atribuir papel com escopo | Administrador | Escopo = organização ou congregação. O **primeiro** administrador é criado pelo Operador com `pnpm cli create-administrator` (implementado); pela tela, o Administrador cria usuários e atribui papéis para a igreja toda ou para uma congregação; o **convite por link** virá depois. |
 | UC-18 | Trocar a própria senha | Todos | Exige a senha atual; revoga as outras sessões (ADR 0010). |
-| UC-04 | Consultar trilha de auditoria | Administrador, Diretoria | Quem fez o quê, quando; filtros por usuário, dado afetado, ação, módulo e período; página por cursor. **Implementado no backend** ([ADR 0017](adr/0017-consulta-a-trilha-de-auditoria.md)); a consulta também é auditada. |
+| UC-04 | Consultar trilha de auditoria | Administrador, Diretoria | Quem fez o quê, quando; filtros por usuário, dado afetado, ação, módulo e período; página por cursor. **Implementado** (API e tela `/auditoria`, [ADR 0017](adr/0017-consulta-a-trilha-de-auditoria.md)); a consulta também é auditada. |
 
 ### Organização
 | ID | Caso de uso | Ator | Observações |
@@ -48,8 +48,8 @@ Escopo do MVP no PRD: **login, permissões, cadastro de membros, finanças bási
 
 ### Finanças
 
-> **Implementados no backend** ([ADR 0015](adr/0015-modulo-finance.md)): UC-11 a UC-15 e a parte financeira do UC-16, além
-> do repasse com a sede, do saldo inicial e do extrato de contribuição por membro. Sem telas ainda (fase de front-end).
+> **Implementados** (API e telas, [ADR 0015](adr/0015-modulo-finance.md)): UC-11 a UC-15 e a parte financeira do UC-16, além
+> do repasse com a sede, do saldo inicial e do extrato de contribuição por membro.
 > A parte de membros do UC-16 é `GET /members/stats` ([ADR 0018](adr/0018-painel-consolidado-composto-no-cliente.md)).
 
 | ID | Caso de uso | Ator | Observações |

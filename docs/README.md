@@ -155,6 +155,8 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   padrão do `DESIGN.md`; transferência confirmada em diálogo; teste de ponta a ponta do Secretário, do Dirigente e da anonimização.
 - ✅ **Fatia 5, Administração** ([plano](plano-front-end.md), "Como a fatia 5 ficou"): editor de papéis, trilha de auditoria,
   congregações e usuários no padrão visual, e a correção que permite criar pela tela um papel para a igreja toda (a Diretoria).
+- ✅ **Fatia 6, Acabamento** ([plano](plano-front-end.md), "Como a fatia 6 ficou"): auditoria automática de acessibilidade em todas
+  as telas (WCAG 2.2 AA pelo axe-core, reflow a 320 px), página de andamento atualizada e revisão dos textos de erro.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -164,8 +166,8 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
    com armazenamento privado, exige decidir onde guardar os arquivos).
 3. **Fase de front-end** para todos os módulos, **planejada**: [ADR 0021](adr/0021-fase-de-front-end.md) e [`plano-front-end.md`](plano-front-end.md)
    (mapa de telas por papel e sete fatias: fundação, Finanças do Tesoureiro, Finanças da sede, início por papel, Membros,
-   Administração e acabamento). Fatias 0 a 5 entregues; a próxima é a fatia 6 (acabamento: acessibilidade, textos de erro,
-   estados vazios, página de andamento e documentação).
+   Administração e acabamento). **As sete fatias (0 a 6) estão entregues.** Fica para conferência humana: leitor de tela (NVDA) nos
+   fluxos principais e a clareza dos textos com quem vai usar.
 
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).

@@ -23,6 +23,12 @@ export function AndamentoPage() {
 
   return (
     <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-semibold">Andamento do sistema</h1>
+        <p className="mt-1 text-sm text-muted">
+          O que já funciona, caso de uso por caso de uso, e se a API está no ar.
+        </p>
+      </div>
       <div className="flex">
         <StatusDaApi estado={estado} />
       </div>
