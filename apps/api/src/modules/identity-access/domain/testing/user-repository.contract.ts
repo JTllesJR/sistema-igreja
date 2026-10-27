@@ -9,6 +9,7 @@ import {
 import { LOGIN_LOCK, User } from '../user.js';
 import type { UserRepository } from '../user.repository.js';
 import { PasswordHash } from '../password-hash.js';
+import { PersonName } from '../person-name.js';
 import {
   A_PASSWORD_HASH,
   NOW,
@@ -140,6 +141,33 @@ export function describeUserRepositoryContract(
       expect(last.failedLoginAttempts).toBe(0);
       expect(last.lockedUntil).toBeNull();
       expect(last.lastLoginAt).toEqual(after(NOW, 20 * 60_000));
+    });
+
+    it('grava o nome no cadastro e ao renomear; quem não tem nome volta sem nome', async () => {
+      await repository.add(
+        User.register({
+          id: userId(1),
+          organizationId: orgId(1),
+          email: anEmail('maria@igreja.com'),
+          passwordHash: PasswordHash.of(A_PASSWORD_HASH),
+          name: PersonName.create('Maria da Silva'),
+        }),
+      );
+      await repository.add(aUser(2));
+
+      expect((await repository.findById(userId(1)))?.name?.value).toBe(
+        'Maria da Silva',
+      );
+      expect((await repository.findById(userId(2)))?.name).toBeNull();
+
+      const loaded = (await repository.findById(userId(2))) as User;
+      loaded.rename(PersonName.create('João Souza'));
+      await repository.save(loaded);
+      expect((await repository.findById(userId(2)))?.name?.value).toBe(
+        'João Souza',
+      );
+      const [listed] = await repository.findManyByIds(orgId(1), [userId(2)]);
+      expect(listed?.name?.value).toBe('João Souza');
     });
 
     it('grava e devolve a troca obrigatória de senha, ligada e desligada', async () => {

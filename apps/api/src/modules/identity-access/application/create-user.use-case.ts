@@ -5,6 +5,7 @@ import { CongregationId } from '../../../shared/domain/identifiers.js';
 import { Email } from '../domain/email.js';
 import { EmailAlreadyRegisteredError } from '../domain/errors.js';
 import { RoleId, UserId } from '../domain/ids.js';
+import { PersonName } from '../domain/person-name.js';
 import { PlainPassword } from '../domain/plain-password.js';
 import type { RoleRepository } from '../domain/role.repository.js';
 import { User } from '../domain/user.js';
@@ -17,6 +18,8 @@ import { type UserSummaryView, toUserSummaryView } from './views.js';
 
 export interface CreateUserCommand {
   email: string;
+  /** Como a pessoa vai aparecer nas telas (obrigatório para quem a tela cria). */
+  name: string;
   roleId: string;
   /** Nulo = o papel vale para a igreja toda. */
   congregationId: string | null;
@@ -51,6 +54,7 @@ export class CreateUserUseCase {
   ): Promise<TemporaryPasswordResult> {
     // O que não precisa de I/O primeiro: e-mail e papel malformados não custam hash nem consulta.
     const email = Email.create(command.email);
+    const name = PersonName.create(command.name);
     const roleId = RoleId.of(command.roleId);
     const congregationId =
       command.congregationId === null
@@ -78,6 +82,7 @@ export class CreateUserUseCase {
         PlainPassword.create(temporaryPassword, email),
       ),
       mustChangePassword: true,
+      name,
     });
     user.assignRole(roleId, congregationId);
     await this.users.add(user);

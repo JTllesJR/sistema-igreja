@@ -6,6 +6,7 @@ import type { Email } from './email.js';
 import { AssignmentNotFoundError, RoleAlreadyAssignedError } from './errors.js';
 import type { RoleId, UserId } from './ids.js';
 import type { PasswordHash } from './password-hash.js';
+import type { PersonName } from './person-name.js';
 import { RoleAssignment } from './role-assignment.js';
 
 export type UserStatus = 'ACTIVE' | 'DISABLED';
@@ -27,6 +28,7 @@ export class User {
   #failedLoginAttempts: number;
   #lockedUntil: Date | null;
   #lastLoginAt: Date | null;
+  #name: PersonName | null;
 
   private constructor(
     readonly id: UserId,
@@ -40,6 +42,7 @@ export class User {
     lastLoginAt: Date | null,
     assignments: readonly RoleAssignment[],
     readonly version: number,
+    name: PersonName | null,
   ) {
     this.#status = status;
     this.#mustChangePassword = mustChangePassword;
@@ -48,6 +51,7 @@ export class User {
     this.#lockedUntil = lockedUntil;
     this.#lastLoginAt = lastLoginAt;
     this.#assignments = [...assignments];
+    this.#name = name;
   }
 
   static register(input: {
@@ -57,6 +61,8 @@ export class User {
     passwordHash: PasswordHash;
     /** Criado por um administrador com senha temporária: a pessoa escolhe a própria no primeiro acesso (ADR 0014). */
     mustChangePassword?: boolean;
+    /** Obrigatório para quem a tela cria; o administrador criado pela linha de comando pode vir sem (e preencher depois). */
+    name?: PersonName | null;
   }): User {
     return new User(
       input.id,
@@ -70,6 +76,7 @@ export class User {
       null,
       [],
       0,
+      input.name ?? null,
     );
   }
 
@@ -85,6 +92,8 @@ export class User {
     lastLoginAt: Date | null;
     assignments: readonly RoleAssignment[];
     version: number;
+    /** Nulo para quem foi criado antes de o sistema guardar nomes. */
+    name: PersonName | null;
   }): User {
     return new User(
       input.id,
@@ -98,7 +107,17 @@ export class User {
       input.lastLoginAt,
       input.assignments,
       input.version,
+      input.name,
     );
+  }
+
+  /** Como a pessoa quer ser chamada nas telas; nulo até ela (ou quem a criou) informar. */
+  get name(): PersonName | null {
+    return this.#name;
+  }
+
+  rename(name: PersonName): void {
+    this.#name = name;
   }
 
   get status(): UserStatus {

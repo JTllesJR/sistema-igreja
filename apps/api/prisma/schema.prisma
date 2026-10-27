@@ -91,6 +91,9 @@ model UserAccount {
   organizationId      String     @map("organization_id") @db.Uuid
   /// Sempre normalizado (minúsculas, sem espaços nas pontas) e único em TODO o sistema.
   email               String     @unique
+  /// Como a pessoa é chamada nas telas (dado pessoal, ADR 0006; nunca vai para a trilha). Nulo para quem foi criado antes
+  /// de o sistema guardar nomes: a tela mostra o e-mail até a pessoa preencher em "Minha conta".
+  name                String?
   /// Hash argon2id em formato PHC. Nunca a senha.
   passwordHash        String     @map("password_hash")
   status              UserStatus @default(ACTIVE)

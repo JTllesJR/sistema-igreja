@@ -46,7 +46,7 @@ async function aBed() {
 }
 
 describe('ResolveUserDirectoryUseCase (ADR 0020)', () => {
-  it('troca os ids pedidos por e-mail e situação, em ordem de e-mail, e nada mais', async () => {
+  it('troca os ids pedidos por e-mail, nome e situação, em ordem de e-mail, e nada mais', async () => {
     const { useCase } = await aBed();
 
     const found = await useCase.execute(context, allowed, {
@@ -64,6 +64,7 @@ describe('ResolveUserDirectoryUseCase (ADR 0020)', () => {
       'active',
       'email',
       'id',
+      'name',
     ]);
     expect(found.find((u) => u.id === userId(3))?.active).toBe(false);
     expect(found.find((u) => u.id === userId(1))?.active).toBe(true);

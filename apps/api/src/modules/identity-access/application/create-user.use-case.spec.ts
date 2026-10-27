@@ -8,6 +8,7 @@ import {
   EmailAlreadyRegisteredError,
   RoleNotFoundError,
 } from '../domain/errors.js';
+import { anEmail } from '../domain/testing/fixtures.js';
 import { CreateUserUseCase } from './create-user.use-case.js';
 import {
   CONGREGATION,
@@ -32,11 +33,25 @@ async function setup() {
     email = 'maria@igreja.com',
     roleId: string = secretary.id,
     congregationId: string | null = CONGREGATION,
-  ) => useCase.execute(bed.adminContext, { email, roleId, congregationId });
+    name = 'Maria da Silva',
+  ) =>
+    useCase.execute(bed.adminContext, { email, name, roleId, congregationId });
   return { bed, secretary, create };
 }
 
 describe('CreateUserUseCase (POST /users, ADR 0014)', () => {
+  it('grava o nome e o devolve; nome inválido barra antes de gravar', async () => {
+    const { bed, secretary, create } = await setup();
+
+    const result = await create();
+    expect(result.user.name).toBe('Maria da Silva');
+
+    await expect(
+      create('joao@igreja.com', secretary.id, CONGREGATION, 'J'),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(await bed.users.findByEmail(anEmail('joao@igreja.com'))).toBeNull();
+  });
+
   it('cria o usuário ativo, com o papel e o escopo pedidos, e devolve a senha temporária', async () => {
     const { bed, secretary, create } = await setup();
 

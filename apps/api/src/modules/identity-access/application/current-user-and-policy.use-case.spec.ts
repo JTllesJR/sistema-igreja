@@ -31,6 +31,7 @@ async function addUser(
     lastLoginAt: null,
     assignments: [],
     version: 0,
+    name: null,
   });
   await bed.users.add(user);
   return user;
@@ -46,6 +47,7 @@ describe('GetCurrentUserUseCase', () => {
       id: bed.admin.userId,
       organizationId: ORGANIZATION,
       email: ADMIN_EMAIL,
+      name: null,
       mustChangePassword: false,
       roles: [
         {

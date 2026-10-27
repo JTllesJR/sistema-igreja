@@ -21,7 +21,7 @@ const EXIT_USAGE = 2;
 const EXIT_CANCELLED = 130; // convenção do shell para Ctrl+C
 
 const USAGE = [
-  'Uso: pnpm cli create-administrator --organization <id da igreja> --email <e-mail> [--password-stdin]',
+  'Uso: pnpm cli create-administrator --organization <id da igreja> --email <e-mail> [--name "<nome>"] [--password-stdin]',
   '',
   'Cria um administrador (papel "Administrador", acesso total) para uma igreja que já existe.',
   'O id da igreja é o "organizationId" impresso por `pnpm cli create-organization`.',
@@ -60,6 +60,7 @@ export async function createAdministratorCommand(
   let values: {
     organization?: string;
     email?: string;
+    name?: string;
     'password-stdin'?: boolean;
     help?: boolean;
   };
@@ -69,6 +70,7 @@ export async function createAdministratorCommand(
       options: {
         organization: { type: 'string' },
         email: { type: 'string' },
+        name: { type: 'string' },
         'password-stdin': { type: 'boolean' },
         help: { type: 'boolean' },
       },
@@ -104,6 +106,7 @@ export async function createAdministratorCommand(
     const result = await useCase.execute({
       organizationId: values.organization ?? '',
       email: values.email ?? '',
+      name: values.name ?? null,
       password,
     });
 

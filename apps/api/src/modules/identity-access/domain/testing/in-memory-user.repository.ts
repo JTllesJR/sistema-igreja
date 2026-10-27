@@ -101,5 +101,6 @@ function copyOf(user: User, version: number): User {
     lastLoginAt: user.lastLoginAt,
     assignments: user.assignments,
     version,
+    name: user.name,
   });
 }

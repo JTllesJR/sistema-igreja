@@ -160,6 +160,7 @@ describe('User', () => {
         lastLoginAt: null,
         assignments: [],
         version: 3,
+        name: null,
       });
 
       expect(disabled.canAuthenticateAt(NOW)).toBe(false);

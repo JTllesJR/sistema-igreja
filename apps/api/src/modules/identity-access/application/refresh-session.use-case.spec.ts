@@ -110,6 +110,7 @@ describe('RefreshSessionUseCase (UC-01, renovar)', () => {
         lastLoginAt: null,
         assignments: stored.assignments,
         version: stored.version,
+        name: null,
       });
       await bed.users.save(disabled);
 

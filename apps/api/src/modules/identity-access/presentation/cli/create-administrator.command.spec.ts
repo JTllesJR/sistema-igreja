@@ -59,6 +59,16 @@ function setup(
 }
 
 describe('createAdministratorCommand (UC-03, parte do operador)', () => {
+  it('--name passa o nome adiante (é opcional: sem ele, vai nulo)', async () => {
+    const { call, execute } = setup({ interactive: false });
+
+    await call([...baseArgs, '--name', 'Joel Telles', '--password-stdin']);
+
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Joel Telles' }),
+    );
+  });
+
   describe('com --password-stdin (automação)', () => {
     it('lê a senha da entrada padrão, cria o administrador e mostra os identificadores', async () => {
       const { call, execute, reader, out, err, everythingShown } = setup({
@@ -71,6 +81,7 @@ describe('createAdministratorCommand (UC-03, parte do operador)', () => {
       expect(execute).toHaveBeenCalledWith({
         organizationId: ORGANIZATION,
         email: 'admin@igreja.com',
+        name: null,
         password: PASSWORD,
       });
       expect(reader.promptHidden).not.toHaveBeenCalled();

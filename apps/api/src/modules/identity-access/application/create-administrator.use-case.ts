@@ -6,6 +6,7 @@ import {
   UnknownOrganizationError,
 } from '../domain/errors.js';
 import { RoleId, UserId } from '../domain/ids.js';
+import { PersonName } from '../domain/person-name.js';
 import { PlainPassword } from '../domain/plain-password.js';
 import type { RoleRepository } from '../domain/role.repository.js';
 import { User } from '../domain/user.js';
@@ -18,6 +19,8 @@ export interface CreateAdministratorCommand {
   organizationId: string;
   email: string;
   password: string;
+  /** Opcional na linha de comando: sem ele, a pessoa informa o nome em "Minha conta". */
+  name?: string | null;
 }
 
 export interface CreateAdministratorResult {
@@ -48,6 +51,7 @@ export class CreateAdministratorUseCase {
     const organizationId = OrganizationId.of(command.organizationId);
     const email = Email.create(command.email);
     const password = PlainPassword.create(command.password, email);
+    const name = command.name ? PersonName.create(command.name) : null;
 
     if (!(await this.organizations.exists(organizationId))) {
       throw new UnknownOrganizationError();
@@ -66,6 +70,7 @@ export class CreateAdministratorUseCase {
       organizationId,
       email,
       passwordHash: await this.hasher.hash(password),
+      name,
     });
     user.assignRole(role.id);
     await this.users.add(user);

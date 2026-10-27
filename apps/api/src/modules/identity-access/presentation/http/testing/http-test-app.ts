@@ -158,6 +158,7 @@ export async function startHttpTestApp(options: HttpTestAppOptions = {}) {
       lastLoginAt: null,
       assignments: [],
       version: 0,
+      name: null,
     });
     if (userOptions.permissions) {
       const role = Role.restore({

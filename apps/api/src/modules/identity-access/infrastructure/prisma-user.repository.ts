@@ -6,6 +6,7 @@ import {
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
 import { Email } from '../domain/email.js';
+import { PersonName } from '../domain/person-name.js';
 import {
   EmailAlreadyRegisteredError,
   LastAdministratorError,
@@ -54,6 +55,7 @@ export class PrismaUserRepository implements UserRepository {
             id: user.id,
             organizationId: user.organizationId,
             email: user.email.value,
+            name: user.name?.value ?? null,
             passwordHash: user.passwordHash.value,
             status: user.status,
             mustChangePassword: user.mustChangePassword,
@@ -134,6 +136,7 @@ async function write(tx: Prisma.TransactionClient, user: User): Promise<void> {
   const updated = await tx.userAccount.updateMany({
     where: { id: user.id, version: user.version },
     data: {
+      name: user.name?.value ?? null,
       passwordHash: user.passwordHash.value,
       status: user.status,
       mustChangePassword: user.mustChangePassword,
@@ -222,5 +225,7 @@ function toDomain(row: UserRow): User {
       }),
     ),
     version: row.version,
+    // Lido do banco, já validado na gravação; vazio = criado antes de o sistema guardar nomes.
+    name: row.name === null ? null : PersonName.create(row.name),
   });
 }

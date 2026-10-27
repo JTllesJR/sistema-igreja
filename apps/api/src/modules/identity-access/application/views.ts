@@ -32,6 +32,8 @@ export function toRoleView(role: Role): RoleView {
 export interface UserSummaryView {
   id: string;
   email: string;
+  /** Nulo para quem foi criado antes de o sistema guardar nomes (a tela mostra o e-mail). */
+  name: string | null;
   status: 'ACTIVE' | 'DISABLED';
   /** ISO 8601, ou null se nunca entrou. */
   lastLoginAt: string | null;
@@ -48,6 +50,7 @@ export function toUserSummaryView(
   return {
     id: user.id,
     email: user.email.value,
+    name: user.name?.value ?? null,
     status: user.status,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     roles: user.assignments.flatMap((assignment) => {
@@ -70,6 +73,8 @@ export interface CurrentUserView {
   id: string;
   organizationId: string;
   email: string;
+  /** Nulo até a pessoa informar (a tela mostra o e-mail e pede o nome em "Minha conta"). */
+  name: string | null;
   mustChangePassword: boolean;
   roles: AssignedRoleView[];
 }
@@ -96,6 +101,7 @@ export function toCurrentUserView(
     id: user.id,
     organizationId: user.organizationId,
     email: user.email.value,
+    name: user.name?.value ?? null,
     mustChangePassword: user.mustChangePassword,
     roles: user.assignments.flatMap((assignment) => {
       const role = byId.get(assignment.roleId);

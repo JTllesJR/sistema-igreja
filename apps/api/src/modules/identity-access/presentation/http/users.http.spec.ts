@@ -405,7 +405,11 @@ async function createUser(
   auth: { Authorization: string },
   body: { email: string; roleId: string; congregationId: string | null },
 ) {
-  return request(app.server).post('/users').set(auth).send(body);
+  // O nome é obrigatório no contrato; aqui ele não é o assunto, então vai sempre o mesmo.
+  return request(app.server)
+    .post('/users')
+    .set(auth)
+    .send({ name: 'Pessoa de Teste', ...body });
 }
 
 async function loginWith(app: HttpTestApp, email: string, password: string) {
@@ -583,6 +587,7 @@ describe('POST /users (criar com senha temporária, ADR 0014)', () => {
     const secretaryAuth = await authFor(app, secretary.email);
     const body = {
       email: 'a@igreja.com',
+      name: 'Pessoa de Teste',
       roleId: roles['Secretário'],
       congregationId: null,
     };

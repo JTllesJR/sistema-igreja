@@ -14,10 +14,12 @@ export interface UserDirectoryAccess {
   canResolve(): boolean;
 }
 
-/** O mínimo para a tela mostrar "quem": o id, o e-mail (o identificador de login) e se a conta está ativa. */
+/** O mínimo para a tela mostrar "quem": o id, o e-mail (o identificador de login), o nome e se a conta está ativa. */
 export interface UserDirectoryEntryView {
   id: string;
   email: string;
+  /** Nulo para quem ainda não informou o nome: a tela usa o e-mail. */
+  name: string | null;
   active: boolean;
 }
 
@@ -54,6 +56,7 @@ export class ResolveUserDirectoryUseCase {
       .map((user) => ({
         id: user.id,
         email: user.email.value,
+        name: user.name?.value ?? null,
         active: user.status === 'ACTIVE',
       }))
       .sort((a, b) => a.email.localeCompare(b.email));

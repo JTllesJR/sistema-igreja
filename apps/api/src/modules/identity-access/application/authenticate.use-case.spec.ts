@@ -31,6 +31,7 @@ describe('AuthenticateUseCase (UC-01, entrar)', () => {
         id: bed.admin.userId,
         organizationId: ORGANIZATION,
         email: ADMIN_EMAIL,
+        name: null,
         mustChangePassword: false,
         roles: [
           {
@@ -256,6 +257,7 @@ describe('AuthenticateUseCase (UC-01, entrar)', () => {
           lastLoginAt: null,
           assignments: [],
           version: 0,
+          name: null,
         }),
       );
 

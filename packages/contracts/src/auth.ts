@@ -39,6 +39,8 @@ export const currentUserSchema = z.object({
   id: z.string(),
   organizationId: z.string(),
   email: z.string(),
+  /** Nulo até a pessoa informar o nome (a tela usa o e-mail e pede o nome em "Minha conta"). */
+  name: z.string().nullable(),
   /** Entrou com senha temporária: até trocá-la, a API só atende `/auth/*` (a web leva à tela de troca). */
   mustChangePassword: z.boolean(),
   roles: z.array(assignedRoleSchema),
@@ -56,3 +58,9 @@ export const loginResponseSchema = accessTokenResponseSchema.extend({
   user: currentUserSchema,
 });
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
+
+/** Mudar o próprio nome ("Minha conta"). A regra (2 a 120 caracteres) fica no domínio. */
+export const changeOwnNameRequestSchema = z.object({
+  name: z.string().max(200),
+});
+export type ChangeOwnNameRequest = z.infer<typeof changeOwnNameRequestSchema>;

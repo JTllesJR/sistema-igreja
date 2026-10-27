@@ -353,6 +353,43 @@ describe('@RequirePermission com organizationWide', () => {
   });
 });
 
+describe('PATCH /auth/me', () => {
+  it('muda o próprio nome: devolve o usuário com ele e o GET seguinte já o traz', async () => {
+    const running = await startApp();
+    const { accessToken } = await loggedIn(running);
+
+    const changed = await request(running.server)
+      .patch('/auth/me')
+      .set(bearer(accessToken))
+      .send({ name: '  Joel  Telles ' });
+
+    expect(changed.status).toBe(200);
+    expect(changed.body).toMatchObject({ email: EMAIL, name: 'Joel Telles' });
+    const me = await request(running.server)
+      .get('/auth/me')
+      .set(bearer(accessToken));
+    expect(me.body.name).toBe('Joel Telles');
+  });
+
+  it('nome curto demais é 422 com a mensagem da regra; sem token é 401', async () => {
+    const running = await startApp();
+    const { accessToken } = await loggedIn(running);
+
+    const invalid = await request(running.server)
+      .patch('/auth/me')
+      .set(bearer(accessToken))
+      .send({ name: 'J' });
+    expect(invalid.status).toBe(422);
+    // Erro de regra de domínio volta com a mensagem (não com o campo, que é só para erro de formato do contrato).
+    expect(invalid.body.detail).toContain('O nome deve ter entre 2 e 120');
+
+    const anonymous = await request(running.server)
+      .patch('/auth/me')
+      .send({ name: 'Joel' });
+    expect(anonymous.status).toBe(401);
+  });
+});
+
 describe('GET /auth/me', () => {
   it('devolve o usuário logado, sem nada de segurança', async () => {
     const running = await startApp();
@@ -367,6 +404,7 @@ describe('GET /auth/me', () => {
       id: running.admin.userId,
       organizationId: ORGANIZATION,
       email: EMAIL,
+      name: null,
       mustChangePassword: false,
       roles: [
         {

@@ -101,11 +101,17 @@ describe('GET /users/directory', () => {
     expect(parsed.find((e) => e.id === ids.requester)).toEqual({
       id: ids.requester,
       email: emails.requester,
+      name: null,
       active: true,
     });
     expect(parsed.find((e) => e.id === ids.disabled)?.active).toBe(false);
     for (const entry of response.body as object[]) {
-      expect(Object.keys(entry).sort()).toEqual(['active', 'email', 'id']);
+      expect(Object.keys(entry).sort()).toEqual([
+        'active',
+        'email',
+        'id',
+        'name',
+      ]);
     }
     expect(JSON.stringify(response.body)).not.toMatch(
       /passwordHash|argon2|roles|lastLoginAt/,

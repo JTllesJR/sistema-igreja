@@ -50,6 +50,8 @@ export type UserRole = z.infer<typeof userRoleSchema>;
 export const userSummarySchema = z.object({
   id: z.uuid(),
   email: z.string(),
+  /** Nulo para quem foi criado antes de o sistema guardar nomes: a tela mostra o e-mail. */
+  name: z.string().nullable(),
   status: z.enum(['ACTIVE', 'DISABLED']),
   /** Instante do último login (ISO 8601) ou null se nunca entrou. */
   lastLoginAt: z.iso.datetime().nullable(),
@@ -77,6 +79,8 @@ export type UserDirectoryQuery = z.infer<typeof userDirectoryQuerySchema>;
 export const userDirectoryEntrySchema = z.object({
   id: z.uuid(),
   email: z.string(),
+  /** Como a tela chama a pessoa; nulo = ainda sem nome (a tela usa o e-mail). */
+  name: z.string().nullable(),
   /** `false` = conta desativada (a pessoa existiu, mas não entra mais). */
   active: z.boolean(),
 });
@@ -92,6 +96,8 @@ export type RoleAssignmentRequest = z.infer<typeof roleAssignmentRequestSchema>;
 /** Criar um usuário: o e-mail, o primeiro papel e o escopo (`congregationId: null` = igreja toda). */
 export const createUserRequestSchema = z.object({
   email: z.string().min(1).max(254),
+  /** Obrigatório: as telas mostram as pessoas pelo nome. A regra (2 a 120 caracteres) fica no domínio. */
+  name: z.string().max(200),
   roleId: z.uuid(),
   congregationId: z.uuid().nullable(),
 });

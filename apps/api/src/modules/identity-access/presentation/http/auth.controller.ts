@@ -5,6 +5,7 @@ import {
   Header,
   HttpCode,
   Inject,
+  Patch,
   Post,
   Req,
   Res,
@@ -12,7 +13,9 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   type AccessTokenResponse,
+  type ChangeOwnNameRequest,
   type ChangePasswordRequest,
+  changeOwnNameRequestSchema,
   changePasswordRequestSchema,
   type CurrentUser,
   type LoginRequest,
@@ -33,6 +36,7 @@ import {
 import { ZodValidationPipe } from '../../../../platform/http/zod-validation.pipe.js';
 import type { RequestContext } from '../../../../shared/application/request-context.js';
 import { AuthenticateUseCase } from '../../application/authenticate.use-case.js';
+import { ChangeOwnNameUseCase } from '../../application/change-own-name.use-case.js';
 import { ChangeOwnPasswordUseCase } from '../../application/change-own-password.use-case.js';
 import { GetCurrentUserUseCase } from '../../application/get-current-user.use-case.js';
 import { LogoutUseCase } from '../../application/logout.use-case.js';
@@ -75,6 +79,8 @@ export class AuthController {
     private readonly currentUser: GetCurrentUserUseCase,
     @Inject(ChangeOwnPasswordUseCase)
     private readonly changePassword: ChangeOwnPasswordUseCase,
+    @Inject(ChangeOwnNameUseCase)
+    private readonly changeName: ChangeOwnNameUseCase,
     @Inject(ENV) env: Env,
   ) {
     this.secureCookie = env.NODE_ENV !== 'development';
@@ -182,6 +188,21 @@ export class AuthController {
   @Get('me')
   me(@CurrentContext() context: RequestContext): Promise<CurrentUser> {
     return this.currentUser.execute(context);
+  }
+
+  @ApiDoc({
+    summary: 'Muda o próprio nome (como a pessoa aparece nas telas).',
+    description:
+      'De 2 a 120 caracteres. A trilha registra a mudança, nunca o nome. Devolve o usuário atual já com o nome novo.',
+    response: currentUserSchema,
+  })
+  @Patch('me')
+  renameMe(
+    @CurrentContext() context: RequestContext,
+    @Body(new ZodValidationPipe(changeOwnNameRequestSchema))
+    body: ChangeOwnNameRequest,
+  ): Promise<CurrentUser> {
+    return this.changeName.execute(context, { name: body.name });
   }
 
   // Liberada com a troca pendente: é justamente o que a pessoa precisa fazer.
