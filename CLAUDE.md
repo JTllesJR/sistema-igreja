@@ -32,6 +32,7 @@ sessão. Elas valem aqui, **subordinadas** às regras deste arquivo; em conflito
 - `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:integration` · `pnpm build` · `pnpm format`
 - Ponta a ponta no navegador (ADR 0022, exige o banco no ar e o Chrome): `pnpm e2e` (escondido), `pnpm e2e:ver` (janela
   aberta, devagar) e `pnpm e2e:ui` (modo interativo). Sobe a própria API (3100) e web (5175) contra o banco de teste.
+  `pnpm e2e:ver --project inicio` deixa devagar só a fatia escolhida (as dependências rodam antes, rápido).
 - Banco local: `pnpm db:up` / `pnpm db:deploy` / `pnpm db:down` (exige Docker). Migration nova: `pnpm db:migrate`.
 - Comandos do operador (compilam e executam; sem HTTP): `pnpm cli create-organization --name "..."` (UC-17) e
   `pnpm cli create-administrator --organization <id> --email <e-mail>` (senha por prompt oculto ou `--password-stdin`;
