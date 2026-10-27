@@ -42,7 +42,7 @@ Um sistema feito para a estrutura real de igreja com **sede e congregações**, 
 
 ## Brand Commitments
 
-A igreja é a **Assembleia de Deus em Santa Alexandrina (ADESA)** e enviou o seu **brasão** (2026-10-26): escudo preto com borda dourada, pomba, globo, chama e Bíblia aberta. Ele é a marca do sistema e aparece como assinatura (menu, cabeçalho, entrada e ícone da aba), num lugar só do código (`apps/web/src/ui/ChurchMark.tsx`). Cores de marca (o dourado e o preto do brasão) e voz **não** foram definidas: a interface segue neutra até a igreja decidir; nada além do brasão e do nome deve ser inventado como compromisso de marca.
+A igreja é a **Assembleia de Deus em Santa Alexandrina (ADESA)** e enviou o seu **brasão** (2026-10-26): escudo preto com borda dourada, pomba, globo, chama e Bíblia aberta. Ele é a marca do sistema e aparece como assinatura (menu, cabeçalho, entrada e ícone da aba), num lugar só do código (`apps/web/src/ui/ChurchMark.tsx`). As **cores de marca** saem do brasão ([ADR 0023](docs/adr/0023-identidade-visual-e-nome-do-usuario.md)): o marinho do escudo na casca (menu, faixa da entrada, saudação) e o dourado da moldura nos destaques, com a letra de inscrição (Cinzel) no nome da igreja. A **voz** (tom dos textos) segue sem definição própria: direta e acolhedora, sem jargão; nada além disso deve ser inventado como compromisso de marca.
 
 ## Evidence on Hand
 

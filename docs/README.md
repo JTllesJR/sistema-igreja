@@ -36,6 +36,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0020](adr/0020-diretorio-minimo-de-usuarios.md) | Diretório mínimo de usuários: ids viram e-mails nas telas do financeiro e da trilha | aceita |
 | [0021](adr/0021-fase-de-front-end.md) | Fase de front-end: ordem, fundação e padrões (WCAG 2.2 AA, componentes à mão) | aceita |
 | [0022](adr/0022-testes-de-ponta-a-ponta-com-playwright.md) | Testes de ponta a ponta no navegador com Playwright (instância própria, igreja nova a cada execução) | aceita |
+| [0023](adr/0023-identidade-visual-e-nome-do-usuario.md) | Identidade visual do brasão (marinho e dourado, Inter e Cinzel) e nome do usuário | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,
@@ -157,6 +158,9 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   congregações e usuários no padrão visual, e a correção que permite criar pela tela um papel para a igreja toda (a Diretoria).
 - ✅ **Fatia 6, Acabamento** ([plano](plano-front-end.md), "Como a fatia 6 ficou"): auditoria automática de acessibilidade em todas
   as telas (WCAG 2.2 AA pelo axe-core, reflow a 320 px), página de andamento atualizada e revisão dos textos de erro.
+- ✅ **Identidade e acertos depois do teste do dono do projeto** ([ADR 0023](adr/0023-identidade-visual-e-nome-do-usuario.md)):
+  marinho e dourado do brasão, fontes Inter e Cinzel guardadas no projeto, entrada e início refeitos, menu com um só item aceso e
+  barra lateral fixa, e o **nome** do usuário (coluna nova, `PATCH /auth/me`, obrigatório para quem a tela cria).
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):

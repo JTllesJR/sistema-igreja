@@ -101,9 +101,9 @@ components:
 
 ## Overview
 
-**Creative North Star: "A Secretaria Organizada"**
+**Creative North Star: "A Secretaria Organizada, com o brasão na porta"**
 
-Uma mesa de secretaria bem arrumada: papel claro, cada coisa no seu lugar, nenhuma peça de enfeite. O sistema existe para tarefas administrativas feitas por pessoas que nem sempre são técnicas, então o visual trabalha a favor da leitura e da conferência, nunca da expressão. A superfície é quase toda neutra; a cor aparece só quando carrega informação (um estado, um alerta, um progresso).
+Uma mesa de secretaria bem arrumada: papel claro, cada coisa no seu lugar. O sistema existe para tarefas administrativas feitas por pessoas que nem sempre são técnicas, então o conteúdo trabalha a favor da leitura e da conferência. A **casca** (menu lateral, faixa da entrada, saudação do início) leva a identidade da igreja, tirada do brasão ([ADR 0023](docs/adr/0023-identidade-visual-e-nome-do-usuario.md)): o **marinho** do escudo como fundo e o **dourado** da moldura nos destaques. O conteúdo continua neutro, e a cor de estado (concluído, aguardando, alerta) aparece só quando carrega informação.
 
 A densidade é média e confortável: texto pequeno nos detalhes (14px), mas com respiro generoso entre blocos e linhas separadas por filetes finos, não por caixas. Os componentes são calmos e diretos: planos, de borda fina, com rótulos óbvios e nada que peça atenção sem necessidade. O sistema nasceu em modo **Operate** (tarefa e consulta), e a interface existente é pequena e ainda sem formulários nem tabelas; as decisões abaixo são as observadas no código atual.
 
@@ -111,10 +111,10 @@ O visual **evita** a cara de painel de startup (gradientes, brilhos, cartões de
 
 **Key Characteristics:**
 
-- Papel claro e quase monocromático (cinza-azulado), com acentos só semânticos.
+- Conteúdo em papel claro e quase monocromático; casca marinha com destaques dourados (a marca).
 - Cartões planos, sem sombra, delimitados por uma borda fina.
 - Cor sempre acompanhada de texto: o estado nunca depende só da cor.
-- Tipografia do sistema, em poucos pesos (400, 500, 600).
+- Inter no texto (400, 500, 600); Cinzel, a letra de inscrição do brasão, só no nome da igreja e em títulos de destaque.
 - Layout de coluna única centralizada que vira duas colunas em telas médias.
 
 ## Colors
@@ -146,16 +146,23 @@ Uma paleta fria e contida: cinza-azulado como base e um verde-esmeralda como ún
 - **Cinza Ocioso** (#94a3b8): ponto de "verificando", antes da primeira resposta.
 - **Verde Concluído, tinta e texto** (#d1fae5 e #065f46): o selo "Concluído".
 
+### Marca (ADR 0023)
+
+- **Marinho do Escudo** (#0e1a33, `brand`): menu lateral, faixa da entrada, saudação do início, botões principais. Variações `brand-soft` (#1b2b4f, item ativo e passar o mouse) e `brand-line` (#2a3b60, divisórias sobre o marinho).
+- **Texto sobre o marinho** (#e2e8f0, `on-brand`, ~14:1) e apoio (#94a3b8, `on-brand-muted`, ~6:1).
+- **Dourado da Moldura** (#d4af37, `gold`): só SOBRE o marinho (~8:1): item ativo, nome da igreja, contorno de foco.
+- **Dourado Escuro** (#8a6516, `gold-ink`, ~5:1): quando o dourado é texto sobre fundo claro (links de canto, ícones dos números). Tinta clara `gold-tint` (#faf3dc) atrás dos ícones e no passar o mouse dos atalhos.
+
 ### Named Rules
 
-**The Color-Is-Information Rule.** A cor só aparece para dizer algo (estado, progresso, alerta). Superfícies, bordas e texto comum ficam nos neutros.
+**The Color-Is-Information Rule (no conteúdo).** Dentro das telas, a cor de estado só aparece para dizer algo (estado, progresso, alerta). A cor de marca fica na casca e em poucos destaques (ícones, links de canto, item ativo), nunca em superfícies grandes do conteúdo.
 
 **The Never-Color-Alone Rule.** Todo estado colorido vem com texto ("Concluído", "API offline"). Quem não distingue cores, ou está no sol com o celular, entende do mesmo jeito.
 
 ## Typography
 
-**Display Font:** fonte do sistema (`ui-sans-serif, system-ui, sans-serif`)
-**Body Font:** a mesma
+**Display Font:** Cinzel (`font-display`), guardada no projeto (Fontsource): só o nome da igreja e títulos de destaque
+**Body Font:** Inter (`font-sans`), guardada no projeto (Fontsource)
 **Label/Mono Font:** `ui-monospace` só para identificadores como "UC-05"
 
 **Character:** neutra e familiar, a que o aparelho de cada pessoa já usa, sem fonte externa para baixar. A hierarquia vem do peso (semibold) e do tamanho, não de fontes diferentes.
