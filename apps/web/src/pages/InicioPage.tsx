@@ -2,7 +2,7 @@ import type { CurrentUser } from '@igreja/contracts';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../auth/http';
-import { hasPermission, hasPermissionAnywhere } from '../auth/permissions';
+import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
 import { useCongregations, useHeadquartersId } from '../congregations/queries';
 import { groupApprovals, requestLabel } from '../finance/logic';
@@ -14,22 +14,23 @@ import {
 } from '../finance/queries';
 import { STATUS_LABELS, STATUSES } from '../members/form';
 import { useMemberStats } from '../members/queries';
-import { homeBlocksFor } from '../shell/home';
-import { navigationFor } from '../shell/navigation';
+import {
+  firstName,
+  greeting,
+  homeBlocksFor,
+  quickActionsFor,
+} from '../shell/home';
+import { CHURCH_NAME } from '../ui/ChurchMark';
 import { ErrorAlert, Field } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { formatMoney } from '../ui/money';
 import { Notice } from '../ui/Notice';
-import {
-  cardClass,
-  fieldClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from '../ui/styles';
+import { cardClass, fieldClass, secondaryButtonClass } from '../ui/styles';
 
 /**
- * Tela inicial (fatia 3): os blocos que as permissões da pessoa alcançam (`homeBlocksFor`), um embaixo do outro no
- * celular, primeiro o que pede ação. Cada bloco busca o próprio dado; um que falhe não derruba os outros.
+ * Tela inicial (fatia 3, refeita com a identidade do ADR 0023): saudação, os números do mês e, em duas colunas, o que pede
+ * ação (fila, pedidos, saldos) e os atalhos. Tudo montado das permissões (`homeBlocksFor`, `quickActionsFor`): quem tem
+ * vários papéis vê a soma. Cada bloco busca o próprio dado; um que falhe não derruba os outros.
  */
 export function InicioPage() {
   const session = useSession();
@@ -40,85 +41,122 @@ export function InicioPage() {
   if (user === null) return null;
 
   const blocks = homeBlocksFor(user, headquartersId);
-  const shortcuts = navigationFor(user, headquartersId).filter(
-    (i) => i.to !== '/',
-  );
+  const actions = quickActionsFor(user, headquartersId);
+  const has = (block: (typeof blocks)[number]) => blocks.includes(block);
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold">Início</h1>
-        <p className="mt-1 text-sm text-muted">{user.email}</p>
-      </div>
+    <div className="space-y-6">
+      <Hero user={user} />
 
-      {shortcuts.length === 0 && (
+      {user.name === null && (
+        <Notice tone="warn">
+          Você ainda não informou o seu nome.{' '}
+          <Link to="/conta" className="font-medium underline">
+            Informe em Minha conta
+          </Link>{' '}
+          para as pessoas verem quem você é, e não o seu e-mail.
+        </Notice>
+      )}
+
+      {blocks.length === 0 && actions.length === 0 && (
         <Notice>
           Sua conta ainda não tem nenhum papel com acesso a telas. Peça ao
           administrador da sua igreja para atribuir um.
         </Notice>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        {blocks.map((block) => {
-          switch (block) {
-            case 'approvals':
-              return <ApprovalsBlock key={block} />;
-            case 'finance':
-              return <FinanceBlock key={block} user={user} />;
-            case 'my-requests':
-              return <MyRequestsBlock key={block} user={user} />;
-            case 'members':
-              return <MembersBlock key={block} user={user} />;
-            case 'admin':
-              return <AdminBlock key={block} user={user} />;
-          }
-        })}
-      </div>
-
-      {shortcuts.length > 0 && (
-        <section aria-labelledby="atalhos">
-          <h2 id="atalhos" className="text-lg font-semibold">
-            Todas as áreas
-          </h2>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {shortcuts.map((item) => (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  className={`${cardClass} flex h-full items-start gap-3 p-4 hover:border-control`}
-                >
-                  <Icon name={item.icon} />
-                  <span>
-                    <span className="block font-semibold">{item.label}</span>
-                    <span className="mt-0.5 block text-sm text-muted">
-                      {item.description}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {(has('finance') || has('members') || has('approvals')) && (
+        <Numbers
+          finance={has('finance')}
+          members={has('members')}
+          approvals={has('approvals')}
+        />
       )}
+
+      <div className="grid items-start gap-6 xl:grid-cols-3">
+        <div className="space-y-6 xl:col-span-2">
+          {has('approvals') && <ApprovalsBlock />}
+          {has('my-requests') && <MyRequestsBlock user={user} />}
+          {has('finance') && <BalancesBlock user={user} />}
+        </div>
+        <div className="space-y-6">
+          {actions.length > 0 && <QuickActions actions={actions} />}
+          {has('members') && <MembersBlock />}
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Um bloco: cartão com título (que dá nome à região para o leitor de tela) e o conteúdo. */
+/** A faixa de boas-vindas: saudação pela hora, a data por extenso e o brasão como marca d'água. */
+function Hero({ user }: { user: CurrentUser }) {
+  // O instante em que a tela abriu: renderizar de novo não muda a saudação nem a data.
+  const [now] = useState(() => new Date());
+  const first = firstName(user.name);
+  const date = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
+
+  return (
+    <section
+      aria-labelledby="saudacao"
+      className="relative overflow-hidden rounded-2xl bg-brand px-6 py-7 text-on-brand sm:px-8"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 85% 50%, rgb(212 175 55 / 0.18), transparent 45%)',
+      }}
+    >
+      <img
+        src="/logo.png"
+        alt=""
+        width={160}
+        height={170}
+        className="pointer-events-none absolute -top-4 -right-6 hidden h-44 w-auto opacity-20 sm:block"
+      />
+      <div className="relative">
+        <p className="font-display text-sm font-semibold tracking-wide text-gold first-letter:uppercase">
+          {date}
+        </p>
+        <h1
+          id="saudacao"
+          className="mt-1 text-2xl font-semibold text-white sm:text-3xl"
+        >
+          {greeting(now.getHours())}
+          {first ? `, ${first}` : ''}
+        </h1>
+        <p className="mt-1 text-sm text-on-brand-muted">{CHURCH_NAME}</p>
+      </div>
+    </section>
+  );
+}
+
+const errorText = (error: unknown) =>
+  error instanceof ApiError
+    ? error.message
+    : 'Não foi possível carregar. Tente novamente.';
+
+/** Um cartão com título (que dá nome à região para o leitor de tela) e, à direita, um link opcional. */
 function Block({
   id,
   title,
+  action,
   children,
 }: {
   id: string;
   title: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className={`${cardClass} space-y-4`}>
-      <h2 id={id} className="text-lg font-semibold">
-        {title}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={id} className="text-lg font-semibold">
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -130,175 +168,172 @@ const loading = (
   </p>
 );
 
-// Só a mensagem da API vai para a tela: um erro de programação ou de rede viria em inglês e sem o que fazer.
-const errorText = (error: unknown) =>
-  error instanceof ApiError
-    ? error.message
-    : 'Não foi possível carregar. Tente novamente.';
+/** Link pequeno no canto do cartão ("Abrir a fila →"). */
+function CornerLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gold-ink hover:underline"
+    >
+      {children}
+      <Icon name="arrow" />
+    </Link>
+  );
+}
 
-/** A fila da sede: quantos pedidos e os três mais recentes. Decidir é na tela da fila, com o diálogo de confirmação. */
+/** Os números do mês, cada um num cartão do mesmo tamanho. Só os que a pessoa pode ver. */
+function Numbers({
+  finance,
+  members,
+  approvals,
+}: {
+  finance: boolean;
+  members: boolean;
+  approvals: boolean;
+}) {
+  return (
+    <section aria-label="Números do mês">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        {finance && <FinanceNumbers />}
+        {approvals && <PendingNumber />}
+        {members && <MembersNumber />}
+      </dl>
+    </section>
+  );
+}
+
+function Tile({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: ReactNode;
+  icon: Parameters<typeof Icon>[0]['name'];
+}) {
+  return (
+    // Cada grupo da lista de definições tem só o rótulo e o valor (o HTML não permite outra coisa ali); o ícone vai DENTRO
+    // do rótulo, escondido do leitor de tela.
+    <div className={`${cardClass} p-4`}>
+      <dt className="flex items-center gap-2 text-xs font-medium text-muted">
+        <span
+          aria-hidden="true"
+          className="flex size-8 flex-none items-center justify-center rounded-full bg-gold-tint text-gold-ink"
+        >
+          <Icon name={icon} />
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-2 truncate text-xl font-semibold">{value}</dd>
+    </div>
+  );
+}
+
+function FinanceNumbers() {
+  const dashboard = useDashboard({});
+  const value = (cents: number | undefined) =>
+    dashboard.isError ? '—' : cents === undefined ? '…' : formatMoney(cents);
+  return (
+    <>
+      <Tile
+        label="Saldo"
+        icon="bank"
+        value={value(dashboard.data?.totalBalanceCents)}
+      />
+      <Tile
+        label="Receita do mês"
+        icon="chart"
+        value={value(dashboard.data?.totals.incomeCents)}
+      />
+      <Tile
+        label="Despesa do mês"
+        icon="list"
+        value={value(dashboard.data?.totals.expenseCents)}
+      />
+    </>
+  );
+}
+
+function PendingNumber() {
+  const approvals = useApprovals(true);
+  const count = approvals.data
+    ? groupApprovals(approvals.data.items).length
+    : undefined;
+  return (
+    <Tile
+      label="Aguardando a sede"
+      icon="check"
+      value={approvals.isError ? '—' : (count ?? '…')}
+    />
+  );
+}
+
+function MembersNumber() {
+  const stats = useMemberStats(true);
+  return (
+    <Tile
+      label="Membros ativos"
+      icon="users"
+      value={stats.isError ? '—' : (stats.data?.totals.ACTIVE ?? '…')}
+    />
+  );
+}
+
+/** A fila da sede: os três pedidos mais recentes. Decidir é na tela da fila, com o diálogo de confirmação. */
 function ApprovalsBlock() {
   const approvals = useApprovals(true);
   const congregations = useCongregations();
   const names = new Map(
     (congregations.data ?? []).map((c) => [c.id, c.name] as const),
   );
+  const items = approvals.data ? groupApprovals(approvals.data.items) : [];
+  const more =
+    approvals.data !== undefined &&
+    approvals.data.total > approvals.data.items.length;
 
   return (
-    <Block id="inicio-fila" title="Aprovações da sede">
+    <Block
+      id="inicio-fila"
+      title="Aprovações da sede"
+      action={<CornerLink to="/financeiro/aprovacoes">Abrir a fila</CornerLink>}
+    >
       {approvals.isPending ? (
         loading
       ) : approvals.isError ? (
         <ErrorAlert>{errorText(approvals.error)}</ErrorAlert>
-      ) : (
-        (() => {
-          const items = groupApprovals(approvals.data.items);
-          const more = approvals.data.total > approvals.data.items.length;
-          if (items.length === 0) {
-            return (
-              <p className="text-soft-ink">
-                Nenhum pedido aguardando. Tudo em dia.
-              </p>
-            );
-          }
-          return (
-            <>
-              <p className="font-medium">
-                {more ? 'Mais de ' : ''}
-                {items.length === 1
-                  ? '1 pedido aguarda a decisão.'
-                  : `${items.length} pedidos aguardam a decisão.`}
-              </p>
-              <ul className="divide-y divide-hairline text-sm">
-                {items.slice(0, 3).map((item) => {
-                  const first = item.entries[0]!;
-                  return (
-                    <li
-                      key={item.id}
-                      className="flex justify-between gap-3 py-2"
-                    >
-                      <span>
-                        {requestLabel(first)}
-                        <span className="block text-muted">
-                          {first.description ??
-                            names.get(first.congregationId) ??
-                            ''}
-                        </span>
-                      </span>
-                      <span className="font-semibold whitespace-nowrap">
-                        {formatMoney(first.amountCents)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <Link to="/financeiro/aprovacoes" className={primaryButtonClass}>
-                Abrir a fila
-              </Link>
-            </>
-          );
-        })()
-      )}
-    </Block>
-  );
-}
-
-/** O mês até hoje: receita, despesa e saldo; os saldos por congregação (igreja toda) ou por conta (uma congregação). */
-function FinanceBlock({ user }: { user: CurrentUser }) {
-  const dashboard = useDashboard({});
-  const congregations = useCongregations(
-    hasPermissionAnywhere(user, 'organization:read'),
-  );
-  const names = new Map(
-    (congregations.data ?? []).map((c) => [c.id, c.name] as const),
-  );
-  const canWrite = hasPermissionAnywhere(user, 'finance:write');
-
-  return (
-    <Block id="inicio-financeiro" title="Financeiro do mês">
-      {dashboard.isPending ? (
-        loading
-      ) : dashboard.isError ? (
-        <ErrorAlert>{errorText(dashboard.error)}</ErrorAlert>
+      ) : items.length === 0 ? (
+        <p className="text-soft-ink">Nenhum pedido aguardando. Tudo em dia.</p>
       ) : (
         <>
-          <dl className="grid grid-cols-3 gap-3">
-            {[
-              ['Receita', dashboard.data.totals.incomeCents],
-              ['Despesa', dashboard.data.totals.expenseCents],
-              ['Saldo', dashboard.data.totalBalanceCents],
-            ].map(([label, cents]) => (
-              <div key={label}>
-                <dt className="text-xs font-medium text-muted">{label}</dt>
-                <dd className="text-lg font-semibold sm:text-xl">
-                  {formatMoney(cents as number)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {dashboard.data.scope === 'ORGANIZATION' ? (
-            <ul
-              aria-label="Saldo por congregação"
-              className="divide-y divide-hairline text-sm"
-            >
-              {dashboard.data.byCongregation.map((c) => (
-                <li
-                  key={c.congregationId}
-                  className="flex justify-between gap-3 py-2"
-                >
-                  <span>{names.get(c.congregationId) ?? 'Congregação'}</span>
-                  <span className="font-semibold">
-                    {formatMoney(c.balanceCents)}
+          <p className="font-medium">
+            {more ? 'Mais de ' : ''}
+            {items.length === 1
+              ? '1 pedido aguarda a decisão.'
+              : `${items.length} pedidos aguardam a decisão.`}
+          </p>
+          <ul className="divide-y divide-hairline text-sm">
+            {items.slice(0, 3).map((item) => {
+              const first = item.entries[0]!;
+              return (
+                <li key={item.id} className="flex justify-between gap-3 py-2.5">
+                  <span>
+                    {requestLabel(first)}
+                    <span className="block text-muted">
+                      {first.description ??
+                        names.get(first.congregationId) ??
+                        ''}
+                    </span>
+                  </span>
+                  <span className="font-semibold whitespace-nowrap">
+                    {formatMoney(first.amountCents)}
                   </span>
                 </li>
-              ))}
-            </ul>
-          ) : (
-            <AccountBalances balances={dashboard.data.accountBalances} />
-          )}
-          <div className="flex flex-wrap gap-3">
-            {canWrite && (
-              <Link
-                to="/financeiro/lancamentos/entrada"
-                className={primaryButtonClass}
-              >
-                Nova entrada
-              </Link>
-            )}
-            <Link to="/financeiro" className={secondaryButtonClass}>
-              Ver o resumo
-            </Link>
-          </div>
+              );
+            })}
+          </ul>
         </>
       )}
     </Block>
-  );
-}
-
-function AccountBalances({
-  balances,
-}: {
-  balances: { accountId: string; balanceCents: number }[];
-}) {
-  // Os nomes vêm de `/finance/accounts`, o mesmo cache do resumo financeiro.
-  const accounts = new Map(
-    (useAccounts(true).data ?? []).map((a) => [a.id, a.name] as const),
-  );
-  if (balances.length === 0) {
-    return <p className="text-sm text-soft-ink">Nenhuma conta ainda.</p>;
-  }
-  return (
-    <ul
-      aria-label="Saldo por conta"
-      className="divide-y divide-hairline text-sm"
-    >
-      {balances.map((a) => (
-        <li key={a.accountId} className="flex justify-between gap-3 py-2">
-          <span>{accounts.get(a.accountId) ?? 'Conta'}</span>
-          <span className="font-semibold">{formatMoney(a.balanceCents)}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -311,7 +346,13 @@ function MyRequestsBlock({ user }: { user: CurrentUser }) {
   );
 
   return (
-    <Block id="inicio-pedidos" title="Seus pedidos aguardando a sede">
+    <Block
+      id="inicio-pedidos"
+      title="Seus pedidos aguardando a sede"
+      action={
+        <CornerLink to="/financeiro/lancamentos">Ver os lançamentos</CornerLink>
+      }
+    >
       {entries.isPending ? (
         loading
       ) : entries.isError ? (
@@ -321,7 +362,7 @@ function MyRequestsBlock({ user }: { user: CurrentUser }) {
       ) : (
         <ul className="divide-y divide-hairline text-sm">
           {mine.slice(0, 5).map((entry) => (
-            <li key={entry.id} className="flex justify-between gap-3 py-2">
+            <li key={entry.id} className="flex justify-between gap-3 py-2.5">
               <span>
                 {requestLabel(entry)}
                 {entry.description && (
@@ -339,19 +380,104 @@ function MyRequestsBlock({ user }: { user: CurrentUser }) {
           ))}
         </ul>
       )}
-      <Link to="/financeiro/lancamentos" className={secondaryButtonClass}>
-        Ver os lançamentos
-      </Link>
+    </Block>
+  );
+}
+
+/** Saldos: por congregação para quem vê a igreja toda; por conta para quem vê uma congregação. */
+function BalancesBlock({ user }: { user: CurrentUser }) {
+  const dashboard = useDashboard({});
+  const congregations = useCongregations(
+    hasPermissionAnywhere(user, 'organization:read'),
+  );
+  const accounts = useAccounts(true);
+  const congregationName = new Map(
+    (congregations.data ?? []).map((c) => [c.id, c.name] as const),
+  );
+  const accountName = new Map(
+    (accounts.data ?? []).map((a) => [a.id, a.name] as const),
+  );
+
+  const rows =
+    dashboard.data?.scope === 'ORGANIZATION'
+      ? dashboard.data.byCongregation.map((c) => ({
+          key: c.congregationId,
+          name: congregationName.get(c.congregationId) ?? 'Congregação',
+          cents: c.balanceCents,
+        }))
+      : (dashboard.data?.accountBalances ?? []).map((a) => ({
+          key: a.accountId,
+          name: accountName.get(a.accountId) ?? 'Conta',
+          cents: a.balanceCents,
+        }));
+
+  return (
+    <Block
+      id="inicio-saldos"
+      title="Saldos"
+      action={<CornerLink to="/financeiro">Ver o resumo</CornerLink>}
+    >
+      {dashboard.isPending ? (
+        loading
+      ) : dashboard.isError ? (
+        <ErrorAlert>{errorText(dashboard.error)}</ErrorAlert>
+      ) : rows.length === 0 ? (
+        <p className="text-soft-ink">Nenhuma conta ainda.</p>
+      ) : (
+        <ul
+          aria-label={
+            dashboard.data.scope === 'ORGANIZATION'
+              ? 'Saldo por congregação'
+              : 'Saldo por conta'
+          }
+          className="divide-y divide-hairline text-sm"
+        >
+          {rows.map((row) => (
+            <li key={row.key} className="flex justify-between gap-3 py-2.5">
+              <span>{row.name}</span>
+              <span className="font-semibold">{formatMoney(row.cents)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Block>
+  );
+}
+
+function QuickActions({
+  actions,
+}: {
+  actions: ReturnType<typeof quickActionsFor>;
+}) {
+  return (
+    <Block id="inicio-atalhos" title="Atalhos">
+      <ul className="grid gap-2">
+        {actions.map((action) => (
+          <li key={action.to}>
+            <Link
+              to={action.to}
+              className="group flex min-h-12 items-center gap-3 rounded-lg border border-hairline px-3 text-sm font-medium hover:border-gold hover:bg-gold-tint"
+            >
+              <span className="text-gold-ink">
+                <Icon name={action.icon} />
+              </span>
+              <span className="flex-1">{action.label}</span>
+              <span className="text-muted group-hover:text-gold-ink">
+                <Icon name="arrow" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Block>
   );
 }
 
 /** Membros por situação e a busca; a contagem é só número, mas a API a registra na trilha (ADR 0018). */
-function MembersBlock({ user }: { user: CurrentUser }) {
+function MembersBlock() {
   const stats = useMemberStats(true);
   const navigate = useNavigate();
   const [term, setTerm] = useState('');
-  const canWrite = hasPermissionAnywhere(user, 'members:write');
 
   function search(event: FormEvent) {
     event.preventDefault();
@@ -360,26 +486,12 @@ function MembersBlock({ user }: { user: CurrentUser }) {
   }
 
   return (
-    <Block id="inicio-membros" title="Membros">
-      {stats.isPending ? (
-        loading
-      ) : stats.isError ? (
-        <ErrorAlert>{errorText(stats.error)}</ErrorAlert>
-      ) : (
-        <dl className="grid grid-cols-2 gap-3">
-          {STATUSES.map((status) => (
-            <div key={status}>
-              <dt className="text-xs font-medium text-muted">
-                {STATUS_LABELS[status]}
-              </dt>
-              <dd className="text-lg font-semibold">
-                {stats.data.totals[status]}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <form onSubmit={search} className="flex flex-wrap items-end gap-3">
+    <Block
+      id="inicio-membros"
+      title="Membros"
+      action={<CornerLink to="/membros">Ver todos</CornerLink>}
+    >
+      <form onSubmit={search} className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <Field id="inicio-busca" label="Buscar membro pelo nome">
             {(props) => (
@@ -395,41 +507,24 @@ function MembersBlock({ user }: { user: CurrentUser }) {
           </Field>
         </div>
         <button type="submit" className={secondaryButtonClass}>
-          Buscar
+          <Icon name="search" />
+          <span className="sr-only">Buscar</span>
         </button>
       </form>
-      {canWrite && (
-        <Link to="/membros/novo" className={primaryButtonClass}>
-          Novo membro
-        </Link>
+      {stats.isPending ? (
+        loading
+      ) : stats.isError ? (
+        <ErrorAlert>{errorText(stats.error)}</ErrorAlert>
+      ) : (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          {STATUSES.map((status) => (
+            <div key={status} className="flex justify-between gap-2">
+              <dt className="text-muted">{STATUS_LABELS[status]}</dt>
+              <dd className="font-semibold">{stats.data.totals[status]}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-    </Block>
-  );
-}
-
-function AdminBlock({ user }: { user: CurrentUser }) {
-  return (
-    <Block id="inicio-admin" title="Administração">
-      <div className="flex flex-wrap gap-3">
-        {hasPermission(user, 'access:manage-users') && (
-          <>
-            <Link to="/usuarios/novo" className={primaryButtonClass}>
-              Novo usuário
-            </Link>
-            <Link to="/usuarios" className={secondaryButtonClass}>
-              Usuários
-            </Link>
-            <Link to="/papeis" className={secondaryButtonClass}>
-              Papéis
-            </Link>
-          </>
-        )}
-        {hasPermission(user, 'organization:manage') && (
-          <Link to="/congregacoes/nova" className={secondaryButtonClass}>
-            Nova congregação
-          </Link>
-        )}
-      </div>
     </Block>
   );
 }

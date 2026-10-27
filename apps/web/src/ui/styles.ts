@@ -9,7 +9,7 @@ export const fieldClass =
 const buttonBase =
   'inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60';
 
-export const primaryButtonClass = `${buttonBase} bg-ink text-white hover:bg-slate-800`;
+export const primaryButtonClass = `${buttonBase} bg-brand text-white hover:bg-brand-soft`;
 
 export const secondaryButtonClass = `${buttonBase} border border-control bg-surface text-ink hover:bg-canvas`;
 

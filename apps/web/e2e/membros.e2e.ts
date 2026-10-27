@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dayFromToday, loginAs, readRun, type RunData } from './support';
+import { dayFromToday, loginAs, readRun, type RunData, visit } from './support';
 
 /*
  * Fatia 4: membros. Roda depois de `inicio.e2e.ts` e parte dos dois membros da semente (Ana na Sede, Bruno na Norte). O
@@ -27,7 +27,7 @@ test('M1 · Secretário: lista, cadastro com cargo e a vida do membro', async ({
   await loginAs(page, run, 'SEC');
 
   await test.step('M1.1 lista com aviso de acesso registrado e busca', async () => {
-    await page.goto('/membros');
+    await visit(page, '/membros');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Membros' }),
     ).toBeVisible();
@@ -146,7 +146,7 @@ test('M2 · Dirigente da Norte: só a Norte; anonimizar é da igreja toda', asyn
   await loginAs(page, run, 'DN');
 
   await test.step('M2.1 a lista só traz a Norte', async () => {
-    await page.goto('/membros');
+    await visit(page, '/membros');
     await expect(memberList(page)).toContainText('Bruno Teste');
     await expect(memberList(page)).not.toContainText('Ana Teste');
     // Carlos foi transferido para a Sede no M1.
@@ -154,13 +154,13 @@ test('M2 · Dirigente da Norte: só a Norte; anonimizar é da igreja toda', asyn
   });
 
   await test.step('M2.2 ficha da Sede aberta à mão: negada', async () => {
-    await page.goto(`/membros/${carlos}`);
+    await visit(page, `/membros/${carlos}`);
     await expect(main(page).getByRole('alert')).toBeVisible();
     await expect(page.getByText('Carlos Teste')).toHaveCount(0);
   });
 
   await test.step('M2.3 o Dirigente edita a Norte, mas não anonimiza', async () => {
-    await page.goto(`/membros/${run.members.bruno}`);
+    await visit(page, `/membros/${run.members.bruno}`);
     await expect(page.getByRole('link', { name: 'Editar' })).toBeVisible();
     // Irreversível: exige `members:anonymize` na igreja toda (member-access.ts), e ele só a tem na Norte.
     await expect(
@@ -171,7 +171,7 @@ test('M2 · Dirigente da Norte: só a Norte; anonimizar é da igreja toda', asyn
   await test.step('M2.4 o Administrador anonimiza, digitando a palavra', async () => {
     await page.getByRole('button', { name: 'Sair' }).click();
     await loginAs(page, run, 'ADM');
-    await page.goto(`/membros/${run.members.bruno}`);
+    await visit(page, `/membros/${run.members.bruno}`);
     await page
       .getByRole('button', { name: 'Apagar os dados pessoais…' })
       .click();
@@ -194,7 +194,7 @@ test('M2 · Dirigente da Norte: só a Norte; anonimizar é da igreja toda', asyn
   });
 
   await test.step('M2.5 o anonimizado some da lista', async () => {
-    await page.goto('/membros');
+    await visit(page, '/membros');
     await expect(main(page)).not.toContainText('Bruno Teste');
   });
 });
@@ -204,7 +204,7 @@ test('M3 · Tesoureiro não lê membros; celular sem rolagem lateral', async ({
 }) => {
   await test.step('M3.1 Tesoureiro abre /membros à mão: negado', async () => {
     await loginAs(page, run, 'TS');
-    await page.goto('/membros');
+    await visit(page, '/membros');
     await expect(main(page).getByRole('alert')).toBeVisible();
     await expect(memberList(page)).toHaveCount(0);
   });
@@ -214,7 +214,7 @@ test('M3 · Tesoureiro não lê membros; celular sem rolagem lateral', async ({
     await page.setViewportSize({ width: 375, height: 812 });
     await loginAs(page, run, 'SEC');
     for (const path of ['/membros', `/membros/${carlos}`, '/membros/novo']) {
-      await page.goto(path);
+      await visit(page, path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const fits = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

@@ -118,6 +118,24 @@ export function UsuarioNovoPage() {
           )}
         </Field>
 
+        <Field
+          id="nome"
+          label="Nome"
+          hint="Como a pessoa vai aparecer nas telas."
+          error={errors['name']}
+        >
+          {(props) => (
+            <input
+              {...props}
+              autoComplete="off"
+              maxLength={120}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+
         <Field id="papel" label="Papel" error={errors['roleId']}>
           {(props) => (
             <select

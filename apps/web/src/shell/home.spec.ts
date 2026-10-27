@@ -1,6 +1,6 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { describe, expect, it } from 'vitest';
-import { homeBlocksFor } from './home';
+import { firstName, greeting, homeBlocksFor, quickActionsFor } from './home';
 
 const role = (
   roleName: string,
@@ -16,6 +16,7 @@ const role = (
 const user = (...roles: CurrentUser['roles']): CurrentUser => ({
   id: 'u',
   organizationId: 'o',
+  name: null,
   mustChangePassword: false,
   email: 'a@b.com',
   roles,
@@ -111,5 +112,64 @@ describe('homeBlocksFor', () => {
 
   it('sem papel nenhum, nenhum bloco', () => {
     expect(homeBlocksFor(user(), 'hq')).toEqual([]);
+  });
+});
+
+describe('greeting', () => {
+  it.each([
+    [5, 'Bom dia'],
+    [11, 'Bom dia'],
+    [12, 'Boa tarde'],
+    [17, 'Boa tarde'],
+    [18, 'Boa noite'],
+    [23, 'Boa noite'],
+    [0, 'Boa noite'],
+    [4, 'Boa noite'],
+  ])('às %ih: %s', (hour, expected) => {
+    expect(greeting(hour)).toBe(expected);
+  });
+});
+
+describe('firstName', () => {
+  it('o primeiro nome; sem nome, nulo', () => {
+    expect(firstName('  Joel   Telles ')).toBe('Joel');
+    expect(firstName('Maria')).toBe('Maria');
+    expect(firstName(null)).toBeNull();
+  });
+});
+
+describe('quickActionsFor', () => {
+  const labels = (u: CurrentUser, hq: string | null = 'hq') =>
+    quickActionsFor(u, hq).map((a) => a.label);
+
+  it('Tesoureiro: lançar; Secretário: novo membro', () => {
+    expect(labels(user(role('Tesoureiro', treasurer, 'norte')))).toEqual([
+      'Nova entrada',
+      'Pedir saída',
+    ]);
+    expect(
+      labels(
+        user(role('Secretário', ['members:read', 'members:write'], 'norte')),
+      ),
+    ).toEqual(['Novo membro']);
+  });
+
+  it('Diretoria: a fila e a trilha; sem sede conhecida, sem a fila', () => {
+    const boardUser = user(role('Diretoria', [...board, 'audit:read']));
+    expect(labels(boardUser)).toEqual(['Abrir a fila', 'Trilha de auditoria']);
+    expect(labels(boardUser, null)).toEqual(['Trilha de auditoria']);
+  });
+
+  it('Administrador: tudo, na ordem', () => {
+    expect(labels(user(role('Administrador', ['*'])))).toEqual([
+      'Nova entrada',
+      'Pedir saída',
+      'Abrir a fila',
+      'Novo membro',
+      'Novo usuário',
+      'Papéis',
+      'Nova congregação',
+      'Trilha de auditoria',
+    ]);
   });
 });

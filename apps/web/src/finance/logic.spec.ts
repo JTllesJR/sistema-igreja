@@ -23,6 +23,7 @@ const user = (
   id,
   organizationId: 'o',
   email: 'a@b.com',
+  name: null,
   mustChangePassword: false,
   roles: [
     {

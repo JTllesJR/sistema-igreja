@@ -77,7 +77,11 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
   expect(organizationId, 'a CLI não devolveu o id da igreja').toBeTruthy();
 
   const people = {} as RunData['people'];
-  people.ADM = { email: `adm.${run}@e2e.test`, password: password() };
+  people.ADM = {
+    email: `adm.${run}@e2e.test`,
+    password: password(),
+    name: 'Joel Administrador',
+  };
   cli(
     [
       'create-administrator',
@@ -85,6 +89,8 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
       organizationId!,
       '--email',
       people.ADM.email,
+      '--name',
+      people.ADM.name,
       '--password-stdin',
     ],
     people.ADM.password,
@@ -122,6 +128,7 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
     key: Exclude<Person, 'ADM'>,
     role: string,
     congregationId: string | null,
+    name: string,
   ) {
     const email = `${key.toLowerCase()}.${run}@e2e.test`;
     const created = await call<{ temporaryPassword: string }>(
@@ -129,7 +136,7 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
       'POST',
       '/users',
       admin,
-      { email, roleId: roleId(role), congregationId },
+      { email, name, roleId: roleId(role), congregationId },
     );
     const finalPassword = password();
     const token = await login(request, email, created.temporaryPassword);
@@ -137,13 +144,13 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
       currentPassword: created.temporaryPassword,
       newPassword: finalPassword,
     });
-    people[key] = { email, password: finalPassword };
+    people[key] = { email, password: finalPassword, name };
   }
-  await person('TS', 'Tesoureiro', sede);
-  await person('TN', 'Tesoureiro', norte.id);
-  await person('DIR', 'Diretoria', null);
-  await person('DN', 'Dirigente', norte.id);
-  await person('SEC', 'Secretário', null);
+  await person('TS', 'Tesoureiro', sede, 'Tânia Tesoureira');
+  await person('TN', 'Tesoureiro', norte.id, 'Nilo Tesoureiro');
+  await person('DIR', 'Diretoria', null, 'Diana Diretora');
+  await person('DN', 'Dirigente', norte.id, 'Davi Dirigente');
+  await person('SEC', 'Secretário', null, 'Sara Secretária');
 
   const member = async (fullName: string, congregationId: string) =>
     (

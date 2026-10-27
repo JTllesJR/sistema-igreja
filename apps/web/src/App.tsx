@@ -30,8 +30,9 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* A entrada ocupa a tela inteira, com a faixa do brasão (ADR 0023). */}
+        <Route path="entrar" element={<LoginPage />} />
         <Route element={<PublicLayout />}>
-          <Route path="entrar" element={<LoginPage />} />
           <Route path="andamento" element={<AndamentoPage />} />
         </Route>
         <Route element={<RequireAuth allowPasswordChangePending />}>

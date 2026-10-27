@@ -1,11 +1,28 @@
 @import 'tailwindcss';
 
 /*
- * Tokens do DESIGN.md (ADR 0021). Cada cor vira classe do Tailwind: `bg-canvas`, `text-ink`, `border-hairline`...
- * Cor só quando carrega informação (estado, alerta); o resto fica nos neutros. Nada de cor de marca: a igreja ainda não
- * definiu identidade (PRODUCT.md).
+ * Tokens do DESIGN.md (ADR 0021 e 0023). Cada cor vira classe do Tailwind: `bg-canvas`, `text-ink`, `bg-brand`...
+ * A marca vem do brasão da igreja: o marinho do escudo e o dourado da moldura. O resto continua neutro, e as cores de
+ * estado (concluído, aguardando, alerta) seguem só para informar.
  */
 @theme {
+  /* Fontes guardadas no projeto (Fontsource), sem buscar em servidor externo. */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Inscrição romana, como o "ASSEMBLEIA DE DEUS" do brasão: só para o nome da igreja e títulos de destaque. */
+  --font-display: 'Cinzel Variable', Georgia, serif;
+
+  /* Marinho do escudo: o menu lateral, a faixa da entrada e os botões principais. */
+  --color-brand: #0e1a33;
+  --color-brand-soft: #1b2b4f;
+  --color-brand-line: #2a3b60;
+  /* Texto sobre o marinho: ~14:1 e ~6:1 (WCAG AA). */
+  --color-on-brand: #e2e8f0;
+  --color-on-brand-muted: #94a3b8;
+  /* Dourado da moldura: destaque SOBRE o marinho (~8:1). Sobre fundo claro, use `gold-ink` (~5:1). */
+  --color-gold: #d4af37;
+  --color-gold-ink: #8a6516;
+  --color-gold-tint: #faf3dc;
+
   --color-ink: #0f172a;
   --color-soft-ink: #475569;
   /* Texto de apoio. Sobre `track` não chega a 4,5:1 (WCAG AA): ali, use `soft-ink`. */

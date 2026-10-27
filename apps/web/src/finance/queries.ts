@@ -64,7 +64,7 @@ export function useContributorSearch(term: string, enabled: boolean) {
 }
 
 /**
- * Ids de usuário -> e-mail, em UMA chamada por tela (ADR 0020, até 50). Ids repetidos ou fora de ordem dão a mesma chave,
+ * Ids de usuário -> nome (ou o e-mail, para quem ainda não tem nome), em UMA chamada por tela (ADR 0020, até 50). Ids repetidos ou fora de ordem dão a mesma chave,
  * então a mesma página não pergunta duas vezes. Enquanto não chega (ou sem permissão), devolve um mapa vazio.
  */
 export function useUserNames(ids: readonly string[]) {
@@ -76,7 +76,9 @@ export function useUserNames(ids: readonly string[]) {
     enabled: unique.length > 0,
     staleTime: 5 * 60_000,
   });
-  return new Map((query.data ?? []).map((entry) => [entry.id, entry.email]));
+  return new Map(
+    (query.data ?? []).map((entry) => [entry.id, entry.name ?? entry.email]),
+  );
 }
 
 /** A fila da sede. `enabled: false` para quem não aprova na sede (a API recusaria). */

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { loginAs, readRun, type RunData } from './support';
+import { loginAs, readRun, type RunData, visit } from './support';
 
 /*
  * Fatia 6: auditoria automática de acessibilidade (ADR 0022, adendo). Roda depois de todas as fatias, com dados de verdade
@@ -42,24 +42,6 @@ async function reflow(page: Page, where: string) {
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
   expect.soft(fits, `${where} pede rolagem lateral a 320 px`).toBe(true);
-}
-
-/**
- * Vai para a rota pelo roteador do React, como um clique num link, sem recarregar a página. Recarregar renovaria a sessão a
- * cada tela (o token fica só na memória, ADR 0010), e a API aceita 30 renovações por minuto por IP: com dezenas de telas
- * seguidas, a sessão cairia no meio da varredura.
- */
-async function visit(page: Page, path: string) {
-  // Aba ainda em branco: a primeira visita carrega a aplicação de verdade.
-  if (page.url() === 'about:blank') {
-    await page.goto(path);
-    return;
-  }
-  await page.evaluate((to) => {
-    window.history.pushState({}, '', to);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  }, path);
-  await page.waitForURL((url) => url.pathname === path);
 }
 
 /** Abre cada rota, audita no computador e confere o reflow a 320 px. */
@@ -111,7 +93,7 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
 
   await test.step('papel padrão (só leitura)', async () => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/papeis');
+    await visit(page, '/papeis');
     await page
       .getByRole('list', { name: 'Papéis' })
       .getByRole('link')
@@ -121,7 +103,7 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
   });
 
   await test.step('diálogo de confirmação aberto', async () => {
-    await page.goto('/financeiro/contas');
+    await visit(page, '/financeiro/contas');
     await page
       .getByRole('region', { name: 'Contas', exact: true })
       .getByRole('button', { name: 'Renomear' })

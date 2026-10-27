@@ -18,6 +18,7 @@ import {
 import {
   STATUS_LABELS,
   describeAssignment,
+  displayName,
   formatLastLogin,
   isWholeChurchOnly,
   toAssignmentRequest,
@@ -57,7 +58,7 @@ export function UsuariosPage() {
   function resetPassword(user: UserSummary) {
     setConfirming({
       title: 'Redefinir a senha?',
-      text: `${user.email} será desconectada de todos os aparelhos e receberá uma senha temporária nova.`,
+      text: `${displayName(user)} será desconectada de todos os aparelhos e receberá uma senha temporária nova.`,
       confirmLabel: 'Redefinir',
       run: () => {
         setError(null);
@@ -86,7 +87,7 @@ export function UsuariosPage() {
     if (!disabling) return run();
     setConfirming({
       title: 'Desativar o usuário?',
-      text: `${user.email} perde o acesso e é desconectada na hora.`,
+      text: `${displayName(user)} perde o acesso e é desconectada na hora.`,
       confirmLabel: 'Desativar',
       run,
     });
@@ -95,7 +96,7 @@ export function UsuariosPage() {
   function revoke(user: UserSummary, role: UserSummary['roles'][number]) {
     setConfirming({
       title: 'Remover o papel?',
-      text: `${user.email} deixa de ter "${describeAssignment(role, congregationName)}".`,
+      text: `${displayName(user)} deixa de ter "${describeAssignment(role, congregationName)}".`,
       confirmLabel: 'Remover',
       run: () => {
         setError(null);
@@ -243,20 +244,26 @@ function UserItem({
   return (
     <li className={cardClass}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="break-all font-semibold">{user.email}</h2>
+        <h2 className="font-semibold break-all">{displayName(user)}</h2>
         {isMe && <Badge tone="info">Você</Badge>}
         <Badge tone={disabled ? 'neutral' : 'done'}>
           {STATUS_LABELS[user.status]}
         </Badge>
       </div>
       <p className="mt-1 text-sm text-muted">
+        {user.name !== null && (
+          <span className="break-all">{user.email} · </span>
+        )}
         Último acesso: {formatLastLogin(user.lastLoginAt)}
       </p>
 
       {user.roles.length === 0 ? (
         <p className="mt-3 text-sm text-muted">Nenhum papel atribuído.</p>
       ) : (
-        <ul className="mt-3 space-y-2" aria-label={`Papéis de ${user.email}`}>
+        <ul
+          className="mt-3 space-y-2"
+          aria-label={`Papéis de ${displayName(user)}`}
+        >
           {user.roles.map((role) => (
             <li
               key={`${role.roleId}:${role.congregationId ?? ''}`}

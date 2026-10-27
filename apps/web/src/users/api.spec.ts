@@ -25,6 +25,7 @@ describe('createUsersApi', () => {
     await users.roles();
     await users.create({
       email: 'a@b.com',
+      name: 'Ana',
       roleId: 'r1',
       congregationId: null,
     });

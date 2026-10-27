@@ -15,6 +15,8 @@ import { createCongregationsApi } from './congregations/api';
 import { createFinanceApi } from './finance/api';
 import { createMembersApi } from './members/api';
 import { createUsersApi } from './users/api';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/cinzel';
 import './index.css';
 
 const root = document.getElementById('root');

@@ -139,3 +139,23 @@ export function describeRoles(
     return `${role.roleName} · ${scope}`;
   });
 }
+
+/**
+ * Qual item do menu acender: o de caminho mais longo que contém a página atual. Um link sozinho não sabe disso: "/financeiro"
+ * se acharia ativo em "/financeiro/lancamentos" e o menu acenderia dois itens. "/" só vale na própria página inicial.
+ */
+export function activeItem(
+  items: readonly NavItem[],
+  pathname: string,
+): string | null {
+  const matches = items.filter((item) =>
+    item.to === '/'
+      ? pathname === '/'
+      : pathname === item.to || pathname.startsWith(`${item.to}/`),
+  );
+  return matches.reduce<string | null>(
+    (best, item) =>
+      best === null || item.to.length > best.length ? item.to : best,
+    null,
+  );
+}

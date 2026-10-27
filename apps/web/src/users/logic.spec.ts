@@ -2,6 +2,8 @@ import type { Role, UserSummary } from '@igreja/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   describeAssignment,
+  displayName,
+  initials,
   emptyCreateUserForm,
   emptyPasswordChangeForm,
   formatLastLogin,
@@ -34,15 +36,16 @@ describe('isWholeChurchOnly', () => {
 });
 
 describe('validateCreateUser', () => {
-  it('formulário vazio: e-mail e papel são exigidos', () => {
+  it('formulário vazio: e-mail, nome e papel são exigidos', () => {
     expect(validateCreateUser(emptyCreateUserForm(), roles)).toEqual({
       email: 'Informe um e-mail válido.',
+      name: 'Informe o nome (ao menos 2 letras).',
       roleId: 'Escolha o papel.',
     });
   });
 
   it('qualquer papel pode valer para a igreja toda (congregação vazia); escolher uma também vale', () => {
-    const base = { email: 'ana@igreja.com', congregationId: '' };
+    const base = { email: 'ana@igreja.com', name: 'Ana', congregationId: '' };
 
     // A Diretoria, por exemplo, precisa da igreja toda para alcançar a sede (a API aceita; só o Administrador é SÓ igreja toda).
     expect(validateCreateUser({ ...base, roleId: 'r-sec' }, roles)).toEqual({});
@@ -62,7 +65,7 @@ describe('validateCreateUser', () => {
     (email) => {
       expect(
         validateCreateUser(
-          { email, roleId: 'r-admin', congregationId: '' },
+          { email, name: 'Ana', roleId: 'r-admin', congregationId: '' },
           roles,
         ).email,
       ).toBeDefined();
@@ -71,14 +74,20 @@ describe('validateCreateUser', () => {
 });
 
 describe('conversão para a API', () => {
-  it('cria: apara o e-mail e envia a congregação do papel comum', () => {
+  it('cria: apara e-mail e nome e envia a congregação do papel comum', () => {
     expect(
       toCreateRequest(
-        { email: ' ana@igreja.com ', roleId: 'r-sec', congregationId: 'c1' },
+        {
+          email: ' ana@igreja.com ',
+          name: '  Ana   Lima ',
+          roleId: 'r-sec',
+          congregationId: 'c1',
+        },
         roles,
       ),
     ).toEqual({
       email: 'ana@igreja.com',
+      name: 'Ana Lima',
       roleId: 'r-sec',
       congregationId: 'c1',
     });
@@ -87,7 +96,12 @@ describe('conversão para a API', () => {
   it('papel de igreja toda NUNCA leva congregação, mesmo que o formulário guarde uma antiga', () => {
     expect(
       toCreateRequest(
-        { email: 'a@b.com', roleId: 'r-admin', congregationId: 'c1' },
+        {
+          email: 'a@b.com',
+          name: 'Ana',
+          roleId: 'r-admin',
+          congregationId: 'c1',
+        },
         roles,
       ).congregationId,
     ).toBeNull();
@@ -198,5 +212,24 @@ describe('validatePasswordChange', () => {
     ).toEqual({
       confirmation: 'A confirmação não é igual à nova senha.',
     });
+  });
+});
+
+describe('displayName', () => {
+  it('mostra o nome; sem nome, o e-mail', () => {
+    expect(displayName({ name: 'Maria', email: 'm@i.com' })).toBe('Maria');
+    expect(displayName({ name: null, email: 'm@i.com' })).toBe('m@i.com');
+  });
+});
+
+describe('initials', () => {
+  it.each([
+    ['Maria da Silva', 'MS'],
+    ['Joel', 'J'],
+    ['joel.telles@igreja.com', 'JT'],
+    ['ana@igreja.com', 'A'],
+    ['  José  dos  Santos ', 'JS'],
+  ])('%s -> %s', (text, expected) => {
+    expect(initials(text)).toBe(expected);
   });
 });

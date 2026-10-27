@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
-import { dayFromToday, loginAs, menu, readRun, type RunData } from './support';
+import {
+  dayFromToday,
+  loginAs,
+  menu,
+  readRun,
+  type RunData,
+  visit,
+} from './support';
 
 /*
  * Fatia 5: administração. Roda depois de `membros.e2e.ts`. O Administrador cria pela TELA uma pessoa da Diretoria para a
@@ -20,11 +27,11 @@ const roleCard = (page: Page, name: string) =>
     .getByRole('list', { name: 'Papéis' })
     .getByRole('listitem')
     .filter({ hasText: name });
-const userCard = (page: Page, email: string) =>
+const userCard = (page: Page, name: string) =>
   main(page)
     .getByRole('listitem')
     .filter({
-      has: page.getByRole('heading', { name: email }),
+      has: page.getByRole('heading', { name }),
     });
 const dialog = (page: Page) => page.getByRole('dialog');
 
@@ -36,8 +43,9 @@ test('P1 · Administrador cria pela tela uma pessoa da Diretoria para a igreja t
 
   await test.step('P1.1 cadastra com "A igreja toda"', async () => {
     await loginAs(page, run, 'ADM');
-    await page.goto('/usuarios/novo');
+    await visit(page, '/usuarios/novo');
     await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Nome', { exact: true }).fill('Débora Diretora');
     await page.getByLabel('Papel').selectOption({ label: 'Diretoria' });
     await expect(page.getByLabel('Onde o papel vale')).toHaveValue('');
     await expect(
@@ -69,6 +77,8 @@ test('P1 · Administrador cria pela tela uma pessoa da Diretoria para a igreja t
     // "Aprovações" só aparece para quem aprova NA SEDE: com a Diretoria numa congregação só, não apareceria.
     await expect(menu(page).filter({ hasText: 'Aprovações' })).toBeVisible();
     await expect(page.getByText('Diretoria · igreja toda')).toBeVisible();
+    // A casca mostra a pessoa pelo nome, não pelo e-mail.
+    await expect(page.getByText('Débora Diretora').first()).toBeVisible();
   });
 });
 
@@ -85,7 +95,7 @@ test('P2 · Administrador: papéis padrão e um papel personalizado', async ({
   });
 
   await test.step('P2.2 papel padrão só se consulta', async () => {
-    await page.goto('/papeis');
+    await visit(page, '/papeis');
     await expect(roleCard(page, 'Tesoureiro')).toContainText('Papel padrão');
     await roleCard(page, 'Tesoureiro').getByRole('link').click();
     await expect(main(page)).toContainText('Papel padrão: não se altera');
@@ -100,7 +110,7 @@ test('P2 · Administrador: papéis padrão e um papel personalizado', async ({
   });
 
   await test.step('P2.3 novo papel: validação e permissões reservadas fora', async () => {
-    await page.goto('/papeis/novo');
+    await visit(page, '/papeis/novo');
     await page.getByRole('button', { name: 'Criar papel' }).click();
     await expect(page.getByText('Use de 2 a 60 caracteres.')).toBeVisible();
     await expect(
@@ -137,8 +147,8 @@ test('P2 · Administrador: papéis padrão e um papel personalizado', async ({
   });
 
   await test.step('P2.6 atribui ao Secretário, na Norte', async () => {
-    await page.goto('/usuarios');
-    const sec = userCard(page, run.people.SEC.email);
+    await visit(page, '/usuarios');
+    const sec = userCard(page, run.people.SEC.name);
     await sec.getByRole('button', { name: 'Atribuir papel' }).click();
     await sec
       .getByLabel('Papel')
@@ -151,7 +161,7 @@ test('P2 · Administrador: papéis padrão e um papel personalizado', async ({
   });
 
   await test.step('P2.7 papel em uso não se exclui', async () => {
-    await page.goto('/papeis');
+    await visit(page, '/papeis');
     await roleCard(page, 'Conferente da Norte').getByRole('link').click();
     await page.getByRole('button', { name: 'Excluir papel' }).click();
     await dialog(page).getByRole('button', { name: 'Excluir' }).click();
@@ -168,15 +178,15 @@ test('P3 · o papel novo vale na hora; tirado, o papel se exclui', async ({
     await expect(
       menu(page).filter({ hasText: 'Resumo financeiro' }),
     ).toBeVisible();
-    await page.goto('/financeiro');
+    await visit(page, '/financeiro');
     await expect(page.getByRole('region', { name: 'Totais' })).toBeVisible();
   });
 
   await test.step('P3.2 o Administrador tira o papel (com confirmação) e o exclui', async () => {
     await page.getByRole('button', { name: 'Sair' }).click();
     await loginAs(page, run, 'ADM');
-    await page.goto('/usuarios');
-    const sec = userCard(page, run.people.SEC.email);
+    await visit(page, '/usuarios');
+    const sec = userCard(page, run.people.SEC.name);
     await sec
       .getByRole('listitem')
       .filter({ hasText: 'Conferente da Norte' })
@@ -188,7 +198,7 @@ test('P3 · o papel novo vale na hora; tirado, o papel se exclui', async ({
     await dialog(page).getByRole('button', { name: 'Remover' }).click();
     await expect(sec).not.toContainText('Conferente da Norte');
 
-    await page.goto('/papeis');
+    await visit(page, '/papeis');
     await roleCard(page, 'Conferente da Norte').getByRole('link').click();
     await page.getByRole('button', { name: 'Excluir papel' }).click();
     await dialog(page).getByRole('button', { name: 'Excluir' }).click();
@@ -197,7 +207,7 @@ test('P3 · o papel novo vale na hora; tirado, o papel se exclui', async ({
   });
 
   await test.step('P3.3 congregações no padrão novo, com diálogo de confirmação', async () => {
-    await page.goto('/congregacoes');
+    await visit(page, '/congregacoes');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Congregações' }),
     ).toBeVisible();
@@ -272,7 +282,7 @@ test('A2 · Tesoureiro não administra; celular sem rolagem lateral', async ({
     await loginAs(page, run, 'TS');
     await expect(menu(page).filter({ hasText: 'Papéis' })).toHaveCount(0);
     for (const path of ['/papeis', '/auditoria']) {
-      await page.goto(path);
+      await visit(page, path);
       await expect(main(page).getByRole('alert')).toBeVisible();
     }
   });
@@ -288,7 +298,7 @@ test('A2 · Tesoureiro não administra; celular sem rolagem lateral', async ({
       '/usuarios',
       '/congregacoes',
     ]) {
-      await page.goto(path);
+      await visit(page, path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const fits = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

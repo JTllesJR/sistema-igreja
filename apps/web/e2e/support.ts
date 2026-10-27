@@ -10,7 +10,7 @@ export type Person = 'ADM' | 'TS' | 'TN' | 'DIR' | 'DN' | 'SEC';
 
 export interface RunData {
   churchName: string;
-  people: Record<Person, { email: string; password: string }>;
+  people: Record<Person, { email: string; password: string; name: string }>;
   members: { ana: string; bruno: string };
 }
 
@@ -23,7 +23,7 @@ export const readRun = (): RunData =>
  */
 export async function loginAs(page: Page, run: RunData, person: Person) {
   const { email, password } = run.people[person];
-  await page.goto('/entrar');
+  await visit(page, '/entrar');
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(password);
   const throttled = page.getByText('Muitas requisições');
@@ -71,4 +71,21 @@ export function dayFromToday(days: number): string {
   d.setDate(d.getDate() + days);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * Vai para a rota pelo roteador do React, como um clique num link, sem recarregar a página. Recarregar renovaria a sessão a
+ * cada tela (o token fica só na memória, ADR 0010), e a API aceita 30 renovações por minuto por IP: com a suíte rápida, a
+ * sessão caía no meio de um bloco. Só a primeira visita (aba em branco) carrega a aplicação de verdade.
+ */
+export async function visit(page: Page, path: string) {
+  if (page.url() === 'about:blank') {
+    await page.goto(path);
+    return;
+  }
+  await page.evaluate((to) => {
+    window.history.pushState({}, '', to);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+  await page.waitForURL((url) => url.pathname === path);
 }

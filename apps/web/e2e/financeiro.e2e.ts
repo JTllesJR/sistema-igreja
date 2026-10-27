@@ -7,6 +7,7 @@ import {
   menu,
   readRun,
   type RunData,
+  visit,
 } from './support';
 
 /*
@@ -34,7 +35,7 @@ const dialog = (page: Page) => page.getByRole('dialog');
 
 /** Abre uma rota sem permissão: a casca fica de pé e o aviso da API aparece. */
 async function expectDenied(page: Page, path: string) {
-  await page.goto(path);
+  await visit(page, path);
   await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   await expect(menu(page).first()).toBeVisible();
 }
@@ -83,7 +84,7 @@ test('A · Administrador: foto inicial e categorias', async ({ page }) => {
   });
 
   await test.step('A0 resumo de uma igreja nova está zerado', async () => {
-    await page.goto('/financeiro');
+    await visit(page, '/financeiro');
     const totals = page.getByRole('region', { name: 'Totais' });
     await expect(totals).toContainText(/Receita\s*R\$\s?0,00/);
     await expect(totals).toContainText(/Saldo de todas as contas\s*R\$\s?0,00/);
@@ -91,7 +92,7 @@ test('A · Administrador: foto inicial e categorias', async ({ page }) => {
   });
 
   await test.step('A2 categorias padrão', async () => {
-    await page.goto('/financeiro/contas');
+    await visit(page, '/financeiro/contas');
     await page
       .getByRole('button', { name: 'Criar as categorias padrão' })
       .click();
@@ -138,7 +139,7 @@ test('B · Tesoureiro da Sede: contas, entrada, saída e cancelamento', async ({
   });
 
   await test.step('B2 categorias só para leitura', async () => {
-    await page.goto('/financeiro/contas');
+    await visit(page, '/financeiro/contas');
     const categories = page.getByRole('region', { name: 'Categorias' });
     await expect(categories.getByText('Dízimo')).toBeVisible();
     await expect(categories.getByRole('button')).toHaveCount(0);
@@ -193,7 +194,7 @@ test('B · Tesoureiro da Sede: contas, entrada, saída e cancelamento', async ({
   });
 
   await test.step('B6 entrada vazia mostra os erros', async () => {
-    await page.goto('/financeiro/lancamentos/entrada');
+    await visit(page, '/financeiro/lancamentos/entrada');
     await page.getByRole('button', { name: 'Registrar a entrada' }).click();
     await expect(
       page.getByText('Corrija os campos destacados e tente de novo.'),
@@ -301,7 +302,7 @@ test('B · Tesoureiro da Sede: contas, entrada, saída e cancelamento', async ({
   });
 
   await test.step('B15 extrato da Ana, com aviso de auditoria', async () => {
-    await page.goto('/financeiro/contribuicoes');
+    await visit(page, '/financeiro/contribuicoes');
     await expect(
       page.getByText('registrado na trilha de auditoria'),
     ).toBeVisible();
@@ -321,11 +322,11 @@ test('C · Tesoureiro da Norte: escopo da congregação e repasse', async ({
   await loginAs(page, run, 'TN');
 
   await test.step('C1 nada da Sede aparece', async () => {
-    await page.goto('/financeiro/lancamentos');
+    await visit(page, '/financeiro/lancamentos');
     await expect(
       page.getByText('Nenhum lançamento com esses filtros.'),
     ).toBeVisible();
-    await page.goto('/financeiro/contas');
+    await visit(page, '/financeiro/contas');
     await expect(page.getByText('Caixa Sede E2E')).toHaveCount(0);
   });
 
@@ -346,7 +347,7 @@ test('C · Tesoureiro da Norte: escopo da congregação e repasse', async ({
   });
 
   await test.step('C3 entrada da Norte com o Bruno', async () => {
-    await page.goto('/financeiro/lancamentos/entrada');
+    await visit(page, '/financeiro/lancamentos/entrada');
     await fillEntry(page, {
       account: 'Caixa Norte E2E',
       category: 'Oferta',
@@ -394,7 +395,7 @@ test('C · Tesoureiro da Norte: escopo da congregação e repasse', async ({
   });
 
   await test.step('C7 resumo só da Norte, sem filtro de congregação', async () => {
-    await page.goto('/financeiro');
+    await visit(page, '/financeiro');
     await expect(page.getByRole('region', { name: 'Totais' })).toContainText(
       /Receita\s*R\$\s?80,00/,
     );
@@ -419,21 +420,21 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
       'Congregações',
       'Trilha de auditoria',
     ]);
-    await page.goto('/financeiro/lancamentos');
+    await visit(page, '/financeiro/lancamentos');
     await expect(page.getByRole('link', { name: 'Nova entrada' })).toHaveCount(
       0,
     );
     await expect(page.getByRole('link', { name: 'Pedir repasse' })).toHaveCount(
       0,
     );
-    await page.goto('/financeiro/contas');
+    await visit(page, '/financeiro/contas');
     await expect(page.getByRole('heading', { name: 'Nova conta' })).toHaveCount(
       0,
     );
   });
 
   await test.step('D2 a fila: 5 pedidos, repasse num cartão só', async () => {
-    await page.goto('/financeiro');
+    await visit(page, '/financeiro');
     await expect(page.getByText('5 pedidos aguardam a sede.')).toBeVisible();
     await page.getByRole('link', { name: 'Ver a fila' }).click();
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(5);
@@ -512,7 +513,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
   });
 
   await test.step('D7 saldos das contas', async () => {
-    await page.goto('/financeiro/contas');
+    await visit(page, '/financeiro/contas');
     await expect(accountItem(page, 'Caixa Sede E2E')).toContainText(
       brl('1.150,00'),
     );
@@ -522,7 +523,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
   });
 
   await test.step('D8 resumo da igreja toda', async () => {
-    await page.goto('/financeiro');
+    await visit(page, '/financeiro');
     const totals = page.getByRole('region', { name: 'Totais' });
     await expect(totals).toContainText(/Receita\s*R\$\s?230,00/);
     await expect(totals).toContainText(/Despesa\s*R\$\s?50,00/);
@@ -555,7 +556,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
   });
 
   await test.step('D10 extratos da Ana e do Bruno', async () => {
-    await page.goto('/financeiro/contribuicoes');
+    await visit(page, '/financeiro/contribuicoes');
     await pickMember(page, 'Ana Teste');
     await expect(page.getByRole('main')).toContainText(brl('150,00'));
     await page.getByRole('link', { name: 'Outro membro' }).click();
@@ -564,7 +565,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
   });
 
   await test.step('D11 a Diretoria não lança', async () => {
-    await page.goto('/financeiro/lancamentos/entrada');
+    await visit(page, '/financeiro/lancamentos/entrada');
     await expect(
       page.getByText('Não há conta ativa em que você possa lançar.'),
     ).toBeVisible();
@@ -573,7 +574,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
 
 test('E · Tesoureiro da Sede: o que a decisão devolveu', async ({ page }) => {
   await loginAs(page, run, 'TS');
-  await page.goto('/financeiro/lancamentos');
+  await visit(page, '/financeiro/lancamentos');
 
   await test.step('E1 recusado com o motivo', async () => {
     const entry = row(page, 'Aluguel de outubro');
@@ -636,7 +637,7 @@ test('F · Administrador: quem pede nunca aprova', async ({ page }) => {
   await loginAs(page, run, 'ADM');
 
   await test.step('F1 o Administrador pede uma saída', async () => {
-    await page.goto('/financeiro/lancamentos/saida');
+    await visit(page, '/financeiro/lancamentos/saida');
     await fillEntry(page, {
       account: 'Caixa Sede E2E',
       category: 'Material de consumo',
@@ -650,7 +651,7 @@ test('F · Administrador: quem pede nunca aprova', async ({ page }) => {
   });
 
   await test.step('F2 o próprio pedido sem botões; o estorno com botões', async () => {
-    await page.goto('/financeiro/aprovacoes');
+    await visit(page, '/financeiro/aprovacoes');
     const own = card(page, 'Pedido do administrador');
     await expect(own).toContainText(
       'Você fez este pedido. Outra pessoa da sede decide.',
@@ -664,20 +665,20 @@ test('F · Administrador: quem pede nunca aprova', async ({ page }) => {
   await test.step('F3 a Diretoria aprova os dois', async () => {
     await logout(page);
     await loginAs(page, run, 'DIR');
-    await page.goto('/financeiro/aprovacoes');
+    await visit(page, '/financeiro/aprovacoes');
     for (const text of ['Pedido do administrador', 'Estorno']) {
       await card(page, text).getByRole('button', { name: 'Aprovar' }).click();
       await dialog(page).getByRole('button', { name: 'Aprovar' }).click();
       await expect(card(page, text)).toHaveCount(0);
     }
-    await page.goto('/financeiro/contas');
+    await visit(page, '/financeiro/contas');
     await expect(accountItem(page, 'Caixa Sede E2E')).toContainText(
       brl('980,00'),
     );
   });
 
   await test.step('F4 o extrato da Ana desconta o estorno', async () => {
-    await page.goto(`/financeiro/contribuicoes/${run.members.ana}`);
+    await visit(page, `/financeiro/contribuicoes/${run.members.ana}`);
     const statement = page.getByRole('region', { name: 'Ana Teste' });
     await expect(statement).toContainText(/Total contribuído\s*R\$\s?0,00/);
     await expect(statement).toContainText(brl('150,00'));
@@ -703,7 +704,7 @@ test('G · Dirigente da Norte e Secretário: o que não devem ver', async ({
   });
 
   await test.step('G2 só lançamentos da Norte, sem botões de lançar', async () => {
-    await page.goto('/financeiro/lancamentos');
+    await visit(page, '/financeiro/lancamentos');
     await expect(row(page, 'Oferta do culto')).toHaveCount(1);
     await expect(row(page, 'Dízimo da Ana')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Nova entrada' })).toHaveCount(
@@ -716,7 +717,7 @@ test('G · Dirigente da Norte e Secretário: o que não devem ver', async ({
   });
 
   await test.step('G4 extrato do Bruno sim, da Ana (Sede) não', async () => {
-    await page.goto(`/financeiro/contribuicoes/${run.members.bruno}`);
+    await visit(page, `/financeiro/contribuicoes/${run.members.bruno}`);
     await expect(page.getByRole('main')).toContainText(brl('80,00'));
     await expectDenied(page, `/financeiro/contribuicoes/${run.members.ana}`);
     await expect(page.getByText('Total contribuído')).toHaveCount(0);
@@ -732,7 +733,7 @@ test('G · Dirigente da Norte e Secretário: o que não devem ver', async ({
 
 test('H · Celular e identidade da igreja', async ({ page }) => {
   await test.step('H3 marca na entrada e na aba', async () => {
-    await page.goto('/entrar');
+    await visit(page, '/entrar');
     await expect(page).toHaveTitle('Assembleia de Deus em Santa Alexandrina');
     await expect(
       page.getByText('Assembleia de Deus em Santa Alexandrina').first(),
@@ -752,7 +753,7 @@ test('H · Celular e identidade da igreja', async ({ page }) => {
       '/financeiro/lancamentos',
       '/financeiro/contas',
     ]) {
-      await page.goto(path);
+      await visit(page, path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const fits = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

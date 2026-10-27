@@ -19,6 +19,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface CreateUserForm {
   email: string;
+  /** Como a pessoa vai aparecer nas telas. */
+  name: string;
   roleId: string;
   /** Vazio = a igreja toda. */
   congregationId: string;
@@ -26,6 +28,7 @@ export interface CreateUserForm {
 
 export const emptyCreateUserForm = (): CreateUserForm => ({
   email: '',
+  name: '',
   roleId: '',
   congregationId: '',
 });
@@ -38,6 +41,8 @@ export function validateCreateUser(
   const errors: FieldErrors = {};
   if (!EMAIL.test(form.email.trim()))
     errors['email'] = 'Informe um e-mail válido.';
+  if (form.name.trim().length < 2)
+    errors['name'] = 'Informe o nome (ao menos 2 letras).';
   const role = roles.find((r) => r.id === form.roleId);
   // Congregação vazia = a igreja toda, o que vale para qualquer papel (a API só restringe o Administrador a ela).
   if (!role) errors['roleId'] = 'Escolha o papel.';
@@ -62,6 +67,8 @@ export function toCreateRequest(
 ): CreateUserRequest {
   return {
     email: form.email.trim(),
+    // Mesma limpeza da API (espaços repetidos viram um), para o que a pessoa vê ser o que fica gravado.
+    name: form.name.trim().replace(/\s+/g, ' '),
     roleId: form.roleId,
     congregationId: scopeOf(form.roleId, form.congregationId, roles),
   };
@@ -150,4 +157,21 @@ export function validatePasswordChange(form: PasswordChangeForm): FieldErrors {
     errors['confirmation'] = 'A confirmação não é igual à nova senha.';
   }
   return errors;
+}
+
+/** Como mostrar uma pessoa: o nome; sem nome ainda (quem foi criado antes de o sistema guardar nomes), o e-mail. */
+export const displayName = (user: { name: string | null; email: string }) =>
+  user.name ?? user.email;
+
+/** "Maria da Silva" -> "MS"; "Joel" -> "J"; e-mail -> a primeira letra. Para o círculo de quem está logado. */
+export function initials(text: string): string {
+  const words = text
+    .split('@')[0]!
+    .split(/[\s._-]+/)
+    .filter((w) => w.length > 0);
+  const significant = words.filter((w) => !/^(da|de|do|das|dos|e)$/i.test(w));
+  const pick = significant.length > 0 ? significant : words;
+  const first = pick[0]?.[0] ?? '?';
+  const last = pick.length > 1 ? (pick.at(-1)?.[0] ?? '') : '';
+  return `${first}${last}`.toUpperCase();
 }

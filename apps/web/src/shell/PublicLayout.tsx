@@ -5,13 +5,13 @@ import { ChurchMark } from '../ui/ChurchMark';
 export function PublicLayout() {
   return (
     <div className="min-h-screen">
-      <header className="border-b border-hairline bg-surface">
+      <header className="bg-brand text-on-brand [&_:focus-visible]:outline-gold">
         <div className="mx-auto flex h-14 max-w-5xl items-center px-4">
           <Link
             to="/"
             className="inline-flex min-h-11 items-center rounded-md text-lg font-semibold"
           >
-            <ChurchMark />
+            <ChurchMark tone="dark" />
           </Link>
         </div>
       </header>

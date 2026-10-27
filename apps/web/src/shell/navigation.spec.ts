@@ -1,6 +1,6 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { describe, expect, it } from 'vitest';
-import { describeRoles, navigationFor } from './navigation';
+import { activeItem, describeRoles, navigationFor } from './navigation';
 
 const role = (
   roleName: string,
@@ -16,6 +16,7 @@ const role = (
 const user = (...roles: CurrentUser['roles']): CurrentUser => ({
   id: 'u',
   organizationId: 'o',
+  name: null,
   mustChangePassword: false,
   email: 'a@b.com',
   roles,
@@ -123,5 +124,44 @@ describe('describeRoles', () => {
       'Tesoureiro · Congregação Norte',
       'Secretário · uma congregação',
     ]);
+  });
+});
+
+describe('activeItem', () => {
+  const items = navigationFor(
+    {
+      id: 'u',
+      organizationId: 'o',
+      name: null,
+      mustChangePassword: false,
+      email: 'a@b.com',
+      roles: [
+        {
+          roleId: 'a',
+          roleName: 'Administrador',
+          isSystem: true,
+          permissions: ['*'],
+          congregationId: null,
+        },
+      ],
+    },
+    'hq',
+  );
+
+  it.each([
+    ['/', '/'],
+    ['/financeiro', '/financeiro'],
+    ['/financeiro/lancamentos', '/financeiro/lancamentos'],
+    ['/financeiro/lancamentos/entrada', '/financeiro/lancamentos'],
+    ['/financeiro/contribuicoes/123', '/financeiro/contribuicoes'],
+    ['/membros/123/editar', '/membros'],
+    ['/papeis/novo', '/papeis'],
+  ])('em %s acende só %s', (pathname, expected) => {
+    expect(activeItem(items, pathname)).toBe(expected);
+  });
+
+  it('página fora do menu não acende nada (nem o Início)', () => {
+    expect(activeItem(items, '/conta')).toBeNull();
+    expect(activeItem(items, '/financeirox')).toBeNull();
   });
 });

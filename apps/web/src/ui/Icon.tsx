@@ -1,7 +1,10 @@
 import type { IconName } from '../shell/navigation';
 
 // Traços dos mockups (docs/mockups). Sem biblioteca de ícones: são poucos e não mudam.
-const PATHS: Record<IconName | 'menu' | 'close', string[]> = {
+const PATHS: Record<
+  IconName | 'menu' | 'close' | 'logout' | 'user' | 'plus' | 'search' | 'arrow',
+  string[]
+> = {
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
   users: [
     'M12.5 8a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0z',
@@ -28,6 +31,15 @@ const PATHS: Record<IconName | 'menu' | 'close', string[]> = {
   ],
   clock: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'M12 7v5l3 2'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  logout: [
+    'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3',
+    'M10 17l-5-5 5-5',
+    'M5 12h11',
+  ],
+  user: ['M16 8a4 4 0 11-8 0 4 4 0 018 0z', 'M4 21c0-4 3.6-7 8-7s8 3 8 7'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  search: ['M17 11a6 6 0 11-12 0 6 6 0 0112 0z', 'M21 21l-5.2-5.2'],
+  arrow: ['M5 12h14', 'M13 6l6 6-6 6'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
 };
 

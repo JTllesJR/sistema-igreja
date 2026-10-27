@@ -1,23 +1,27 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { useEffect, useId, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession, useSessionManager } from '../auth/SessionProvider';
 import { useCongregations } from '../congregations/queries';
 import { ChurchMark } from '../ui/ChurchMark';
 import { Icon } from '../ui/Icon';
-import { describeRoles, navigationFor } from './navigation';
+import { displayName, initials } from '../users/logic';
+import { activeItem, describeRoles, navigationFor } from './navigation';
 
 /**
- * Casca de quem está logado (ADR 0021, seção 10): menu lateral no computador; no celular, barra no topo com o menu
- * recolhível. É o mesmo menu nos dois, montado das permissões (`navigationFor`). Com senha temporária ainda não trocada o
- * menu some: até trocar, a API só atende a troca de senha, e um menu prometeria o que não abre.
+ * Casca de quem está logado (ADR 0021, seção 10; identidade no ADR 0023). No computador, o menu lateral marinho tem a altura
+ * da tela: o menu rola por dentro e "Minha conta" e "Sair" ficam sempre à vista no rodapé. No celular, faixa marinha no topo
+ * com o menu recolhível. Com senha temporária ainda não trocada o menu some: até trocar, a API só atende a troca de senha.
  */
 export function AppShell() {
   const session = useSession();
   if (session.status !== 'authenticated') return <Outlet />;
   return <Shell user={session.user} />;
 }
+
+// Dentro do marinho, o contorno de foco do teclado é dourado: o escuro padrão sumiria no fundo.
+const onBrand = '[&_:focus-visible]:outline-gold';
 
 function Shell({ user }: { user: CurrentUser }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,38 +47,43 @@ function Shell({ user }: { user: CurrentUser }) {
 
   // Escolher um destino fecha o menu do celular (no computador, o menu nem abre e fechar não muda nada).
   const close = () => setMenuOpen(false);
-  const sidebar = (
-    <>
-      {!pending && (
-        <Navigation
-          user={user}
-          headquartersId={headquartersId}
-          onNavigate={close}
-        />
-      )}
-      <Who user={user} roles={describeRoles(user, names)} onNavigate={close} />
-    </>
+  const navigation = !pending && (
+    <Navigation
+      user={user}
+      headquartersId={headquartersId}
+      onNavigate={close}
+    />
+  );
+  const who = (
+    <Who user={user} roles={describeRoles(user, names)} onNavigate={close} />
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
-      {/* Computador: menu fixo à esquerda. */}
-      <aside className="hidden border-r border-hairline bg-track px-3 py-5 lg:flex lg:flex-col lg:gap-6">
-        <Brand />
-        {sidebar}
+    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
+      {/* Computador: menu fixo à esquerda, da altura da tela. */}
+      <aside
+        className={`sticky top-0 hidden h-screen flex-col bg-brand text-on-brand lg:flex ${onBrand}`}
+      >
+        <Link to="/" className="block border-b border-brand-line px-5 py-5">
+          <ChurchMark tone="dark" />
+        </Link>
+        <div className="flex-1 overflow-y-auto px-3 py-4">{navigation}</div>
+        <div className="border-t border-brand-line px-4 py-4">{who}</div>
       </aside>
 
-      {/* Celular: barra no topo e menu que abre por cima do conteúdo. */}
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-hairline bg-surface pr-2 pl-4 lg:hidden">
-        <span className="flex-1">
-          <ChurchMark />
-        </span>
+      {/* Celular: faixa no topo e menu que abre por cima do conteúdo. */}
+      <header
+        className={`sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand pr-2 pl-4 text-on-brand lg:hidden ${onBrand}`}
+      >
+        <Link to="/" className="flex-1" onClick={close}>
+          <ChurchMark tone="dark" />
+        </Link>
         <button
           type="button"
           aria-expanded={menuOpen}
           aria-controls={menuId}
           onClick={() => setMenuOpen((open) => !open)}
-          className="inline-flex size-11 items-center justify-center rounded-lg"
+          className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-brand-soft"
         >
           <Icon name={menuOpen ? 'close' : 'menu'} />
           <span className="sr-only">
@@ -85,25 +94,18 @@ function Shell({ user }: { user: CurrentUser }) {
       {menuOpen && (
         <div
           id={menuId}
-          className="sticky top-14 z-10 flex flex-col gap-6 border-b border-hairline bg-track px-3 py-4 lg:hidden"
+          className={`fixed inset-x-0 top-16 bottom-0 z-20 flex flex-col overflow-y-auto bg-brand text-on-brand lg:hidden ${onBrand}`}
         >
-          {sidebar}
+          <div className="flex-1 px-3 py-4">{navigation}</div>
+          <div className="border-t border-brand-line px-4 py-4">{who}</div>
         </div>
       )}
 
-      <main className="min-w-0 px-4 py-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
+      <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>
-    </div>
-  );
-}
-
-function Brand() {
-  return (
-    <div className="px-3">
-      <ChurchMark />
     </div>
   );
 }
@@ -117,31 +119,38 @@ function Navigation({
   headquartersId: string | null;
   onNavigate: () => void;
 }) {
+  const { pathname } = useLocation();
+  const items = navigationFor(user, headquartersId);
+  const active = activeItem(items, pathname);
+
   return (
-    <nav aria-label="Principal" className="grid gap-0.5">
-      {navigationFor(user, headquartersId).map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.to === '/'}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            `flex min-h-11 items-center gap-3 rounded-lg border px-3 font-medium ${
-              isActive
-                ? 'border-hairline bg-surface text-ink'
-                : 'border-transparent text-soft-ink hover:text-ink'
-            }`
-          }
-        >
-          <Icon name={item.icon} />
-          <span>{item.label}</span>
-        </NavLink>
-      ))}
+    <nav aria-label="Principal" className="grid gap-1">
+      {items.map((item) => {
+        const current = item.to === active;
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={onNavigate}
+            aria-current={current ? 'page' : undefined}
+            className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+              current
+                ? 'bg-brand-soft text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-gold'
+                : 'text-on-brand-muted hover:bg-brand-soft hover:text-white'
+            }`}
+          >
+            <span className={current ? 'text-gold' : undefined}>
+              <Icon name={item.icon} />
+            </span>
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
-/** Quem está logado, com papel e escopo, e as ações da conta. Sobre `track`, texto de apoio em `soft-ink` (contraste). */
+/** Quem está logado: as iniciais, o nome (ou o e-mail, enquanto não tem nome), os papéis e as ações da conta. */
 function Who({
   user,
   roles,
@@ -153,35 +162,43 @@ function Who({
 }) {
   const sessionManager = useSessionManager();
   const navigate = useNavigate();
+  const name = displayName(user);
 
   async function logout() {
     await sessionManager.logout();
     void navigate('/entrar', { replace: true });
   }
 
+  const action =
+    'inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-2 text-sm font-medium whitespace-nowrap text-on-brand ring-1 ring-brand-line hover:bg-brand-soft';
+
   return (
-    <div className="mt-auto border-t border-hairline px-3 pt-3 text-sm">
-      <strong className="block font-medium break-all">{user.email}</strong>
-      <ul className="mt-0.5 text-xs text-soft-ink">
-        {roles.length === 0 ? (
-          <li>Nenhum papel atribuído</li>
-        ) : (
-          roles.map((role, index) => <li key={index}>{role}</li>)
-        )}
-      </ul>
-      <div className="mt-2 flex flex-wrap gap-x-4">
-        <NavLink
-          to="/conta"
-          onClick={onNavigate}
-          className="inline-flex min-h-11 items-center font-medium text-soft-ink underline underline-offset-4 hover:text-ink"
+    <div className="space-y-3 text-sm">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-10 flex-none items-center justify-center rounded-full bg-gold font-semibold text-brand"
         >
+          {initials(name)}
+        </span>
+        <div className="min-w-0">
+          <strong className="block truncate font-semibold text-white">
+            {name}
+          </strong>
+          <ul className="text-xs text-on-brand-muted">
+            {roles.length === 0 ? (
+              <li>Nenhum papel atribuído</li>
+            ) : (
+              roles.map((role, index) => <li key={index}>{role}</li>)
+            )}
+          </ul>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Link to="/conta" onClick={onNavigate} className={action}>
           Minha conta
-        </NavLink>
-        <button
-          type="button"
-          onClick={() => void logout()}
-          className="inline-flex min-h-11 items-center font-medium text-soft-ink underline underline-offset-4 hover:text-ink"
-        >
+        </Link>
+        <button type="button" onClick={() => void logout()} className={action}>
           Sair
         </button>
       </div>
