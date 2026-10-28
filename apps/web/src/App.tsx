@@ -1,8 +1,11 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { RequireAuth } from './auth/RequireAuth';
+import { AgendaPage } from './pages/AgendaPage';
 import { AndamentoPage } from './pages/AndamentoPage';
 import { AprovacoesPage } from './pages/AprovacoesPage';
 import { AuditoriaPage } from './pages/AuditoriaPage';
+import { EventoFormPage } from './pages/EventoFormPage';
+import { EventoPage } from './pages/EventoPage';
 import { CongregacaoFormPage } from './pages/CongregacaoFormPage';
 import { CongregacoesPage } from './pages/CongregacoesPage';
 import { ContaPage } from './pages/ContaPage';
@@ -81,6 +84,13 @@ export function App() {
             <Route path="membros/novo" element={<MembroFormPage />} />
             <Route path="membros/:id" element={<MembroFichaPage />} />
             <Route path="membros/:id/editar" element={<MembroFormPage />} />
+            <Route path="agenda" element={<AgendaPage />} />
+            <Route path="agenda/novo" element={<EventoFormPage />} />
+            <Route path="agenda/eventos/:id" element={<EventoPage />} />
+            <Route
+              path="agenda/eventos/:id/editar"
+              element={<EventoFormPage />}
+            />
             <Route path="congregacoes" element={<CongregacoesPage />} />
             <Route path="congregacoes/nova" element={<CongregacaoFormPage />} />
             <Route

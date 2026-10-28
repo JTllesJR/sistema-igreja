@@ -78,6 +78,8 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
     `/financeiro/contribuicoes/${run.members.ana}`,
     '/membros',
     '/membros/novo',
+    '/agenda',
+    '/agenda/novo',
     `/membros/${run.members.ana}`,
     `/membros/${run.members.ana}/editar`,
     '/congregacoes',
@@ -132,6 +134,6 @@ test('X3 · outros papéis: o que só eles veem', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole('button', { name: 'Sair' }).click();
     await loginAs(page, run, 'SEC');
-    await sweep(page, ['/', '/membros']);
+    await sweep(page, ['/', '/membros', '/agenda', '/agenda/novo']);
   });
 });

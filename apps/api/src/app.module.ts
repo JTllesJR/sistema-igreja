@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from './modules/audit/index.js';
 import { AuditTrailModule } from './modules/audit/trail.js';
+import { CalendarModule } from './modules/calendar/index.js';
 import { FinanceModule } from './modules/finance/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { IdentityAccessModule } from './modules/identity-access/index.js';
@@ -24,6 +25,7 @@ import { PermissionCatalogModule } from './permission-catalog.module.js';
     AuditTrailModule,
     MembersModule,
     FinanceModule,
+    CalendarModule,
   ],
 })
 export class AppModule {}

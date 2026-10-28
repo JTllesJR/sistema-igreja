@@ -50,6 +50,12 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'finance.transfer_same_congregation': 422,
   'finance.transfer_requires_headquarters': 422,
 
+  // Agenda (ADR 0024). 404: não existe ou o usuário não vê (a mesma resposta, de propósito).
+  'calendar.event_not_found': 404,
+  'calendar.access_denied': 403,
+  'calendar.congregation_unavailable': 422,
+  'calendar.not_an_occurrence': 422,
+
   // 403: o usuário está autenticado, mas a trilha exige `audit:read` para a igreja toda.
   'audit.access_denied': 403,
 

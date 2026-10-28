@@ -11,7 +11,8 @@ export type IconName =
   | 'chart'
   | 'check'
   | 'shield'
-  | 'clock';
+  | 'clock'
+  | 'calendar';
 
 export interface NavItem {
   to: string;
@@ -88,6 +89,14 @@ export function navigationFor(
       label: 'Membros',
       icon: 'users',
       description: 'Buscar, cadastrar e consultar a ficha dos membros.',
+    });
+  }
+  if (hasPermissionAnywhere(user, 'calendar:read')) {
+    items.push({
+      to: '/agenda',
+      label: 'Agenda',
+      icon: 'calendar',
+      description: 'Cultos, reuniões e eventos da semana, do mês e do ano.',
     });
   }
   if (hasPermissionAnywhere(user, 'organization:read')) {

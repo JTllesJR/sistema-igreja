@@ -1,6 +1,7 @@
 export * from './access.js';
 export * from './audit.js';
 export * from './auth.js';
+export * from './calendar.js';
 export * from './finance.js';
 export * from './health.js';
 export * from './members.js';

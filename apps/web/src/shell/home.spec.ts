@@ -166,6 +166,7 @@ describe('quickActionsFor', () => {
       'Pedir saída',
       'Abrir a fila',
       'Novo membro',
+      'Novo evento',
       'Novo usuário',
       'Papéis',
       'Nova congregação',

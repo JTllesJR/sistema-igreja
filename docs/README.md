@@ -37,6 +37,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0021](adr/0021-fase-de-front-end.md) | Fase de front-end: ordem, fundação e padrões (WCAG 2.2 AA, componentes à mão) | aceita |
 | [0022](adr/0022-testes-de-ponta-a-ponta-com-playwright.md) | Testes de ponta a ponta no navegador com Playwright (instância própria, igreja nova a cada execução) | aceita |
 | [0023](adr/0023-identidade-visual-e-nome-do-usuario.md) | Identidade visual do brasão (marinho e dourado, Inter e Cinzel) e nome do usuário | aceita |
+| [0024](adr/0024-modulo-calendar-agenda.md) | Módulo `calendar` (Agenda): hora de parede, repetição por regra com exceções, conflito que avisa | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,
@@ -161,6 +162,10 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
 - ✅ **Identidade e acertos depois do teste do dono do projeto** ([ADR 0023](adr/0023-identidade-visual-e-nome-do-usuario.md)):
   marinho e dourado do brasão, fontes Inter e Cinzel guardadas no projeto, entrada e início refeitos, menu com um só item aceso e
   barra lateral fixa, e o **nome** do usuário (coluna nova, `PATCH /auth/me`, obrigatório para quem a tela cria).
+- ✅ **Agenda** ([ADR 0024](adr/0024-modulo-calendar-agenda.md)), primeiro módulo complementar: eventos únicos e repetidos
+  (semanal, mensal, anual) com exceção por data, aviso de conflito de local e horário, visões de semana, mês e ano com filtros e
+  a versão para imprimir como relatório do período. Teste de contrato, de integração e de ponta a ponta (`--project agenda`).
+  Ficam para depois: notificações (AGE-06), agenda pública (AGE-07) e exportação em Excel.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -175,6 +180,7 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
 
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).
+   **A Agenda está entregue**; a próxima é a EBD, que precisa das respostas 1 e 3 de lá.
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

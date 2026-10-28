@@ -59,10 +59,10 @@ function Shell({ user }: { user: CurrentUser }) {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr] print:block">
       {/* Computador: menu fixo à esquerda, da altura da tela. */}
       <aside
-        className={`sticky top-0 hidden h-screen flex-col bg-brand text-on-brand lg:flex ${onBrand}`}
+        className={`sticky top-0 hidden h-screen flex-col bg-brand text-on-brand lg:flex print:hidden ${onBrand}`}
       >
         <Link to="/" className="block border-b border-brand-line px-5 py-5">
           <ChurchMark tone="dark" />
@@ -73,7 +73,7 @@ function Shell({ user }: { user: CurrentUser }) {
 
       {/* Celular: faixa no topo e menu que abre por cima do conteúdo. */}
       <header
-        className={`sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand pr-2 pl-4 text-on-brand lg:hidden ${onBrand}`}
+        className={`sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand pr-2 pl-4 text-on-brand lg:hidden print:hidden ${onBrand}`}
       >
         <Link to="/" className="flex-1" onClick={close}>
           <ChurchMark tone="dark" />

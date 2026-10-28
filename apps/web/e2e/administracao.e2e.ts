@@ -103,7 +103,7 @@ test('P2 · Administrador: papéis padrão e um papel personalizado', async ({
       page
         .getByRole('list', { name: 'Permissões do papel' })
         .getByRole('listitem'),
-    ).toHaveCount(4);
+    ).toHaveCount(5);
     await expect(
       page.getByRole('button', { name: 'Salvar alterações' }),
     ).toHaveCount(0);

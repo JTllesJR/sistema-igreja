@@ -164,6 +164,7 @@ test('I3 · Administrador: tudo, e só os pedidos dele em "seus pedidos"', async
     'Pedir saída',
     'Abrir a fila',
     'Novo membro',
+    'Novo evento',
     'Novo usuário',
     'Papéis',
     'Nova congregação',

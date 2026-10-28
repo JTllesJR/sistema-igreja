@@ -76,6 +76,7 @@ test('A · Administrador: foto inicial e categorias', async ({ page }) => {
       'Contas e categorias',
       'Contribuições',
       'Membros',
+      'Agenda',
       'Congregações',
       'Usuários',
       'Papéis',
@@ -133,6 +134,7 @@ test('B · Tesoureiro da Sede: contas, entrada, saída e cancelamento', async ({
       'Lançamentos',
       'Contas e categorias',
       'Contribuições',
+      'Agenda',
       'Congregações',
     ]);
     await expect(page.getByText('Tesoureiro · Sede')).toBeVisible();
@@ -417,6 +419,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
       'Contas e categorias',
       'Contribuições',
       'Membros',
+      'Agenda',
       'Congregações',
       'Trilha de auditoria',
     ]);
@@ -699,6 +702,7 @@ test('G · Dirigente da Norte e Secretário: o que não devem ver', async ({
       'Contas e categorias',
       'Contribuições',
       'Membros',
+      'Agenda',
       'Congregações',
     ]);
   });
@@ -726,7 +730,12 @@ test('G · Dirigente da Norte e Secretário: o que não devem ver', async ({
   await test.step('G5 Secretário não vê o financeiro', async () => {
     await logout(page);
     await loginAs(page, run, 'SEC');
-    await expect(menu(page)).toHaveText(['Início', 'Membros', 'Congregações']);
+    await expect(menu(page)).toHaveText([
+      'Início',
+      'Membros',
+      'Agenda',
+      'Congregações',
+    ]);
     await expectDenied(page, '/financeiro');
   });
 });

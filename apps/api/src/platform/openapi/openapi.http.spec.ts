@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuditTrailModule } from '../../modules/audit/trail.js';
+import { CalendarModule } from '../../modules/calendar/index.js';
 import { FinanceModule } from '../../modules/finance/index.js';
 import { HealthModule } from '../../modules/health/health.module.js';
 import {
@@ -27,6 +28,7 @@ async function start(enabled: boolean) {
       MembersModule,
       AuditTrailModule,
       FinanceModule,
+      CalendarModule,
       HealthModule,
       OpenApiModule,
     ],

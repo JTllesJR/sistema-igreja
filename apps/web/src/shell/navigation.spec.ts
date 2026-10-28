@@ -37,11 +37,21 @@ describe('navigationFor', () => {
       'Contas e categorias',
       'Contribuições',
       'Membros',
+      'Agenda',
       'Congregações',
       'Usuários',
       'Papéis',
       'Trilha de auditoria',
     ]);
+  });
+
+  it('a Agenda aparece para quem a lê em alguma congregação', () => {
+    expect(labels(user(role('Tesoureiro', ['calendar:read'], 'c1')))).toContain(
+      'Agenda',
+    );
+    expect(
+      labels(user(role('Tesoureiro', ['finance:read'], 'c1'))),
+    ).not.toContain('Agenda');
   });
 
   it('a trilha só aparece para quem a lê na igreja toda (a API exige assim)', () => {

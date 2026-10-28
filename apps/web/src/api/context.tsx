@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { AccountApi } from '../account/api';
 import type { AuditApi } from '../audit/api';
+import type { CalendarApi } from '../calendar/api';
 import type { CongregationsApi } from '../congregations/api';
 import type { FinanceApi } from '../finance/api';
 import type { MembersApi } from '../members/api';
@@ -14,6 +15,7 @@ export interface Apis {
   account: AccountApi;
   finance: FinanceApi;
   audit: AuditApi;
+  calendar: CalendarApi;
 }
 
 const ApiContext = createContext<Apis | null>(null);

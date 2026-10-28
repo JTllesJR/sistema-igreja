@@ -13,6 +13,10 @@ import {
   FINANCE_WRITE,
 } from '../../finance/finance.permissions.js';
 import { AUDIT_READ } from '../../audit/audit.permissions.js';
+import {
+  CALENDAR_READ,
+  CALENDAR_WRITE,
+} from '../../calendar/calendar.permissions.js';
 import { ORGANIZATION_READ } from '../../organization/organization.permissions.js';
 import { SystemRoleImmutableError } from './errors.js';
 import { Permission } from './permission.js';
@@ -87,12 +91,14 @@ describe('Role', () => {
     const permissionsOf = (role: Role) =>
       role.permissions.map((p) => p.value).sort();
 
-    it('Secretário: cadastra e consulta membros e vê a igreja, nada além disso', () => {
+    it('Secretário: cadastra e consulta membros, vê a igreja e cuida da agenda, nada além disso', () => {
       const secretary = Role.secretary(input);
 
       expect(secretary.name.value).toBe('Secretário');
       expect(secretary.isSystem).toBe(true);
       expect(permissionsOf(secretary)).toEqual([
+        'calendar:read',
+        'calendar:write',
         'members:read',
         'members:write',
         'organization:read',
@@ -109,6 +115,8 @@ describe('Role', () => {
       expect(leader.name.value).toBe('Dirigente');
       expect(leader.isSystem).toBe(true);
       expect(permissionsOf(leader)).toEqual([
+        'calendar:read',
+        'calendar:write',
         'finance:approve',
         'finance:read',
         'finance:read-individual',
@@ -126,6 +134,7 @@ describe('Role', () => {
       expect(treasurer.name.value).toBe('Tesoureiro');
       expect(treasurer.isSystem).toBe(true);
       expect(permissionsOf(treasurer)).toEqual([
+        'calendar:read',
         'finance:read',
         'finance:read-individual',
         'finance:write',
@@ -142,6 +151,7 @@ describe('Role', () => {
       expect(board.isSystem).toBe(true);
       expect(permissionsOf(board)).toEqual([
         'audit:read',
+        'calendar:read',
         'finance:approve',
         'finance:read',
         'finance:read-individual',
@@ -188,6 +198,8 @@ describe('Role', () => {
           FINANCE_APPROVE,
           FINANCE_READ_INDIVIDUAL,
           AUDIT_READ,
+          CALENDAR_READ,
+          CALENDAR_WRITE,
         ]),
       );
     });

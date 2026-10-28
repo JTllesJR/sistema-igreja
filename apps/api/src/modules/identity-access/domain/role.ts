@@ -72,6 +72,9 @@ export class Role {
       'finance:read',
       'finance:approve',
       'finance:read-individual',
+      // Agenda (ADR 0024): marca e organiza os eventos da congregação.
+      'calendar:read',
+      'calendar:write',
     ]);
   }
 
@@ -84,6 +87,8 @@ export class Role {
       'members:read',
       'members:write',
       'organization:read',
+      'calendar:read',
+      'calendar:write',
     ]);
   }
 
@@ -101,6 +106,7 @@ export class Role {
       'finance:write',
       'finance:read-individual',
       'organization:read',
+      'calendar:read',
     ]);
   }
 
@@ -117,6 +123,7 @@ export class Role {
       'organization:read',
       // Trilha de auditoria (ADR 0017): a Diretoria fiscaliza quem leu e fez o quê, na igreja toda.
       'audit:read',
+      'calendar:read',
     ]);
   }
 

@@ -47,7 +47,15 @@ export const firstName = (name: string | null): string | null =>
 export interface QuickAction {
   to: string;
   label: string;
-  icon: 'plus' | 'check' | 'users' | 'key' | 'shield' | 'building' | 'clock';
+  icon:
+    | 'plus'
+    | 'check'
+    | 'users'
+    | 'key'
+    | 'shield'
+    | 'building'
+    | 'clock'
+    | 'calendar';
 }
 
 /**
@@ -85,6 +93,13 @@ export function quickActionsFor(
   }
   if (hasPermissionAnywhere(user, 'members:write')) {
     actions.push({ to: '/membros/novo', label: 'Novo membro', icon: 'users' });
+  }
+  if (hasPermissionAnywhere(user, 'calendar:write')) {
+    actions.push({
+      to: '/agenda/novo',
+      label: 'Novo evento',
+      icon: 'calendar',
+    });
   }
   if (hasPermission(user, 'access:manage-users')) {
     actions.push(

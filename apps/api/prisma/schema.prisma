@@ -41,6 +41,7 @@ model Organization {
   members           Member[]
   financialAccounts FinancialAccount[]
   financeCategories FinanceCategory[]
+  calendarEvents    CalendarEvent[]
 
   @@map("organization")
 }
@@ -63,6 +64,7 @@ model Congregation {
   assignments       UserRoleAssignment[]
   members           Member[]
   financialAccounts FinancialAccount[]
+  calendarEvents    CalendarEvent[]
   eventsFrom        MemberHistoryEvent[] @relation("EventFromCongregation")
   eventsTo          MemberHistoryEvent[] @relation("EventToCongregation")
 
@@ -435,4 +437,88 @@ model FinancialEntry {
   @@index([organizationId, status])
   @@index([organizationId, transferId])
   @@map("financial_entry")
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Agenda (módulo `calendar`, ADR 0024)
+// ---------------------------------------------------------------------------------------------------------------------
+
+enum CalendarEventCategory {
+  WORSHIP
+  MEETING
+  REHEARSAL
+  CONFERENCE
+  CELEBRATION
+  SUNDAY_SCHOOL
+  OTHER
+
+  @@map("calendar_event_category")
+}
+
+enum CalendarEventStatus {
+  PLANNED
+  CONFIRMED
+  POSTPONED
+  CANCELLED
+  DONE
+
+  @@map("calendar_event_status")
+}
+
+enum RecurrenceFrequency {
+  WEEKLY
+  MONTHLY
+  YEARLY
+
+  @@map("recurrence_frequency")
+}
+
+/// Evento da agenda. Repetido guarda a regra; as ocorrências são calculadas na leitura (ADR 0024, item 3).
+model CalendarEvent {
+  id                  String                @id @db.Uuid
+  organizationId      String                @map("organization_id") @db.Uuid
+  congregationId      String                @map("congregation_id") @db.Uuid
+  title               String
+  description         String?
+  location            String?
+  responsible         String?
+  department          String?
+  /// `comparisonKey(department)`: o filtro ignora caixa e acentos igual ao fake dos testes.
+  departmentKey       String?               @map("department_key")
+  category            CalendarEventCategory
+  isPublic            Boolean               @map("is_public")
+  status              CalendarEventStatus
+  /// Hora "de parede" (sem fuso): o culto das 19h30 é às 19h30 no relógio da igreja (ADR 0024, item 2).
+  startsAt            DateTime              @map("starts_at") @db.Timestamp(3)
+  endsAt              DateTime              @map("ends_at") @db.Timestamp(3)
+  recurrenceFrequency RecurrenceFrequency?  @map("recurrence_frequency")
+  recurrenceUntil     DateTime?             @map("recurrence_until") @db.Date
+  /// Travamento otimista.
+  version             Int                   @default(0)
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation            @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  overrides    CalendarEventOverride[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, congregationId, startsAt])
+  @@map("calendar_event")
+}
+
+/// Uma ocorrência de um evento repetido que foge da regra (outro horário, local ou situação). Chave: a data ORIGINAL.
+model CalendarEventOverride {
+  organizationId String              @map("organization_id") @db.Uuid
+  eventId        String              @map("event_id") @db.Uuid
+  occurrenceDate DateTime            @map("occurrence_date") @db.Date
+  startsAt       DateTime            @map("starts_at") @db.Timestamp(3)
+  endsAt         DateTime            @map("ends_at") @db.Timestamp(3)
+  location       String?
+  status         CalendarEventStatus
+
+  event CalendarEvent @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([eventId, occurrenceDate])
+  @@map("calendar_event_override")
 }

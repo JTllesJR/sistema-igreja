@@ -50,6 +50,10 @@ contrato em todo repositório.
   realizado).
 - Relatórios semanal (para imprimir e mandar por WhatsApp), mensal e anual.
 
+**Entregue** em 2026-10-27 ([ADR 0024](adr/0024-modulo-calendar-agenda.md)). A pergunta 4 ficou com a resposta padrão: quem tem
+`calendar:write` na congregação cria e altera, sem aprovação da sede (Dirigente e Secretário; Tesoureiro e Diretoria só leem).
+A visão "dia" é a lista da semana; os relatórios são a própria agenda impressa (semana, mês ou ano).
+
 ## Pedidos do documento que o projeto ainda não tem
 
 - **Exportação em PDF e Excel** de todos os relatórios: hoje está na versão 1.1 do roteiro. Proposta: começar com a **versão para

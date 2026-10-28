@@ -31,6 +31,8 @@ describe('ListRolesUseCase (GET /roles)', () => {
       permissions: ['*'],
     });
     expect(roles.find((r) => r.name === 'Secretário')?.permissions).toEqual([
+      'calendar:read',
+      'calendar:write',
       'members:read',
       'members:write',
       'organization:read',
@@ -45,6 +47,8 @@ describe('ListRolesUseCase (GET /roles)', () => {
     );
 
     expect(leader?.permissions).toEqual([
+      'calendar:read',
+      'calendar:write',
       'finance:approve',
       'finance:read',
       'finance:read-individual',

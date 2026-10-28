@@ -61,6 +61,8 @@ describe('papéis padrão (PostgreSQL real)', () => {
 
     expect(secretary.isSystem).toBe(true);
     expect(secretary.permissions.map((p) => p.permission).sort()).toEqual([
+      'calendar:read',
+      'calendar:write',
       'members:read',
       'members:write',
       'organization:read',

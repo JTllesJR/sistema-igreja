@@ -125,6 +125,13 @@ export const casosDeUso: readonly CasoDeUso[] = [
     modulo: 'Diretoria',
     status: 'concluido',
   },
+  {
+    id: 'AGE-01',
+    titulo:
+      'Agenda: eventos, repetição, conflito de local e relatório impresso (faltam notificações e agenda pública)',
+    modulo: 'Agenda',
+    status: 'entregue',
+  },
 ];
 
 export interface Resumo {
