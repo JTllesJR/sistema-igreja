@@ -1,0 +1,120 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  CreateClassRequest,
+  CreateStudentRequest,
+  MoveStudentRequest,
+  StartTermRequest,
+  UpdateClassRequest,
+  UpdateGuestRequest,
+} from '@igreja/contracts';
+import { useApis } from '../api/context';
+
+export const SUNDAY_SCHOOL_KEY = ['sunday-school'] as const;
+
+// Nomes e telefones de alunos são dado pessoal: sem cache "fresco" (cada abertura é uma leitura, registrada) e descartados
+// logo; nada de repetir sozinho (cada tentativa seria uma leitura a mais na trilha).
+const SENSITIVE = {
+  staleTime: 0,
+  gcTime: 60_000,
+  retry: false,
+  refetchOnWindowFocus: false,
+} as const;
+
+/** `undefined` = de todas as congregações que a pessoa vê; `null` = ainda não se sabe qual (não pergunta). */
+export function useClasses(congregationId: string | null | undefined) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'classes', congregationId ?? 'all'],
+    queryFn: () =>
+      sundaySchool.classes(
+        congregationId === undefined || congregationId === null
+          ? {}
+          : { congregationId },
+      ),
+    enabled: congregationId !== null,
+  });
+}
+
+export function useStudents(congregationId: string | null) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'students', congregationId],
+    queryFn: () => sundaySchool.students({ congregationId: congregationId! }),
+    enabled: congregationId !== null,
+    ...SENSITIVE,
+  });
+}
+
+export function useTerms(congregationId: string | null) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'terms', congregationId],
+    queryFn: () => sundaySchool.terms({ congregationId: congregationId! }),
+    enabled: congregationId !== null,
+    ...SENSITIVE,
+  });
+}
+
+/** Busca de membros para escolher aluno, professor ou cargo. Cada busca vai para a trilha: só a partir de 2 letras. */
+export function useMemberSearch(
+  congregationId: string,
+  term: string,
+  enabled: boolean,
+) {
+  const { sundaySchool } = useApis();
+  const search = term.trim();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'members', congregationId, search],
+    queryFn: () => sundaySchool.searchMembers(congregationId, search),
+    enabled: enabled && search.length >= 2,
+    ...SENSITIVE,
+  });
+}
+
+/** Mutações; cada uma invalida toda a EBD (classes, alunos e mandatos se cruzam nas telas). */
+export function useSundaySchoolMutations() {
+  const { sundaySchool } = useApis();
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: SUNDAY_SCHOOL_KEY });
+  const on = { onSuccess: refresh };
+
+  return {
+    createClass: useMutation({
+      mutationFn: (r: CreateClassRequest) => sundaySchool.createClass(r),
+      ...on,
+    }),
+    updateClass: useMutation({
+      mutationFn: (i: { id: string; request: UpdateClassRequest }) =>
+        sundaySchool.updateClass(i.id, i.request),
+      ...on,
+    }),
+    createStudent: useMutation({
+      mutationFn: (r: CreateStudentRequest) => sundaySchool.createStudent(r),
+      ...on,
+    }),
+    updateGuest: useMutation({
+      mutationFn: (i: { id: string; request: UpdateGuestRequest }) =>
+        sundaySchool.updateGuest(i.id, i.request),
+      ...on,
+    }),
+    moveStudent: useMutation({
+      mutationFn: (i: { id: string; request: MoveStudentRequest }) =>
+        sundaySchool.moveStudent(i.id, i.request),
+      ...on,
+    }),
+    anonymizeStudent: useMutation({
+      mutationFn: (id: string) => sundaySchool.anonymizeStudent(id),
+      ...on,
+    }),
+    startTerm: useMutation({
+      mutationFn: (r: StartTermRequest) => sundaySchool.startTerm(r),
+      ...on,
+    }),
+    endTerm: useMutation({
+      mutationFn: (i: { id: string; until: string }) =>
+        sundaySchool.endTerm(i.id, { until: i.until }),
+      ...on,
+    }),
+  };
+}

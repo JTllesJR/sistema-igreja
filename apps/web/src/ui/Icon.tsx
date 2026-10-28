@@ -31,6 +31,7 @@ const PATHS: Record<
   ],
   clock: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'M12 7v5l3 2'],
   calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4'],
+  book: ['M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5z', 'M4 19a2 2 0 012-2h13'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   logout: [
     'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3',

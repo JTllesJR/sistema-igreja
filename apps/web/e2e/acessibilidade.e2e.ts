@@ -80,6 +80,8 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
     '/membros/novo',
     '/agenda',
     '/agenda/novo',
+    '/ebd',
+    '/ebd/cargos',
     `/membros/${run.members.ana}`,
     `/membros/${run.members.ana}/editar`,
     '/congregacoes',

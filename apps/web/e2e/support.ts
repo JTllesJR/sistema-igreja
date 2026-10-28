@@ -6,7 +6,7 @@ export const RUN_FILE = new URL('./.cache/run.json', import.meta.url);
 export const API_URL = 'http://localhost:3100';
 
 /** Siglas do roteiro (docs/roteiro-teste-navegador-financeiro.md). */
-export type Person = 'ADM' | 'TS' | 'TN' | 'DIR' | 'DN' | 'SEC';
+export type Person = 'ADM' | 'TS' | 'TN' | 'DIR' | 'DN' | 'SEC' | 'EBD';
 
 export interface RunData {
   churchName: string;

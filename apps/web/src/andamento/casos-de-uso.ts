@@ -132,6 +132,13 @@ export const casosDeUso: readonly CasoDeUso[] = [
     modulo: 'Agenda',
     status: 'entregue',
   },
+  {
+    id: 'EBD-C',
+    titulo:
+      'EBD: classes, alunos, matrícula, professores e cargos com mandato (faltam o domingo, o relatório e o caixa)',
+    modulo: 'EBD',
+    status: 'entregue',
+  },
 ];
 
 export interface Resumo {

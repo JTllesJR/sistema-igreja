@@ -18,6 +18,10 @@ import {
   CALENDAR_WRITE,
 } from '../../calendar/calendar.permissions.js';
 import { ORGANIZATION_READ } from '../../organization/organization.permissions.js';
+import {
+  SUNDAY_SCHOOL_READ,
+  SUNDAY_SCHOOL_WRITE,
+} from '../../sunday-school/sunday-school.permissions.js';
 import { SystemRoleImmutableError } from './errors.js';
 import { Permission } from './permission.js';
 import { Role } from './role.js';
@@ -124,6 +128,8 @@ describe('Role', () => {
         'members:read',
         'members:write',
         'organization:read',
+        'sunday-school:read',
+        'sunday-school:write',
       ]);
       expect(leader.grants(Permission.of('organization:manage'))).toBe(false);
     });
@@ -157,8 +163,23 @@ describe('Role', () => {
         'finance:read-individual',
         'members:read',
         'organization:read',
+        'sunday-school:read',
       ]);
       expect(board.grants(Permission.of('finance:write'))).toBe(false);
+    });
+
+    it('Secretário da EBD: cuida da EBD e vê a igreja; NADA do financeiro nem a ficha dos membros', () => {
+      const role = Role.sundaySchoolSecretary(input);
+
+      expect(role.name.value).toBe('Secretário da EBD');
+      expect(role.isSystem).toBe(true);
+      expect(permissionsOf(role)).toEqual([
+        'organization:read',
+        'sunday-school:read',
+        'sunday-school:write',
+      ]);
+      expect(role.grants(Permission.of('finance:read'))).toBe(false);
+      expect(role.grants(Permission.of('members:read'))).toBe(false);
     });
 
     it('quem lança nunca é quem aprova: nenhum papel padrão (fora o Administrador) junta as duas permissões', () => {
@@ -167,6 +188,7 @@ describe('Role', () => {
         Role.leader(input),
         Role.treasurer(input),
         Role.board(input),
+        Role.sundaySchoolSecretary(input),
       ]) {
         const both =
           role.grants(Permission.of('finance:write')) &&
@@ -184,6 +206,7 @@ describe('Role', () => {
           Role.leader(input),
           Role.treasurer(input),
           Role.board(input),
+          Role.sundaySchoolSecretary(input),
         ].flatMap((role) => role.permissions.map((p) => p.value)),
       );
 
@@ -200,6 +223,8 @@ describe('Role', () => {
           AUDIT_READ,
           CALENDAR_READ,
           CALENDAR_WRITE,
+          SUNDAY_SCHOOL_READ,
+          SUNDAY_SCHOOL_WRITE,
         ]),
       );
     });

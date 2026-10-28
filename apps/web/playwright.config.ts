@@ -76,11 +76,16 @@ export default defineConfig({
       testMatch: /agenda\.e2e\.ts/,
       dependencies: ['administracao'],
     },
+    {
+      name: 'ebd',
+      testMatch: /ebd\.e2e\.ts/,
+      dependencies: ['agenda'],
+    },
     // Por último: audita todas as telas já com os dados das fatias.
     {
       name: 'acessibilidade',
       testMatch: /acessibilidade\.e2e\.ts/,
-      dependencies: ['agenda'],
+      dependencies: ['ebd'],
     },
   ],
   webServer: [

@@ -43,6 +43,7 @@ describe('GET /roles', () => {
       'Diretoria',
       'Dirigente',
       'Secretário',
+      'Secretário da EBD',
       'Tesoureiro',
     ]);
     expect(roles.find((r) => r.name === 'Secretário')?.permissions).toEqual([

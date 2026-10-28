@@ -38,6 +38,7 @@ describe('navigationFor', () => {
       'Contribuições',
       'Membros',
       'Agenda',
+      'EBD',
       'Congregações',
       'Usuários',
       'Papéis',
@@ -52,6 +53,19 @@ describe('navigationFor', () => {
     expect(
       labels(user(role('Tesoureiro', ['finance:read'], 'c1'))),
     ).not.toContain('Agenda');
+  });
+
+  it('o Secretário da EBD vê a EBD e não vê o financeiro nem os membros', () => {
+    const ebd = labels(
+      user(
+        role(
+          'Secretário da EBD',
+          ['sunday-school:read', 'sunday-school:write', 'organization:read'],
+          'c1',
+        ),
+      ),
+    );
+    expect(ebd).toEqual(['Início', 'EBD', 'Congregações']);
   });
 
   it('a trilha só aparece para quem a lê na igreja toda (a API exige assim)', () => {

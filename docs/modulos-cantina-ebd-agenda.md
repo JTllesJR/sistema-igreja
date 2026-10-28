@@ -42,6 +42,10 @@ contrato em todo repositório.
 - **Revistas** (estoque por trimestre) e **despesas/ofertas** da EBD.
 - **Regras:** presentes nunca maior que matriculados; total = presentes + visitantes.
 
+**Em andamento** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)), com as respostas da igreja de 2026-10-27: caixa próprio (o
+Tesoureiro consulta, a EBD não vê o financeiro), chamada por nome, revistas distribuídas, não membro só com nome e telefone, por
+congregação. Fatia 1 (cadastros) entregue; faltam o domingo com o Relatório Dominical e o caixa com as revistas.
+
 ## Agenda (AGE-01 a 07 e relatórios AGE-R-01 a 03)
 
 - Eventos com início e fim, local, responsável, departamento, congregação, categoria e público (interno ou aberto).

@@ -56,6 +56,17 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'calendar.congregation_unavailable': 422,
   'calendar.not_an_occurrence': 422,
 
+  // EBD (ADR 0025). 404: não existe ou o usuário não vê (a mesma resposta, de propósito); 409: já existe.
+  'sunday_school.class_not_found': 404,
+  'sunday_school.student_not_found': 404,
+  'sunday_school.term_not_found': 404,
+  'sunday_school.access_denied': 403,
+  'sunday_school.class_name_in_use': 409,
+  'sunday_school.student_already_exists': 409,
+  'sunday_school.congregation_unavailable': 422,
+  'sunday_school.member_unavailable': 422,
+  'sunday_school.term_overlap': 422,
+
   // 403: o usuário está autenticado, mas a trilha exige `audit:read` para a igreja toda.
   'audit.access_denied': 403,
 

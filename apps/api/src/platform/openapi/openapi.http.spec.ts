@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuditTrailModule } from '../../modules/audit/trail.js';
 import { CalendarModule } from '../../modules/calendar/index.js';
+import { SundaySchoolModule } from '../../modules/sunday-school/index.js';
 import { FinanceModule } from '../../modules/finance/index.js';
 import { HealthModule } from '../../modules/health/health.module.js';
 import {
@@ -29,6 +30,7 @@ async function start(enabled: boolean) {
       AuditTrailModule,
       FinanceModule,
       CalendarModule,
+      SundaySchoolModule,
       HealthModule,
       OpenApiModule,
     ],

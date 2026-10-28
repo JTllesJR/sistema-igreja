@@ -24,6 +24,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
       'Diretoria',
       'Dirigente',
       'Secretário',
+      'Secretário da EBD',
       'Tesoureiro',
     ]);
     expect(roles.find((r) => r.name === 'Administrador')).toMatchObject({
@@ -56,6 +57,8 @@ describe('ListRolesUseCase (GET /roles)', () => {
       'members:read',
       'members:write',
       'organization:read',
+      'sunday-school:read',
+      'sunday-school:write',
     ]);
   });
 
@@ -79,6 +82,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
       'Dirigente',
       'Ótimo papel',
       'Secretário',
+      'Secretário da EBD',
       'Tesoureiro',
     ]);
   });
@@ -93,8 +97,8 @@ describe('ListRolesUseCase (GET /roles)', () => {
       organizationId: other,
     });
 
-    expect(roles).toHaveLength(5);
-    expect(await bed.roles.listByOrganization(other)).toHaveLength(5);
+    expect(roles).toHaveLength(6);
+    expect(await bed.roles.listByOrganization(other)).toHaveLength(6);
   });
 
   it('não mostra papéis de outra igreja', async () => {
@@ -104,7 +108,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
 
     const mine = await useCase.execute(bed.adminContext);
 
-    expect(mine).toHaveLength(5);
+    expect(mine).toHaveLength(6);
     const otherIds = (await bed.roles.listByOrganization(other)).map(
       (r) => r.id,
     );

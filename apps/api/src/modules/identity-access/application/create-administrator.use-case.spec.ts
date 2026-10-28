@@ -19,6 +19,7 @@ const DEFAULT_NAMES = [
   'Diretoria',
   'Dirigente',
   'Secretário',
+  'Secretário da EBD',
   'Tesoureiro',
 ];
 

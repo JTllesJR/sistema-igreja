@@ -38,6 +38,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0022](adr/0022-testes-de-ponta-a-ponta-com-playwright.md) | Testes de ponta a ponta no navegador com Playwright (instância própria, igreja nova a cada execução) | aceita |
 | [0023](adr/0023-identidade-visual-e-nome-do-usuario.md) | Identidade visual do brasão (marinho e dourado, Inter e Cinzel) e nome do usuário | aceita |
 | [0024](adr/0024-modulo-calendar-agenda.md) | Módulo `calendar` (Agenda): hora de parede, repetição por regra com exceções, conflito que avisa | aceita |
+| [0025](adr/0025-modulo-sunday-school-ebd.md) | Módulo `sunday-school` (EBD): caixa próprio, chamada por nome, mandatos com histórico, papel "Secretário da EBD" | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,
@@ -166,6 +167,10 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   (semanal, mensal, anual) com exceção por data, aviso de conflito de local e horário, visões de semana, mês e ano com filtros e
   a versão para imprimir como relatório do período. Teste de contrato, de integração e de ponta a ponta (`--project agenda`).
   Ficam para depois: notificações (AGE-06), agenda pública (AGE-07) e exportação em Excel.
+- 🟡 **EBD, fatia 1 de 3: cadastros** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)): classes (arquivar em vez de apagar),
+  alunos membros (só o id; o nome vem do cadastro de membros, com a leitura auditada) e não membros (nome e telefone, anonimizáveis),
+  matrícula com histórico, professores por classe e mandatos dos cargos sem sobreposição. Papel padrão novo **Secretário da EBD**,
+  sem nada do financeiro. Faltam a fatia 2 (domingo, chamada, fechamento e Relatório Dominical) e a 3 (caixa e revistas).
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -180,7 +185,7 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
 
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).
-   **A Agenda está entregue**; a próxima é a EBD, que precisa das respostas 1 e 3 de lá.
+   **A Agenda está entregue**; a EBD está em andamento (respostas da igreja no ADR 0025), a Cantina vem depois.
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

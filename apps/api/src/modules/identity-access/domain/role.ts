@@ -11,6 +11,7 @@ export const LEADER_ROLE_NAME = 'Dirigente';
 export const SECRETARY_ROLE_NAME = 'Secretário';
 export const TREASURER_ROLE_NAME = 'Tesoureiro';
 export const BOARD_ROLE_NAME = 'Diretoria';
+export const SUNDAY_SCHOOL_SECRETARY_ROLE_NAME = 'Secretário da EBD';
 
 const SYSTEM_ROLE_NAMES = [
   ADMINISTRATOR_ROLE_NAME,
@@ -18,6 +19,7 @@ const SYSTEM_ROLE_NAMES = [
   SECRETARY_ROLE_NAME,
   TREASURER_ROLE_NAME,
   BOARD_ROLE_NAME,
+  SUNDAY_SCHOOL_SECRETARY_ROLE_NAME,
 ];
 
 /** Permissões que nenhum papel personalizado recebe (ADR 0019). */
@@ -28,7 +30,7 @@ export const RESERVED_PERMISSIONS: readonly string[] = [
 
 /**
  * Papel: um conjunto de permissões, por igreja (ADR 0004). Papéis de sistema não são editáveis pelo usuário.
- * Papéis padrão (Administrador, Dirigente, Secretário, Tesoureiro, Diretoria) são de sistema e fixos no código (ADR 0014); papéis
+ * Papéis padrão (Administrador, Dirigente, Secretário, Tesoureiro, Diretoria, Secretário da EBD) são de sistema e fixos no código (ADR 0014); papéis
  * personalizados (UC-02 completo) usarão a mesma estrutura.
  */
 export class Role {
@@ -75,6 +77,9 @@ export class Role {
       // Agenda (ADR 0024): marca e organiza os eventos da congregação.
       'calendar:read',
       'calendar:write',
+      // EBD (ADR 0025): cuida da EBD da congregação.
+      'sunday-school:read',
+      'sunday-school:write',
     ]);
   }
 
@@ -124,6 +129,22 @@ export class Role {
       // Trilha de auditoria (ADR 0017): a Diretoria fiscaliza quem leu e fez o quê, na igreja toda.
       'audit:read',
       'calendar:read',
+      'sunday-school:read',
+    ]);
+  }
+
+  /**
+   * Secretário da EBD (ADR 0025, item 7): cuida da EBD da congregação (classes, alunos, professores, cargos e o domingo).
+   * NÃO ganha nada do financeiro nem a ficha dos membros: escolhe o aluno membro pela busca mínima da própria EBD.
+   */
+  static sundaySchoolSecretary(input: {
+    id: RoleId;
+    organizationId: OrganizationId;
+  }): Role {
+    return Role.system(input, SUNDAY_SCHOOL_SECRETARY_ROLE_NAME, [
+      'sunday-school:read',
+      'sunday-school:write',
+      'organization:read',
     ]);
   }
 

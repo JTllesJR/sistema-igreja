@@ -12,7 +12,8 @@ export type IconName =
   | 'check'
   | 'shield'
   | 'clock'
-  | 'calendar';
+  | 'calendar'
+  | 'book';
 
 export interface NavItem {
   to: string;
@@ -97,6 +98,14 @@ export function navigationFor(
       label: 'Agenda',
       icon: 'calendar',
       description: 'Cultos, reuniões e eventos da semana, do mês e do ano.',
+    });
+  }
+  if (hasPermissionAnywhere(user, 'sunday-school:read')) {
+    items.push({
+      to: '/ebd',
+      label: 'EBD',
+      icon: 'book',
+      description: 'Classes, alunos, professores e cargos da Escola Dominical.',
     });
   }
   if (hasPermissionAnywhere(user, 'organization:read')) {

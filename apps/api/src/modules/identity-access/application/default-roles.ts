@@ -9,6 +9,7 @@ import {
   LEADER_ROLE_NAME,
   Role,
   SECRETARY_ROLE_NAME,
+  SUNDAY_SCHOOL_SECRETARY_ROLE_NAME,
   TREASURER_ROLE_NAME,
 } from '../domain/role.js';
 import type { RoleRepository } from '../domain/role.repository.js';
@@ -19,6 +20,7 @@ export interface DefaultRoles {
   secretary: Role;
   treasurer: Role;
   board: Role;
+  sundaySchoolSecretary: Role;
 }
 
 type Factory = (input: { id: RoleId; organizationId: OrganizationId }) => Role;
@@ -29,6 +31,10 @@ const DEFAULTS: readonly (readonly [name: string, create: Factory])[] = [
   [SECRETARY_ROLE_NAME, (input) => Role.secretary(input)],
   [TREASURER_ROLE_NAME, (input) => Role.treasurer(input)],
   [BOARD_ROLE_NAME, (input) => Role.board(input)],
+  [
+    SUNDAY_SCHOOL_SECRETARY_ROLE_NAME,
+    (input) => Role.sundaySchoolSecretary(input),
+  ],
 ];
 
 /**
@@ -86,6 +92,7 @@ export async function ensureDefaultRoles(
     secretary: get(SECRETARY_ROLE_NAME),
     treasurer: get(TREASURER_ROLE_NAME),
     board: get(BOARD_ROLE_NAME),
+    sundaySchoolSecretary: get(SUNDAY_SCHOOL_SECRETARY_ROLE_NAME),
   };
 }
 

@@ -5,6 +5,7 @@ import type { CalendarApi } from '../calendar/api';
 import type { CongregationsApi } from '../congregations/api';
 import type { FinanceApi } from '../finance/api';
 import type { MembersApi } from '../members/api';
+import type { SundaySchoolApi } from '../sunday-school/api';
 import type { UsersApi } from '../users/api';
 
 /** Os clientes da API que as telas usam. Montados em `main.tsx` (e substituíveis por falsos nos testes). */
@@ -16,6 +17,7 @@ export interface Apis {
   finance: FinanceApi;
   audit: AuditApi;
   calendar: CalendarApi;
+  sundaySchool: SundaySchoolApi;
 }
 
 const ApiContext = createContext<Apis | null>(null);

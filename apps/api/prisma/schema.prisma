@@ -35,13 +35,16 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  congregations     Congregation[]
-  users             UserAccount[]
-  roles             Role[]
-  members           Member[]
-  financialAccounts FinancialAccount[]
-  financeCategories FinanceCategory[]
-  calendarEvents    CalendarEvent[]
+  congregations        Congregation[]
+  users                UserAccount[]
+  roles                Role[]
+  members              Member[]
+  financialAccounts    FinancialAccount[]
+  financeCategories    FinanceCategory[]
+  calendarEvents       CalendarEvent[]
+  sundaySchoolClasses  SundaySchoolClass[]
+  sundaySchoolStudents SundaySchoolStudent[]
+  sundaySchoolTerms    SundaySchoolTerm[]
 
   @@map("organization")
 }
@@ -60,13 +63,16 @@ model Congregation {
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization      Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  assignments       UserRoleAssignment[]
-  members           Member[]
-  financialAccounts FinancialAccount[]
-  calendarEvents    CalendarEvent[]
-  eventsFrom        MemberHistoryEvent[] @relation("EventFromCongregation")
-  eventsTo          MemberHistoryEvent[] @relation("EventToCongregation")
+  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignments          UserRoleAssignment[]
+  members              Member[]
+  financialAccounts    FinancialAccount[]
+  calendarEvents       CalendarEvent[]
+  sundaySchoolClasses  SundaySchoolClass[]
+  sundaySchoolStudents SundaySchoolStudent[]
+  sundaySchoolTerms    SundaySchoolTerm[]
+  eventsFrom           MemberHistoryEvent[]  @relation("EventFromCongregation")
+  eventsTo             MemberHistoryEvent[]  @relation("EventToCongregation")
 
   // Permite que outras tabelas usem FK composta (organization_id, congregation_id), impedindo que um
   // registro aponte para uma congregação de outra organização (ver docs/diagramas/modelo-er.md).
@@ -246,10 +252,12 @@ model Member {
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  congregation  Congregation         @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
-  history       MemberHistoryEvent[]
-  contributions FinancialEntry[]
+  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation         Congregation          @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  history              MemberHistoryEvent[]
+  contributions        FinancialEntry[]
+  sundaySchoolStudents SundaySchoolStudent[]
+  sundaySchoolTerms    SundaySchoolTerm[]
 
   @@unique([organizationId, id])
   @@index([organizationId, congregationId])
@@ -521,4 +529,102 @@ model CalendarEventOverride {
 
   @@id([eventId, occurrenceDate])
   @@map("calendar_event_override")
+}
+
+// --- EBD (módulo sunday-school, ADR 0025) ---------------------------------------------------------------------------
+
+/// Classe da EBD de uma congregação. Não se apaga: arquiva (active = false).
+model SundaySchoolClass {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  congregationId String   @map("congregation_id") @db.Uuid
+  name           String
+  /// `comparisonKey(name)`: o nome é único na congregação sem caixa nem acento.
+  nameKey        String   @map("name_key")
+  active         Boolean  @default(true)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation             @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  enrollments  SundaySchoolEnrollment[]
+  terms        SundaySchoolTerm[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, congregationId, nameKey])
+  @@map("sunday_school_class")
+}
+
+/// Aluno: membro (só member_id) OU não membro (guest_name e guest_phone). Nunca os dois (CHECK na migration).
+model SundaySchoolStudent {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  congregationId String   @map("congregation_id") @db.Uuid
+  memberId       String?  @map("member_id") @db.Uuid
+  guestName      String?  @map("guest_name")
+  /// Só dígitos (DDD + número).
+  guestPhone     String?  @map("guest_phone")
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation             @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  member       Member?                  @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
+  enrollments  SundaySchoolEnrollment[]
+
+  @@unique([organizationId, id])
+  /// O mesmo membro uma vez por congregação (os não membros têm member_id nulo, e nulos não colidem).
+  @@unique([organizationId, congregationId, memberId])
+  @@map("sunday_school_student")
+}
+
+/// Matrícula: o aluno esteve na classe de starts_on até ends_on (inclusive; nulo = continua).
+model SundaySchoolEnrollment {
+  organizationId String    @map("organization_id") @db.Uuid
+  studentId      String    @map("student_id") @db.Uuid
+  classId        String    @map("class_id") @db.Uuid
+  startsOn       DateTime  @map("starts_on") @db.Date
+  endsOn         DateTime? @map("ends_on") @db.Date
+
+  student     SundaySchoolStudent @relation(fields: [organizationId, studentId], references: [organizationId, id], onDelete: Cascade)
+  schoolClass SundaySchoolClass   @relation(fields: [organizationId, classId], references: [organizationId, id], onDelete: Restrict)
+
+  @@id([studentId, startsOn])
+  @@index([organizationId, classId])
+  @@map("sunday_school_enrollment")
+}
+
+enum SundaySchoolTermRole {
+  SUPERINTENDENT_1
+  SUPERINTENDENT_2
+  SUPERINTENDENT_3
+  SECRETARY
+  TEACHER
+
+  @@map("sunday_school_term_role")
+}
+
+/// Mandato de um membro num cargo da EBD, ou como professor de uma classe (class_id só para TEACHER).
+model SundaySchoolTerm {
+  id             String               @id @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  congregationId String               @map("congregation_id") @db.Uuid
+  role           SundaySchoolTermRole
+  memberId       String               @map("member_id") @db.Uuid
+  classId        String?              @map("class_id") @db.Uuid
+  startsOn       DateTime             @map("starts_on") @db.Date
+  endsOn         DateTime?            @map("ends_on") @db.Date
+  version        Int                  @default(0)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation       @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  member       Member             @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
+  schoolClass  SundaySchoolClass? @relation(fields: [organizationId, classId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, congregationId, startsOn])
+  @@map("sunday_school_term")
 }

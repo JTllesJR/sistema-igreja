@@ -15,6 +15,7 @@ import { createCalendarApi } from './calendar/api';
 import { createCongregationsApi } from './congregations/api';
 import { createFinanceApi } from './finance/api';
 import { createMembersApi } from './members/api';
+import { createSundaySchoolApi } from './sunday-school/api';
 import { createUsersApi } from './users/api';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/cinzel';
@@ -55,6 +56,7 @@ const apis = {
   finance: createFinanceApi(authorized),
   audit: createAuditApi(authorized),
   calendar: createCalendarApi(authorized),
+  sundaySchool: createSundaySchoolApi(authorized),
 };
 
 createRoot(root).render(
