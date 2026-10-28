@@ -27,6 +27,7 @@ import { AssignRoleUseCase } from './application/assign-role.use-case.js';
 import { CreateUserUseCase } from './application/create-user.use-case.js';
 import { DisableUserUseCase } from './application/disable-user.use-case.js';
 import { EnableUserUseCase } from './application/enable-user.use-case.js';
+import { LinkMemberUseCase } from './application/link-member.use-case.js';
 import { ListRolesUseCase } from './application/list-roles.use-case.js';
 import {
   CreateRoleUseCase,
@@ -362,6 +363,15 @@ const DAY_MS = 24 * 60 * 60_000;
         roles: RoleRepository,
         audit: AuditLog,
       ) => new EnableUserUseCase(users, roles, audit),
+      inject: [USER_REPOSITORY, ROLE_REPOSITORY, AUDIT_LOG],
+    },
+    {
+      provide: LinkMemberUseCase,
+      useFactory: (
+        users: UserRepository,
+        roles: RoleRepository,
+        audit: AuditLog,
+      ) => new LinkMemberUseCase(users, roles, audit),
       inject: [USER_REPOSITORY, ROLE_REPOSITORY, AUDIT_LOG],
     },
     {

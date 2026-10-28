@@ -102,6 +102,8 @@ model UserAccount {
   /// Como a pessoa é chamada nas telas (dado pessoal, ADR 0006; nunca vai para a trilha). Nulo para quem foi criado antes
   /// de o sistema guardar nomes: a tela mostra o e-mail até a pessoa preencher em "Minha conta".
   name                String?
+  /// O membro que esta pessoa é (ADR 0026). Opcional: o primeiro Administrador nasce antes de qualquer membro.
+  memberId            String?    @map("member_id") @db.Uuid
   /// Hash argon2id em formato PHC. Nunca a senha.
   passwordHash        String     @map("password_hash")
   status              UserStatus @default(ACTIVE)
@@ -116,10 +118,13 @@ model UserAccount {
   updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  /// Membro da MESMA igreja (chave composta); um membro tem no máximo um usuário (índice único abaixo).
+  member       Member?              @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
   assignments  UserRoleAssignment[]
   sessions     Session[]
 
   @@unique([organizationId, id])
+  @@unique([organizationId, memberId])
   @@map("user_account")
 }
 
@@ -258,6 +263,7 @@ model Member {
   contributions        FinancialEntry[]
   sundaySchoolStudents SundaySchoolStudent[]
   sundaySchoolTerms    SundaySchoolTerm[]
+  userAccount          UserAccount?
 
   @@unique([organizationId, id])
   @@index([organizationId, congregationId])

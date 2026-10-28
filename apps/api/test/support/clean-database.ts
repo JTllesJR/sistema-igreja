@@ -18,6 +18,8 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
   await prisma.financialAccount.deleteMany();
   await prisma.financeCategory.deleteMany();
   await prisma.memberHistoryEvent.deleteMany();
+  // Usuários apontam para membros (ADR 0026): desliga antes de apagar os membros.
+  await prisma.userAccount.updateMany({ data: { memberId: null } });
   await prisma.member.deleteMany();
   await prisma.session.deleteMany();
   await prisma.userRoleAssignment.deleteMany();

@@ -38,6 +38,8 @@ export interface UserSummaryView {
   /** ISO 8601, ou null se nunca entrou. */
   lastLoginAt: string | null;
   roles: { roleId: string; roleName: string; congregationId: string | null }[];
+  /** A ficha de membro (ADR 0026), ou nulo. */
+  memberId: string | null;
 }
 
 /** `roles` são os papéis DA igreja; atribuição de papel que não está na lista (apagado) simplesmente não aparece. */
@@ -53,6 +55,7 @@ export function toUserSummaryView(
     name: user.name?.value ?? null,
     status: user.status,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+    memberId: user.memberId,
     roles: user.assignments.flatMap((assignment) => {
       const role = byId.get(assignment.roleId);
       return role
@@ -77,6 +80,7 @@ export interface CurrentUserView {
   name: string | null;
   mustChangePassword: boolean;
   roles: AssignedRoleView[];
+  memberId: string | null;
 }
 
 /** Os tokens entregues ao cliente. O token de renovação só existe aqui (em texto); no banco fica o hash. */
@@ -103,6 +107,7 @@ export function toCurrentUserView(
     email: user.email.value,
     name: user.name?.value ?? null,
     mustChangePassword: user.mustChangePassword,
+    memberId: user.memberId,
     roles: user.assignments.flatMap((assignment) => {
       const role = byId.get(assignment.roleId);
       return role

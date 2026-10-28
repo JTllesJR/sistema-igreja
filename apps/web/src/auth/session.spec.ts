@@ -12,6 +12,7 @@ const user: CurrentUser = {
   organizationId: 'o1',
   name: null,
   mustChangePassword: false,
+  memberId: null,
   email: 'maria@igreja.com',
   roles: [],
 };

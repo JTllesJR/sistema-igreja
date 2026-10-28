@@ -18,6 +18,7 @@ const user = (...roles: CurrentUser['roles']): CurrentUser => ({
   organizationId: 'o',
   name: null,
   mustChangePassword: false,
+  memberId: null,
   email: 'a@b.com',
   roles,
 });
@@ -158,6 +159,7 @@ describe('activeItem', () => {
       organizationId: 'o',
       name: null,
       mustChangePassword: false,
+      memberId: null,
       email: 'a@b.com',
       roles: [
         {

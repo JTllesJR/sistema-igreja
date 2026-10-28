@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ApiError } from '../auth/http';
 import { describeApiError, type FieldErrors } from '../congregations/form';
 import { useCongregations } from '../congregations/queries';
+import { useMember } from '../members/queries';
 import { TemporaryPasswordNotice } from '../ui/TemporaryPasswordNotice';
 import { ErrorAlert, Field } from '../ui/Field';
 import {
@@ -17,13 +18,54 @@ import {
   toCreateRequest,
   validateCreateUser,
 } from '../users/logic';
+import { MemberPick, type PickedMember } from '../users/MemberPick';
 import { useRoles, useUserMutations } from '../users/queries';
 
+/**
+ * Novo usuário. Com `?membro=<id>` (o botão "Dar acesso ao sistema" da ficha), já vem ligado ao membro, com nome e e-mail da
+ * ficha para conferir (ADR 0026). Na URL vai só o id, nunca nome nem e-mail.
+ */
 export function UsuarioNovoPage() {
+  const [params] = useSearchParams();
+  const preset = params.get('membro');
+  return preset ? <FromMember id={preset} /> : <NewUserForm />;
+}
+
+function FromMember({ id }: { id: string }) {
+  const member = useMember(id);
+  if (member.isPending) {
+    return (
+      <p role="status" className="text-sm text-muted">
+        Carregando…
+      </p>
+    );
+  }
+  // Ficha que não abre (apagada, sem permissão): segue sem ligação, como um cadastro comum.
+  if (member.isError) return <NewUserForm />;
+  return (
+    <NewUserForm
+      initialMember={{ id, fullName: member.data.fullName }}
+      initialEmail={member.data.email ?? ''}
+    />
+  );
+}
+
+function NewUserForm({
+  initialMember = null,
+  initialEmail = '',
+}: {
+  initialMember?: PickedMember | null;
+  initialEmail?: string;
+}) {
   const roles = useRoles();
   const congregations = useCongregations();
   const mutations = useUserMutations();
-  const [form, setForm] = useState(emptyCreateUserForm());
+  const [form, setForm] = useState(() => ({
+    ...emptyCreateUserForm(),
+    email: initialEmail,
+    name: initialMember?.fullName ?? '',
+  }));
+  const [member, setMember] = useState(initialMember);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [summary, setSummary] = useState<string | null>(null);
   // A senha temporária vive SÓ aqui, no estado da tela: nunca em cache (a mutação usa gcTime 0), URL nem armazenamento.
@@ -51,14 +93,16 @@ export function UsuarioNovoPage() {
     }
 
     try {
-      const result = await mutations.create.mutateAsync(
-        toCreateRequest(form, roleList),
-      );
+      const result = await mutations.create.mutateAsync({
+        ...toCreateRequest(form, roleList),
+        memberId: member?.id ?? null,
+      });
       setCreated({
         email: result.user.email,
         password: result.temporaryPassword,
       });
       setForm(emptyCreateUserForm());
+      setMember(null);
     } catch (error) {
       if (error instanceof ApiError) {
         const described = describeApiError(error);
@@ -104,6 +148,18 @@ export function UsuarioNovoPage() {
         className="mt-5 space-y-5"
       >
         {summary && <ErrorAlert>{summary}</ErrorAlert>}
+
+        <MemberPick
+          id="ficha"
+          member={member}
+          onChange={(picked) => {
+            setMember(picked);
+            // O nome da ficha é a sugestão; quem já digitou um nome não o perde.
+            if (picked && form.name.trim() === '') {
+              setForm({ ...form, name: picked.fullName });
+            }
+          }}
+        />
 
         <Field id="email" label="E-mail" error={errors['email']}>
           {(props) => (

@@ -33,6 +33,7 @@ import {
   secondaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
+import { useUsers } from '../users/queries';
 
 const MANUAL_EVENTS: ManualEventType[] = ['BAPTISM', 'RECEPTION'];
 
@@ -218,6 +219,9 @@ function Ficha({
           <Link to="/membros" className={secondaryButtonClass}>
             Voltar
           </Link>
+          {session.status === 'authenticated' &&
+            hasPermission(session.user, 'access:manage-users') &&
+            !member.anonymized && <SystemAccess memberId={member.id} />}
           {canEdit && (
             <Link
               to={`/membros/${member.id}/editar`}
@@ -495,5 +499,27 @@ function Item({ label, value }: { label: string; value: string }) {
       <dt className="text-muted">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
+  );
+}
+
+/**
+ * Para o Administrador: esta pessoa já entra no sistema? Se não, o atalho para dar acesso já ligado à ficha (ADR 0026).
+ * Só o id vai na URL.
+ */
+function SystemAccess({ memberId }: { memberId: string }) {
+  const users = useUsers();
+  if (!users.data) return null;
+  const linked = users.data.some((u) => u.memberId === memberId);
+  return linked ? (
+    <Link to="/usuarios" className={secondaryButtonClass}>
+      Tem acesso ao sistema
+    </Link>
+  ) : (
+    <Link
+      to={`/usuarios/novo?membro=${memberId}`}
+      className={secondaryButtonClass}
+    >
+      Dar acesso ao sistema
+    </Link>
   );
 }

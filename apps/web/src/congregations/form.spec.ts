@@ -216,6 +216,7 @@ describe('canManageOrganization', () => {
     organizationId: 'o',
     name: null,
     mustChangePassword: false,
+    memberId: null,
     email: 'a@b.com',
     roles,
   });

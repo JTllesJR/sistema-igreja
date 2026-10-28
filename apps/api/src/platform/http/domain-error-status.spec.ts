@@ -94,6 +94,8 @@ describe('statusForDomainError (código de domínio -> status HTTP)', () => {
       'identity.role_name_taken': 409,
       'identity.system_role_immutable': 409,
       'identity.role_in_use': 409,
+      'identity.member_already_linked': 409,
+      'identity.member_not_found': 422,
       'identity.role_already_assigned': 409,
       'identity.last_administrator': 409,
       'identity.password_change_required': 403,

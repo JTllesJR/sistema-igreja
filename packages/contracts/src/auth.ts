@@ -44,6 +44,8 @@ export const currentUserSchema = z.object({
   /** Entrou com senha temporária: até trocá-la, a API só atende `/auth/*` (a web leva à tela de troca). */
   mustChangePassword: z.boolean(),
   roles: z.array(assignedRoleSchema),
+  /** A ficha de membro desta pessoa (ADR 0026), ou null. */
+  memberId: z.string().nullable(),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 

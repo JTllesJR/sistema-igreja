@@ -83,6 +83,8 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   // 409: o estado do papel impede a ação (é de sistema, ou ainda está atribuído a alguém).
   'identity.system_role_immutable': 409,
   'identity.role_in_use': 409,
+  'identity.member_already_linked': 409,
+  'identity.member_not_found': 422,
   'identity.role_already_assigned': 409,
   'identity.last_administrator': 409,
   // 403 (e não 401): a pessoa ESTÁ autenticada; falta trocar a senha. Um 401 faria o cliente achar que a sessão acabou.

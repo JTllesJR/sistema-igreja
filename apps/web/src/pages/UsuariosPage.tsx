@@ -23,6 +23,7 @@ import {
   isWholeChurchOnly,
   toAssignmentRequest,
 } from '../users/logic';
+import { MemberPick } from '../users/MemberPick';
 import { useRoles, useUserMutations, useUsers } from '../users/queries';
 
 function messageOf(error: unknown): string {
@@ -114,6 +115,23 @@ export function UsuariosPage() {
     });
   }
 
+  function link(user: UserSummary, memberId: string | null, done?: () => void) {
+    const run = () => {
+      setError(null);
+      mutations.linkMember.mutate(
+        { id: user.id, memberId },
+        { onSuccess: done, onError: (e) => setError(messageOf(e)) },
+      );
+    };
+    if (memberId !== null) return run();
+    setConfirming({
+      title: 'Desligar da ficha de membro?',
+      text: `A conta de ${displayName(user)} continua funcionando; só deixa de apontar para a ficha.`,
+      confirmLabel: 'Desligar',
+      run,
+    });
+  }
+
   const busy = Object.values(mutations).some((m) => m.isPending);
 
   return (
@@ -174,6 +192,7 @@ export function UsuariosPage() {
             onToggle={() => toggle(user)}
             onReset={() => resetPassword(user)}
             onRevoke={(role) => revoke(user, role)}
+            onLink={(memberId, done) => link(user, memberId, done)}
             onAssign={(form, done) => {
               setError(null);
               mutations.assignRole.mutate(
@@ -217,6 +236,7 @@ function UserItem({
   onToggle,
   onReset,
   onRevoke,
+  onLink,
   onAssign,
 }: {
   user: UserSummary;
@@ -228,12 +248,15 @@ function UserItem({
   onToggle: () => void;
   onReset: () => void;
   onRevoke: (role: UserSummary['roles'][number]) => void;
+  /** `null` = desligar (ADR 0026). */
+  onLink: (memberId: string | null, done?: () => void) => void;
   onAssign: (
     form: { roleId: string; congregationId: string },
     done: () => void,
   ) => void;
 }) {
   const [assigning, setAssigning] = useState(false);
+  const [linking, setLinking] = useState(false);
   const [roleId, setRoleId] = useState('');
   const [congregationId, setCongregationId] = useState('');
   const disabled = user.status === 'DISABLED';
@@ -255,6 +278,21 @@ function UserItem({
           <span className="break-all">{user.email} · </span>
         )}
         Último acesso: {formatLastLogin(user.lastLoginAt)}
+      </p>
+      <p className="mt-1 text-sm">
+        {user.memberId ? (
+          <>
+            Ficha de membro:{' '}
+            <Link
+              to={`/membros/${user.memberId}`}
+              className="font-medium underline"
+            >
+              ver a ficha
+            </Link>
+          </>
+        ) : (
+          <span className="text-muted">Sem ficha de membro ligada.</span>
+        )}
       </p>
 
       {user.roles.length === 0 ? (
@@ -309,7 +347,37 @@ function UserItem({
         >
           {disabled ? 'Reativar' : 'Desativar'}
         </button>
+        {user.memberId ? (
+          <button
+            type="button"
+            className={smallButtonClass}
+            disabled={busy}
+            onClick={() => onLink(null)}
+          >
+            Desligar da ficha
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={smallButtonClass}
+            onClick={() => setLinking(!linking)}
+          >
+            {linking ? 'Cancelar' : 'Ligar a um membro'}
+          </button>
+        )}
       </div>
+
+      {linking && !user.memberId && (
+        <div className="mt-4 rounded-lg border border-hairline p-3">
+          <MemberPick
+            id={`ficha-${user.id}`}
+            member={null}
+            onChange={(picked) => {
+              if (picked) onLink(picked.id, () => setLinking(false));
+            }}
+          />
+        </div>
+      )}
 
       {assigning && (
         <form

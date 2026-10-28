@@ -45,6 +45,11 @@ export function useUserMutations() {
       onSuccess: refresh,
       gcTime: 0,
     }),
+    linkMember: useMutation({
+      mutationFn: (input: { id: string; memberId: string | null }) =>
+        users.linkMember(input.id, input.memberId),
+      onSuccess: refresh,
+    }),
     resetPassword: useMutation({
       mutationFn: (id: string) => users.resetPassword(id),
       onSuccess: refresh,

@@ -10,9 +10,11 @@ import { PersonName } from '../domain/person-name.js';
 import {
   EmailAlreadyRegisteredError,
   LastAdministratorError,
+  LinkedMemberNotFoundError,
+  MemberAlreadyLinkedError,
   UserNotFoundError,
 } from '../domain/errors.js';
-import { RoleId, UserId } from '../domain/ids.js';
+import { MemberRef, RoleId, UserId } from '../domain/ids.js';
 import { PasswordHash } from '../domain/password-hash.js';
 import { RoleAssignment } from '../domain/role-assignment.js';
 import { User } from '../domain/user.js';
@@ -56,6 +58,7 @@ export class PrismaUserRepository implements UserRepository {
             organizationId: user.organizationId,
             email: user.email.value,
             name: user.name?.value ?? null,
+            memberId: user.memberId,
             passwordHash: user.passwordHash.value,
             status: user.status,
             mustChangePassword: user.mustChangePassword,
@@ -66,6 +69,7 @@ export class PrismaUserRepository implements UserRepository {
           },
         });
       } catch (error) {
+        throwIfMemberLinkViolated(error);
         if (isUniqueViolation(error)) throw new EmailAlreadyRegisteredError();
         throw error;
       }
@@ -133,19 +137,25 @@ export class PrismaUserRepository implements UserRepository {
 
 /** Grava o agregado inteiro (dados + atribuições) com travamento otimista, dentro da transação recebida. */
 async function write(tx: Prisma.TransactionClient, user: User): Promise<void> {
-  const updated = await tx.userAccount.updateMany({
-    where: { id: user.id, version: user.version },
-    data: {
-      name: user.name?.value ?? null,
-      passwordHash: user.passwordHash.value,
-      status: user.status,
-      mustChangePassword: user.mustChangePassword,
-      failedLoginAttempts: user.failedLoginAttempts,
-      lockedUntil: user.lockedUntil,
-      lastLoginAt: user.lastLoginAt,
-      version: { increment: 1 },
-    },
-  });
+  const updated = await tx.userAccount
+    .updateMany({
+      where: { id: user.id, version: user.version },
+      data: {
+        name: user.name?.value ?? null,
+        memberId: user.memberId,
+        passwordHash: user.passwordHash.value,
+        status: user.status,
+        mustChangePassword: user.mustChangePassword,
+        failedLoginAttempts: user.failedLoginAttempts,
+        lockedUntil: user.lockedUntil,
+        lastLoginAt: user.lastLoginAt,
+        version: { increment: 1 },
+      },
+    })
+    .catch((error: unknown) => {
+      throwIfMemberLinkViolated(error);
+      throw error;
+    });
 
   if (updated.count === 0) {
     const exists = await tx.userAccount.findUnique({
@@ -198,6 +208,19 @@ async function syncAssignments(
   }
 }
 
+/**
+ * A ligação com o membro (ADR 0026) é garantida pelo banco: chave estrangeira composta (o membro existe NESTA igreja) e
+ * índice único (um usuário por membro). Traduz as duas violações para erros de domínio.
+ */
+function throwIfMemberLinkViolated(error: unknown): void {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return;
+  if (error.code === 'P2003') throw new LinkedMemberNotFoundError();
+  const detail = `${JSON.stringify(error.meta ?? {})} ${error.message}`;
+  if (error.code === 'P2002' && detail.includes('member_id')) {
+    throw new MemberAlreadyLinkedError();
+  }
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -227,5 +250,6 @@ function toDomain(row: UserRow): User {
     version: row.version,
     // Lido do banco, já validado na gravação; vazio = criado antes de o sistema guardar nomes.
     name: row.name === null ? null : PersonName.create(row.name),
+    memberId: row.memberId === null ? null : MemberRef.of(row.memberId),
   });
 }

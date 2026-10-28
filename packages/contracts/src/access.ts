@@ -56,6 +56,8 @@ export const userSummarySchema = z.object({
   /** Instante do último login (ISO 8601) ou null se nunca entrou. */
   lastLoginAt: z.iso.datetime().nullable(),
   roles: z.array(userRoleSchema),
+  /** O membro que esta pessoa é (ADR 0026), ou null se a conta não está ligada a uma ficha. */
+  memberId: z.uuid().nullable(),
 });
 export type UserSummary = z.infer<typeof userSummarySchema>;
 
@@ -100,6 +102,8 @@ export const createUserRequestSchema = z.object({
   name: z.string().max(200),
   roleId: z.uuid(),
   congregationId: z.uuid().nullable(),
+  /** Opcional: a ficha de membro desta pessoa (ADR 0026). */
+  memberId: z.uuid().nullable().optional(),
 });
 export type CreateUserRequest = z.infer<typeof createUserRequestSchema>;
 
@@ -114,3 +118,9 @@ export const temporaryPasswordResponseSchema = z.object({
 export type TemporaryPasswordResponse = z.infer<
   typeof temporaryPasswordResponseSchema
 >;
+
+/** Ligar a conta a uma ficha de membro, ou desligar com `null` (ADR 0026). */
+export const linkMemberRequestSchema = z.object({
+  memberId: z.uuid().nullable(),
+});
+export type LinkMemberRequest = z.infer<typeof linkMemberRequestSchema>;

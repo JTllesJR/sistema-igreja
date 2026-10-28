@@ -39,6 +39,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0023](adr/0023-identidade-visual-e-nome-do-usuario.md) | Identidade visual do brasão (marinho e dourado, Inter e Cinzel) e nome do usuário | aceita |
 | [0024](adr/0024-modulo-calendar-agenda.md) | Módulo `calendar` (Agenda): hora de parede, repetição por regra com exceções, conflito que avisa | aceita |
 | [0025](adr/0025-modulo-sunday-school-ebd.md) | Módulo `sunday-school` (EBD): caixa próprio, chamada por nome, mandatos com histórico, papel "Secretário da EBD" | aceita |
+| [0026](adr/0026-usuario-ligado-ao-membro.md) | Usuário ligado ao membro: opcional, garantido pelo banco, sem dependência entre os módulos | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,
@@ -171,6 +172,9 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   alunos membros (só o id; o nome vem do cadastro de membros, com a leitura auditada) e não membros (nome e telefone, anonimizáveis),
   matrícula com histórico, professores por classe e mandatos dos cargos sem sobreposição. Papel padrão novo **Secretário da EBD**,
   sem nada do financeiro. Faltam a fatia 2 (domingo, chamada, fechamento e Relatório Dominical) e a 3 (caixa e revistas).
+- ✅ **Usuário ligado ao membro** ([ADR 0026](adr/0026-usuario-ligado-ao-membro.md)): a conta pode apontar para a ficha da
+  pessoa (opcional; um membro, no máximo uma conta). "Dar acesso ao sistema" na ficha, "Ligar a um membro" na lista de usuários,
+  e `memberId` no `/auth/me` para as próximas telas de "meus dados".
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):

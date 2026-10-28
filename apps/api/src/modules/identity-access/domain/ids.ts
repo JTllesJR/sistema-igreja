@@ -7,6 +7,12 @@ export type SessionId = Brand<string, 'SessionId'>;
 /** Todas as sessões geradas por rotação a partir de um mesmo login compartilham a família. */
 export type SessionFamilyId = Brand<string, 'SessionFamilyId'>;
 
+/** O membro (módulo `members`) a que o usuário está ligado (ADR 0026). Só o id: o identity-access não lê membros. */
+export type MemberRef = Brand<string, 'MemberRef'>;
+export const MemberRef = {
+  of: (value: string): MemberRef => parseIdentifier<'MemberRef'>(value),
+};
+
 export const UserId = {
   of: (value: string): UserId => parseIdentifier<'UserId'>(value),
 };

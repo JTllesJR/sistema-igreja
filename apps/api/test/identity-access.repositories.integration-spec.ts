@@ -1,6 +1,9 @@
 import { Test, type TestingModule } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { RoleInUseError } from '../src/modules/identity-access/domain/errors.js';
+import {
+  LinkedMemberNotFoundError,
+  RoleInUseError,
+} from '../src/modules/identity-access/domain/errors.js';
 import { PasswordHash } from '../src/modules/identity-access/domain/password-hash.js';
 import { Session } from '../src/modules/identity-access/domain/session.js';
 import {
@@ -10,6 +13,7 @@ import {
   aUser,
   congId,
   familyId,
+  memberRef,
   orgId,
   roleId,
   sessionId,
@@ -55,6 +59,17 @@ describeUserRepositoryContract('Prisma/PostgreSQL', async () => {
   await seedOrganizations(prisma, [1, 2]);
   await seedCongregations(prisma, 1, [1, 2]);
   await seedRoles(prisma, 1, [1, 2]);
+  for (const n of [1, 2]) {
+    await prisma.member.create({
+      data: {
+        id: memberRef(n),
+        organizationId: orgId(1),
+        congregationId: congId(1),
+        fullName: `Membro ${n}`,
+        nameKey: `membro ${n}`,
+      },
+    });
+  }
   return new PrismaUserRepository(prisma);
 });
 
@@ -80,6 +95,25 @@ describe('identity-access: o que só um banco real prova', () => {
     await seedRoles(prisma, 1, [1, 2]);
     await seedRoles(prisma, 2, [3]);
     await seedUsers(prisma, 1, [1]);
+  });
+
+  it('ligar a um membro de OUTRA igreja é "membro não encontrado" (chave estrangeira composta, ADR 0026)', async () => {
+    // O membro existe, mas na igreja 2 (congregação 2); o usuário 1 é da igreja 1.
+    await prisma.member.create({
+      data: {
+        id: memberRef(1),
+        organizationId: orgId(2),
+        congregationId: congId(2),
+        fullName: 'Membro de fora',
+        nameKey: 'membro de fora',
+      },
+    });
+    const repository = new PrismaUserRepository(prisma);
+    const user = (await repository.findById(userId(1)))!;
+    user.linkMember(memberRef(1));
+    await expect(repository.save(user)).rejects.toBeInstanceOf(
+      LinkedMemberNotFoundError,
+    );
   });
 
   describe('o banco protege as regras mesmo quando o domínio é contornado', () => {

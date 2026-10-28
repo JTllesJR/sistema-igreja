@@ -6,9 +6,10 @@ import {
   AdministratorScopeError,
   CongregationUnavailableError,
   EmailAlreadyRegisteredError,
+  MemberAlreadyLinkedError,
   RoleNotFoundError,
 } from '../domain/errors.js';
-import { anEmail } from '../domain/testing/fixtures.js';
+import { anEmail, memberRef } from '../domain/testing/fixtures.js';
 import { CreateUserUseCase } from './create-user.use-case.js';
 import {
   CONGREGATION,
@@ -36,10 +37,32 @@ async function setup() {
     name = 'Maria da Silva',
   ) =>
     useCase.execute(bed.adminContext, { email, name, roleId, congregationId });
-  return { bed, secretary, create };
+  const createLinked = (email: string, memberId: string) =>
+    useCase.execute(bed.adminContext, {
+      email,
+      name: 'Maria da Silva',
+      roleId: secretary.id,
+      congregationId: CONGREGATION,
+      memberId,
+    });
+  return { bed, secretary, create, createLinked };
 }
 
 describe('CreateUserUseCase (POST /users, ADR 0014)', () => {
+  it('já nasce ligado à ficha de membro, se pedido; o mesmo membro não ganha duas contas (ADR 0026)', async () => {
+    const { bed, createLinked } = await setup();
+
+    const result = await createLinked('maria@igreja.com', memberRef(1));
+    expect(result.user.memberId).toBe(memberRef(1));
+    expect(
+      (await bed.users.findByEmail(anEmail('maria@igreja.com')))?.memberId,
+    ).toBe(memberRef(1));
+
+    await expect(
+      createLinked('outra@igreja.com', memberRef(1)),
+    ).rejects.toBeInstanceOf(MemberAlreadyLinkedError);
+  });
+
   it('grava o nome e o devolve; nome inválido barra antes de gravar', async () => {
     const { bed, secretary, create } = await setup();
 
@@ -191,7 +214,11 @@ describe('CreateUserUseCase (POST /users, ADR 0014)', () => {
         action: 'user.created',
         entity: 'user',
         entityId: user.id,
-        metadata: { roleId: secretary.id, congregationId: CONGREGATION },
+        metadata: {
+          roleId: secretary.id,
+          congregationId: CONGREGATION,
+          memberId: null,
+        },
       },
     ]);
     const trail = JSON.stringify(bed.audit.entries);

@@ -7,12 +7,15 @@ import {
   Inject,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   type CreateUserRequest,
   createUserRequestSchema,
+  type LinkMemberRequest,
+  linkMemberRequestSchema,
   type RoleAssignmentRequest,
   roleAssignmentRequestSchema,
   type TemporaryPasswordResponse,
@@ -36,6 +39,7 @@ import { AssignRoleUseCase } from '../../application/assign-role.use-case.js';
 import { CreateUserUseCase } from '../../application/create-user.use-case.js';
 import { DisableUserUseCase } from '../../application/disable-user.use-case.js';
 import { EnableUserUseCase } from '../../application/enable-user.use-case.js';
+import { LinkMemberUseCase } from '../../application/link-member.use-case.js';
 import { ListUsersUseCase } from '../../application/list-users.use-case.js';
 import { ResetPasswordUseCase } from '../../application/reset-password.use-case.js';
 import { ResolveUserDirectoryUseCase } from '../../application/resolve-user-directory.use-case.js';
@@ -64,6 +68,7 @@ export class UsersController {
     @Inject(RevokeRoleUseCase) private readonly revoke: RevokeRoleUseCase,
     @Inject(DisableUserUseCase) private readonly disable: DisableUserUseCase,
     @Inject(EnableUserUseCase) private readonly enable: EnableUserUseCase,
+    @Inject(LinkMemberUseCase) private readonly linkMember: LinkMemberUseCase,
     @Inject(CreateUserUseCase) private readonly create: CreateUserUseCase,
     @Inject(ResetPasswordUseCase) private readonly reset: ResetPasswordUseCase,
     @Inject(ResolveUserDirectoryUseCase)
@@ -202,5 +207,25 @@ export class UsersController {
     @Param('id', idPipe) id: string,
   ): Promise<UserSummary> {
     return this.enable.execute(context, { userId: id });
+  }
+
+  @RequirePermission(ACCESS_MANAGE_USERS, MANAGE)
+  @ApiDoc({
+    summary: 'Liga a conta a uma ficha de membro, ou desliga (memberId nulo).',
+    description:
+      'O membro tem de ser desta igreja (422) e não pode estar ligado a outra conta (409). ADR 0026.',
+    response: userSummarySchema,
+  })
+  @Put(':id/member')
+  changeMember(
+    @CurrentContext() context: RequestContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(linkMemberRequestSchema))
+    body: LinkMemberRequest,
+  ): Promise<UserSummary> {
+    return this.linkMember.execute(context, {
+      userId: id,
+      memberId: body.memberId,
+    });
   }
 }

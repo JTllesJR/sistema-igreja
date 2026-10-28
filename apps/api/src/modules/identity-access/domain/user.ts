@@ -4,7 +4,7 @@ import type {
 } from '../../../shared/domain/identifiers.js';
 import type { Email } from './email.js';
 import { AssignmentNotFoundError, RoleAlreadyAssignedError } from './errors.js';
-import type { RoleId, UserId } from './ids.js';
+import type { MemberRef, RoleId, UserId } from './ids.js';
 import type { PasswordHash } from './password-hash.js';
 import type { PersonName } from './person-name.js';
 import { RoleAssignment } from './role-assignment.js';
@@ -29,6 +29,7 @@ export class User {
   #lockedUntil: Date | null;
   #lastLoginAt: Date | null;
   #name: PersonName | null;
+  #memberId: MemberRef | null;
 
   private constructor(
     readonly id: UserId,
@@ -43,6 +44,7 @@ export class User {
     assignments: readonly RoleAssignment[],
     readonly version: number,
     name: PersonName | null,
+    memberId: MemberRef | null,
   ) {
     this.#status = status;
     this.#mustChangePassword = mustChangePassword;
@@ -52,6 +54,7 @@ export class User {
     this.#lastLoginAt = lastLoginAt;
     this.#assignments = [...assignments];
     this.#name = name;
+    this.#memberId = memberId;
   }
 
   static register(input: {
@@ -63,6 +66,8 @@ export class User {
     mustChangePassword?: boolean;
     /** Obrigatório para quem a tela cria; o administrador criado pela linha de comando pode vir sem (e preencher depois). */
     name?: PersonName | null;
+    /** O membro que esta pessoa é (ADR 0026); opcional. */
+    memberId?: MemberRef | null;
   }): User {
     return new User(
       input.id,
@@ -77,6 +82,7 @@ export class User {
       [],
       0,
       input.name ?? null,
+      input.memberId ?? null,
     );
   }
 
@@ -94,6 +100,8 @@ export class User {
     version: number;
     /** Nulo para quem foi criado antes de o sistema guardar nomes. */
     name: PersonName | null;
+    /** Ausente = sem ligação (ADR 0026). */
+    memberId?: MemberRef | null;
   }): User {
     return new User(
       input.id,
@@ -108,6 +116,7 @@ export class User {
       input.assignments,
       input.version,
       input.name,
+      input.memberId ?? null,
     );
   }
 
@@ -118,6 +127,16 @@ export class User {
 
   rename(name: PersonName): void {
     this.#name = name;
+  }
+
+  /** O membro que esta pessoa é (ADR 0026), ou `null` se a conta não está ligada a uma ficha. */
+  get memberId(): MemberRef | null {
+    return this.#memberId;
+  }
+
+  /** Liga a conta a uma ficha de membro, ou desliga (`null`). Que o membro exista e seja da igreja, o banco garante. */
+  linkMember(memberId: MemberRef | null): void {
+    this.#memberId = memberId;
   }
 
   get status(): UserStatus {

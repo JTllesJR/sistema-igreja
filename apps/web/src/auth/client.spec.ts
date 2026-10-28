@@ -7,6 +7,7 @@ const user = {
   email: 'maria@igreja.com',
   name: null,
   mustChangePassword: false,
+  memberId: null,
   roles: [],
 };
 const loginBody = {

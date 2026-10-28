@@ -4,7 +4,13 @@ import {
 } from '../../../../shared/domain/identifiers.js';
 import { uuidFor } from '../../../../shared/testing/uuid-for.js';
 import { Email } from '../email.js';
-import { RoleId, SessionFamilyId, SessionId, UserId } from '../ids.js';
+import {
+  MemberRef,
+  RoleId,
+  SessionFamilyId,
+  SessionId,
+  UserId,
+} from '../ids.js';
 import { PasswordHash } from '../password-hash.js';
 import { User } from '../user.js';
 
@@ -18,6 +24,9 @@ export const familyId = (n = 1): SessionFamilyId =>
   SessionFamilyId.of(uuidFor(5000 + n));
 
 /** Instante fixo dos testes; o domínio nunca lê o relógio, recebe `now`. */
+/** Membros (do módulo `members`) que o contrato liga a usuários (ADR 0026); no banco, da igreja 1, congregação 1. */
+export const memberRef = (n = 1): MemberRef => MemberRef.of(uuidFor(9000 + n));
+
 export const NOW = new Date('2026-10-20T12:00:00.000Z');
 export const MINUTE = 60_000;
 export const DAY = 24 * 60 * MINUTE;

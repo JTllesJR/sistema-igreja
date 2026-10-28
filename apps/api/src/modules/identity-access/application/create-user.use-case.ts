@@ -4,7 +4,7 @@ import type { RequestContext } from '../../../shared/application/request-context
 import { CongregationId } from '../../../shared/domain/identifiers.js';
 import { Email } from '../domain/email.js';
 import { EmailAlreadyRegisteredError } from '../domain/errors.js';
-import { RoleId, UserId } from '../domain/ids.js';
+import { MemberRef, RoleId, UserId } from '../domain/ids.js';
 import { PersonName } from '../domain/person-name.js';
 import { PlainPassword } from '../domain/plain-password.js';
 import type { RoleRepository } from '../domain/role.repository.js';
@@ -23,6 +23,8 @@ export interface CreateUserCommand {
   roleId: string;
   /** Nulo = o papel vale para a igreja toda. */
   congregationId: string | null;
+  /** Opcional: a ficha de membro desta pessoa (ADR 0026). */
+  memberId?: string | null;
 }
 
 /** O usuário criado e a senha temporária, que só existe neste retorno: no armazenamento fica apenas o hash. */
@@ -60,6 +62,10 @@ export class CreateUserUseCase {
       command.congregationId === null
         ? null
         : CongregationId.of(command.congregationId);
+    const memberId =
+      command.memberId === undefined || command.memberId === null
+        ? null
+        : MemberRef.of(command.memberId);
 
     await resolveAssignableRole(
       this.roles,
@@ -83,6 +89,7 @@ export class CreateUserUseCase {
       ),
       mustChangePassword: true,
       name,
+      memberId,
     });
     user.assignRole(roleId, congregationId);
     await this.users.add(user);
@@ -93,7 +100,7 @@ export class CreateUserUseCase {
       action: 'user.created',
       entity: 'user',
       entityId: user.id,
-      metadata: { roleId, congregationId },
+      metadata: { roleId, congregationId, memberId },
     });
 
     return {

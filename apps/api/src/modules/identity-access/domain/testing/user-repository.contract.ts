@@ -4,6 +4,7 @@ import { Email } from '../email.js';
 import {
   EmailAlreadyRegisteredError,
   LastAdministratorError,
+  MemberAlreadyLinkedError,
   UserNotFoundError,
 } from '../errors.js';
 import { LOGIN_LOCK, User } from '../user.js';
@@ -17,6 +18,7 @@ import {
   after,
   anEmail,
   congId,
+  memberRef,
   orgId,
   roleId,
   userId,
@@ -34,6 +36,7 @@ function snapshot(user: User) {
     lockedUntil: user.lockedUntil?.toISOString() ?? null,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     version: user.version,
+    memberId: user.memberId,
     assignments: user.assignments
       .map((a) => ({ roleId: a.roleId, congregationId: a.congregationId }))
       .sort((a, b) =>
@@ -49,7 +52,8 @@ function snapshot(user: User) {
  *
  * Requisitos do ambiente (por causa de chaves estrangeiras no banco real): devem existir as organizações `orgId(1)` e
  * `orgId(2)`,
- * os papéis `roleId(1)` e `roleId(2)` dessa organização e as congregações `congId(1)` e `congId(2)` dela.
+ * os papéis `roleId(1)` e `roleId(2)` dessa organização, as congregações `congId(1)` e `congId(2)` dela e os membros
+ * `memberRef(1)` e `memberRef(2)` (congregação 1).
  * `makeRepository` deve devolver um repositório SEM usuários a cada chamada.
  */
 export function describeUserRepositoryContract(
@@ -72,6 +76,44 @@ export function describeUserRepositoryContract(
       expect(found).not.toBeNull();
       expect(snapshot(found as User)).toEqual(snapshot(user));
       expect(found?.version).toBe(0);
+    });
+
+    it('a ligação com o membro (ADR 0026) volta igual, troca e desliga no save', async () => {
+      const user = aUser(1);
+      user.linkMember(memberRef(1));
+      await repository.add(user);
+      expect((await repository.findById(userId(1)))?.memberId).toBe(
+        memberRef(1),
+      );
+
+      const loaded = (await repository.findById(userId(1)))!;
+      loaded.linkMember(memberRef(2));
+      await repository.save(loaded);
+      const again = (await repository.findById(userId(1)))!;
+      expect(again.memberId).toBe(memberRef(2));
+
+      again.linkMember(null);
+      await repository.save(again);
+      expect((await repository.findById(userId(1)))?.memberId).toBeNull();
+    });
+
+    it('um membro tem no máximo um usuário: no add e no save', async () => {
+      const first = aUser(1);
+      first.linkMember(memberRef(1));
+      await repository.add(first);
+
+      const second = aUser(2);
+      second.linkMember(memberRef(1));
+      await expect(repository.add(second)).rejects.toBeInstanceOf(
+        MemberAlreadyLinkedError,
+      );
+
+      await repository.add(aUser(2));
+      const loaded = (await repository.findById(userId(2)))!;
+      loaded.linkMember(memberRef(1));
+      await expect(repository.save(loaded)).rejects.toBeInstanceOf(
+        MemberAlreadyLinkedError,
+      );
     });
 
     it('findByEmail encontra pelo e-mail normalizado (caixa e espaços não importam)', async () => {

@@ -4,6 +4,7 @@ import type { OrganizationId } from '../../../../shared/domain/identifiers.js';
 import {
   EmailAlreadyRegisteredError,
   LastAdministratorError,
+  MemberAlreadyLinkedError,
   UserNotFoundError,
 } from '../errors.js';
 import type { RoleId, UserId } from '../ids.js';
@@ -28,8 +29,24 @@ export class InMemoryUserRepository implements UserRepository {
     if ([...this.#store.values()].some((u) => u.email.equals(user.email))) {
       return Promise.reject(new EmailAlreadyRegisteredError());
     }
+    if (this.#memberTaken(user)) {
+      return Promise.reject(new MemberAlreadyLinkedError());
+    }
     this.#store.set(user.id, copyOf(user, user.version));
     return Promise.resolve();
+  }
+
+  /** O mesmo membro em outro usuário da igreja (o índice único do banco). */
+  #memberTaken(user: User): boolean {
+    return (
+      user.memberId !== null &&
+      [...this.#store.values()].some(
+        (other) =>
+          other.id !== user.id &&
+          other.organizationId === user.organizationId &&
+          other.memberId === user.memberId,
+      )
+    );
   }
 
   listByOrganization(organizationId: OrganizationId): Promise<User[]> {
@@ -83,6 +100,9 @@ export class InMemoryUserRepository implements UserRepository {
     if (stored.version !== user.version) {
       return Promise.reject(new ConcurrencyConflictError());
     }
+    if (this.#memberTaken(user)) {
+      return Promise.reject(new MemberAlreadyLinkedError());
+    }
     this.#store.set(user.id, copyOf(user, user.version + 1));
     return Promise.resolve();
   }
@@ -102,5 +122,6 @@ function copyOf(user: User, version: number): User {
     assignments: user.assignments,
     version,
     name: user.name,
+    memberId: user.memberId,
   });
 }

@@ -162,3 +162,20 @@ export class RoleInUseError extends DomainError {
     );
   }
 }
+
+/** O membro a ligar não existe nesta igreja (a chave estrangeira recusou, ADR 0026). */
+export class LinkedMemberNotFoundError extends DomainError {
+  constructor() {
+    super('identity.member_not_found', 'Membro não encontrado nesta igreja.');
+  }
+}
+
+/** Um membro tem no máximo um usuário (ADR 0026). */
+export class MemberAlreadyLinkedError extends DomainError {
+  constructor() {
+    super(
+      'identity.member_already_linked',
+      'Este membro já tem acesso ao sistema por outro usuário.',
+    );
+  }
+}

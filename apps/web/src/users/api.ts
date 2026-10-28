@@ -30,6 +30,8 @@ export interface UsersApi {
   revokeRole(id: string, request: RoleAssignmentRequest): Promise<UserSummary>;
   disable(id: string): Promise<UserSummary>;
   enable(id: string): Promise<UserSummary>;
+  /** Liga a conta a uma ficha de membro, ou desliga com `null` (ADR 0026). */
+  linkMember(id: string, memberId: string | null): Promise<UserSummary>;
   resetPassword(id: string): Promise<TemporaryPasswordResponse>;
   /** Troca ids por e-mails (ADR 0020): só os pedidos, até 50. Para mostrar quem pediu ou aprovou. */
   directory(ids: readonly string[]): Promise<UserDirectoryEntry[]>;
@@ -91,5 +93,11 @@ export function createUsersApi(api: AuthorizedApi): UsersApi {
     enable: (id) => post(path(id, '/enable'), userSummarySchema),
     resetPassword: (id) =>
       post(path(id, '/reset-password'), temporaryPasswordResponseSchema),
+    linkMember: (id, memberId) =>
+      api.request(
+        path(id, '/member'),
+        { method: 'PUT', body: { memberId } },
+        userSummarySchema,
+      ),
   };
 }

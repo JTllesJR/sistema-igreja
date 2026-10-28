@@ -10,6 +10,7 @@ const user = {
   email: 'a@b.com',
   name: null,
   mustChangePassword: false,
+  memberId: null,
   roles: [],
 };
 const client = (): AuthClient => ({
