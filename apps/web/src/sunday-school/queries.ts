@@ -3,6 +3,7 @@ import type {
   CreateClassRequest,
   CreateStudentRequest,
   MoveStudentRequest,
+  RecordClassRequest,
   StartTermRequest,
   UpdateClassRequest,
   UpdateGuestRequest,
@@ -71,6 +72,36 @@ export function useMemberSearch(
   });
 }
 
+export function useLessons(congregationId: string | null) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'lessons', congregationId],
+    queryFn: () => sundaySchool.lessons(congregationId!),
+    enabled: congregationId !== null,
+  });
+}
+
+/** O domingo com a chamada: tem nomes de alunos (leitura registrada), então é tratado como dado sensível. */
+export function useLesson(congregationId: string | null, date: string) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'lesson', congregationId, date],
+    queryFn: () => sundaySchool.lesson(congregationId!, date),
+    enabled: congregationId !== null,
+    ...SENSITIVE,
+  });
+}
+
+export function useReport(congregationId: string | null, date: string) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'report', congregationId, date],
+    queryFn: () => sundaySchool.report(congregationId!, date),
+    enabled: congregationId !== null,
+    ...SENSITIVE,
+  });
+}
+
 /** Mutações; cada uma invalida toda a EBD (classes, alunos e mandatos se cruzam nas telas). */
 export function useSundaySchoolMutations() {
   const { sundaySchool } = useApis();
@@ -109,6 +140,27 @@ export function useSundaySchoolMutations() {
     }),
     startTerm: useMutation({
       mutationFn: (r: StartTermRequest) => sundaySchool.startTerm(r),
+      ...on,
+    }),
+    recordClass: useMutation({
+      mutationFn: (i: {
+        date: string;
+        classId: string;
+        request: RecordClassRequest;
+      }) => sundaySchool.recordClass(i.date, i.classId, i.request),
+      ...on,
+    }),
+    closeLesson: useMutation({
+      mutationFn: (i: { congregationId: string; date: string }) =>
+        sundaySchool.closeLesson(i.congregationId, i.date),
+      ...on,
+    }),
+    reopenLesson: useMutation({
+      mutationFn: (i: {
+        congregationId: string;
+        date: string;
+        reason: string;
+      }) => sundaySchool.reopenLesson(i.congregationId, i.date, i.reason),
       ...on,
     }),
     endTerm: useMutation({

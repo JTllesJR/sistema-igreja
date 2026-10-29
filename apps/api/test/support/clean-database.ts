@@ -11,6 +11,9 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "financial_entry"');
   await prisma.calendarEventOverride.deleteMany();
   await prisma.calendarEvent.deleteMany();
+  await prisma.sundaySchoolAttendance.deleteMany();
+  await prisma.sundaySchoolLessonClass.deleteMany();
+  await prisma.sundaySchoolLesson.deleteMany();
   await prisma.sundaySchoolTerm.deleteMany();
   await prisma.sundaySchoolEnrollment.deleteMany();
   await prisma.sundaySchoolStudent.deleteMany();

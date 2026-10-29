@@ -6,6 +6,7 @@
  */
 export { SundaySchoolModule } from './sunday-school.module.js';
 export {
+  SUNDAY_SCHOOL_CLOSE,
   SUNDAY_SCHOOL_PERMISSIONS,
   SUNDAY_SCHOOL_READ,
   SUNDAY_SCHOOL_WRITE,

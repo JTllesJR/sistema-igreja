@@ -6,6 +6,8 @@ import { AprovacoesPage } from './pages/AprovacoesPage';
 import { AuditoriaPage } from './pages/AuditoriaPage';
 import { EbdCargosPage } from './pages/EbdCargosPage';
 import { EbdClassePage } from './pages/EbdClassePage';
+import { EbdDomingoPage } from './pages/EbdDomingoPage';
+import { EbdRelatorioPage } from './pages/EbdRelatorioPage';
 import { EbdPage } from './pages/EbdPage';
 import { EventoFormPage } from './pages/EventoFormPage';
 import { EventoPage } from './pages/EventoPage';
@@ -97,6 +99,11 @@ export function App() {
             <Route path="ebd" element={<EbdPage />} />
             <Route path="ebd/classes/:id" element={<EbdClassePage />} />
             <Route path="ebd/cargos" element={<EbdCargosPage />} />
+            <Route path="ebd/domingos/:date" element={<EbdDomingoPage />} />
+            <Route
+              path="ebd/domingos/:date/relatorio"
+              element={<EbdRelatorioPage />}
+            />
             <Route path="congregacoes" element={<CongregacoesPage />} />
             <Route path="congregacoes/nova" element={<CongregacaoFormPage />} />
             <Route

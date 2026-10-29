@@ -1,26 +1,33 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConcurrencyConflictError } from '../../../../shared/domain/concurrency-conflict.error.js';
+import { ActorId } from '../../../../shared/domain/identifiers.js';
+import { uuidFor } from '../../../../shared/testing/uuid-for.js';
 import {
   ClassNameInUseError,
   ClassNotFoundError,
+  LessonNotFoundError,
   StudentAlreadyExistsError,
   StudentNotFoundError,
   TermNotFoundError,
 } from '../errors.js';
+import type { Lesson } from '../lesson.js';
 import type { Student } from '../student.js';
 import type {
   ClassRepository,
+  LessonRepository,
   StudentRepository,
   TermRepository,
 } from '../sunday-school.repositories.js';
 import {
   aClass,
   aGuest,
+  aLesson,
   aMember,
   aTerm,
   classId,
   congId,
   day,
+  lessonId,
   orgId,
   studentId,
   termId,
@@ -30,6 +37,7 @@ export interface SundaySchoolRepositories {
   classes: ClassRepository;
   students: StudentRepository;
   terms: TermRepository;
+  lessons: LessonRepository;
 }
 
 const studentSnapshot = (s: Student) => ({
@@ -225,6 +233,159 @@ export function describeSundaySchoolRepositoriesContract(
         await expect(repos.terms.save(aTerm(9))).rejects.toBeInstanceOf(
           TermNotFoundError,
         );
+      });
+    });
+
+    describe('domingos', () => {
+      const actor = ActorId.of(uuidFor(900));
+      const lessonSnapshot = (l: Lesson) => ({
+        id: l.id,
+        date: l.date.value,
+        status: l.status,
+        closedBy: l.closedBy,
+        reopenReason: l.reopenReason,
+        records: [...l.records.entries()]
+          .map(([classId, r]) => ({
+            classId,
+            visitors: r.visitors,
+            offeringCents: r.offeringCents,
+            present: [...r.presentStudentIds].sort(),
+          }))
+          .sort((a, b) => a.classId.localeCompare(b.classId)),
+      });
+      const enrolled = new Set([studentId(1), studentId(2)]);
+
+      beforeEach(async () => {
+        await repos.students.add(aGuest(1));
+        await repos.students.add(aGuest(2));
+      });
+
+      it('add + findByDate devolvem o domingo com os lançamentos; a mesma data duas vezes é conflito', async () => {
+        const lesson = aLesson(1, '2026-10-04');
+        lesson.record(
+          classId(1),
+          {
+            presentStudentIds: [studentId(1), studentId(2)],
+            visitors: 3,
+            offeringCents: 1500,
+          },
+          enrolled,
+        );
+        lesson.record(
+          classId(2),
+          { presentStudentIds: [], visitors: 1, offeringCents: 0 },
+          enrolled,
+        );
+        await repos.lessons.add(lesson);
+
+        const found = await repos.lessons.findByDate(
+          orgId(1),
+          congId(1),
+          '2026-10-04',
+        );
+        expect(found && lessonSnapshot(found)).toEqual(lessonSnapshot(lesson));
+        expect(found?.version).toBe(0);
+        expect(
+          await repos.lessons.findByDate(orgId(1), congId(2), '2026-10-04'),
+        ).toBeNull();
+        expect(
+          await repos.lessons.findByDate(orgId(2), congId(1), '2026-10-04'),
+        ).toBeNull();
+
+        await expect(
+          repos.lessons.add(aLesson(2, '2026-10-04')),
+        ).rejects.toBeInstanceOf(ConcurrencyConflictError);
+      });
+
+      it('save grava fechamento, reabertura e lançamento novo; versão velha é conflito', async () => {
+        await repos.lessons.add(aLesson(1, '2026-10-04'));
+        const first = (await repos.lessons.findByDate(
+          orgId(1),
+          congId(1),
+          '2026-10-04',
+        ))!;
+        const stale = (await repos.lessons.findByDate(
+          orgId(1),
+          congId(1),
+          '2026-10-04',
+        ))!;
+        first.record(
+          classId(1),
+          {
+            presentStudentIds: [studentId(2)],
+            visitors: 0,
+            offeringCents: 990,
+          },
+          enrolled,
+        );
+        first.close(actor, new Date('2026-10-04T12:00:00Z'));
+        await repos.lessons.save(first);
+
+        const closed = (await repos.lessons.findByDate(
+          orgId(1),
+          congId(1),
+          '2026-10-04',
+        ))!;
+        expect(closed.version).toBe(1);
+        expect(lessonSnapshot(closed)).toEqual(lessonSnapshot(first));
+        expect(closed.closedAt?.toISOString()).toBe('2026-10-04T12:00:00.000Z');
+
+        closed.reopen('Faltou a oferta');
+        closed.record(
+          classId(1),
+          { presentStudentIds: [], visitors: 2, offeringCents: 0 },
+          enrolled,
+        );
+        await repos.lessons.save(closed);
+        const reopened = (await repos.lessons.findByDate(
+          orgId(1),
+          congId(1),
+          '2026-10-04',
+        ))!;
+        expect(lessonSnapshot(reopened)).toEqual(lessonSnapshot(closed));
+
+        stale.record(
+          classId(2),
+          { presentStudentIds: [], visitors: 1, offeringCents: 0 },
+          enrolled,
+        );
+        await expect(repos.lessons.save(stale)).rejects.toBeInstanceOf(
+          ConcurrencyConflictError,
+        );
+        await expect(
+          repos.lessons.save(aLesson(9, '2026-12-25')),
+        ).rejects.toBeInstanceOf(LessonNotFoundError);
+      });
+
+      it('o anterior é o último ANTES com lançamento; a lista vem do mais recente', async () => {
+        const withRecord = (n: number, date: string) => {
+          const l = aLesson(n, date);
+          l.record(
+            classId(1),
+            { presentStudentIds: [], visitors: 1, offeringCents: 0 },
+            enrolled,
+          );
+          return l;
+        };
+        await repos.lessons.add(withRecord(1, '2026-09-20'));
+        await repos.lessons.add(withRecord(2, '2026-09-27'));
+        await repos.lessons.add(aLesson(3, '2026-10-01')); // sem lançamento: não conta
+        await repos.lessons.add(withRecord(4, '2026-10-11'));
+        // Outra congregação, mais perto da data: não pode ser o "anterior" da congregação 1.
+        await repos.lessons.add(aLesson(6, '2026-09-30', { congregation: 2 }));
+
+        expect(
+          (await repos.lessons.findPrevious(orgId(1), congId(1), '2026-10-04'))
+            ?.id,
+        ).toBe(lessonId(2));
+        expect(
+          await repos.lessons.findPrevious(orgId(1), congId(1), '2026-09-20'),
+        ).toBeNull();
+        expect(
+          (await repos.lessons.listRecent(orgId(1), congId(1), 3)).map(
+            (l) => l.date.value,
+          ),
+        ).toEqual(['2026-10-11', '2026-10-01', '2026-09-27']);
       });
     });
   });

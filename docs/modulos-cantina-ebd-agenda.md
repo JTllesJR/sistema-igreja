@@ -44,7 +44,8 @@ contrato em todo repositório.
 
 **Em andamento** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)), com as respostas da igreja de 2026-10-27: caixa próprio (o
 Tesoureiro consulta, a EBD não vê o financeiro), chamada por nome, revistas distribuídas, não membro só com nome e telefone, por
-congregação. Fatia 1 (cadastros) entregue; faltam o domingo com o Relatório Dominical e o caixa com as revistas.
+congregação. Fatias 1 (cadastros) e 2 (o domingo e o Relatório Dominical) entregues; falta o caixa com as revistas. O sistema não
+exige que a data seja um domingo: a EBD pode acontecer em outro dia, e o relatório usa a data lançada.
 
 ## Agenda (AGE-01 a 07 e relatórios AGE-R-01 a 03)
 

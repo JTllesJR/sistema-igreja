@@ -68,3 +68,25 @@ export function validateStudent(form: StudentForm): FieldErrors {
   }
   return errors;
 }
+
+/** O domingo de hoje, ou o último que passou ("2026-10-28", uma quarta, dá "2026-10-25"). Conta em UTC só como régua. */
+export function lastSunday(today: string): string {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+
+/** "04/10/2026". */
+export const brDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/** O título EXATO que a igreja pediu (documento complementar, Relatório Dominical). */
+export const reportTitle = (churchName: string, date: string) =>
+  `Relatório da Escola Dominical da ${churchName}. Dia ${brDate(date)}.`;
+
+/** A diferença para o domingo anterior, como se lê em voz alta: "+2", "−1", "=". */
+export function delta(current: number, previous: number | undefined): string {
+  if (previous === undefined) return '';
+  const diff = current - previous;
+  if (diff === 0) return '=';
+  return diff > 0 ? `+${diff}` : `−${-diff}`;
+}

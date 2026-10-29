@@ -1,19 +1,25 @@
 import { ConcurrencyConflictError } from '../../../../shared/domain/concurrency-conflict.error.js';
-import type { OrganizationId } from '../../../../shared/domain/identifiers.js';
+import type {
+  CongregationId,
+  OrganizationId,
+} from '../../../../shared/domain/identifiers.js';
 import { comparisonKey } from '../../../../shared/domain/text.js';
 import {
   ClassNameInUseError,
   ClassNotFoundError,
+  LessonNotFoundError,
   StudentAlreadyExistsError,
   StudentNotFoundError,
   TermNotFoundError,
 } from '../errors.js';
 import type { ClassId, StudentId, TermId } from '../ids.js';
+import { Lesson } from '../lesson.js';
 import { SchoolClass } from '../school-class.js';
 import { Student } from '../student.js';
 import type {
   ClassRepository,
   CongregationScope,
+  LessonRepository,
   StudentRepository,
   TermRepository,
 } from '../sunday-school.repositories.js';
@@ -206,6 +212,94 @@ export class InMemoryTermRepository implements TermRepository {
         .all()
         .filter((t) => inScope(t, organizationId, scope))
         .sort((a, b) => a.from.value.localeCompare(b.from.value)),
+    );
+  }
+}
+
+const copyLesson = (l: Lesson, version: number) =>
+  Lesson.restore({
+    id: l.id,
+    organizationId: l.organizationId,
+    congregationId: l.congregationId,
+    date: l.date,
+    records: new Map(
+      [...l.records].map(([classId, r]) => [
+        classId,
+        { ...r, presentStudentIds: [...r.presentStudentIds] },
+      ]),
+    ),
+    status: l.status,
+    closedBy: l.closedBy,
+    closedAt: l.closedAt,
+    reopenReason: l.reopenReason,
+    version,
+  });
+
+export class InMemoryLessonRepository implements LessonRepository {
+  readonly #store = new Store<Lesson>(
+    copyLesson,
+    () => new LessonNotFoundError(),
+  );
+
+  #of(organizationId: OrganizationId, congregationId: string) {
+    return this.#store
+      .all()
+      .filter(
+        (l) =>
+          l.organizationId === organizationId &&
+          l.congregationId === congregationId,
+      );
+  }
+
+  add(lesson: Lesson): Promise<void> {
+    if (
+      this.#of(lesson.organizationId, lesson.congregationId).some(
+        (l) => l.date.value === lesson.date.value,
+      )
+    ) {
+      return Promise.reject(new ConcurrencyConflictError());
+    }
+    this.#store.add(lesson);
+    return Promise.resolve();
+  }
+
+  save(lesson: Lesson): Promise<void> {
+    return this.#store.save(lesson);
+  }
+
+  findByDate(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: string,
+  ) {
+    return Promise.resolve(
+      this.#of(organizationId, congregationId).find(
+        (l) => l.date.value === date,
+      ) ?? null,
+    );
+  }
+
+  findPrevious(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: string,
+  ) {
+    return Promise.resolve(
+      this.#of(organizationId, congregationId)
+        .filter((l) => l.date.value < date && l.records.size > 0)
+        .sort((a, b) => b.date.value.localeCompare(a.date.value))[0] ?? null,
+    );
+  }
+
+  listRecent(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    limit: number,
+  ) {
+    return Promise.resolve(
+      this.#of(organizationId, congregationId)
+        .sort((a, b) => b.date.value.localeCompare(a.date.value))
+        .slice(0, limit),
     );
   }
 }

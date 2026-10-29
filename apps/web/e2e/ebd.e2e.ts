@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { loginAs, menu, readRun, type RunData, visit } from './support';
+import {
+  dayFromToday,
+  loginAs,
+  menu,
+  readRun,
+  type RunData,
+  visit,
+} from './support';
 
 /*
  * Fatia 8: EBD, cadastros (ADR 0025). Roda depois de `agenda.e2e.ts` e parte da Ana Teste (membro da Sede, da semente).
@@ -136,4 +143,81 @@ test('E3 · Dirigente da Norte: só a EBD da Norte', async ({ page }) => {
   await expect(main(page)).toContainText('da Congregação Norte');
   await expect(main(page)).toContainText('Nenhuma classe ainda.');
   await expect(page.getByLabel('Congregação')).toHaveCount(0);
+});
+
+test('E4 · Secretária da EBD: o domingo, a chamada, o fechamento e o Relatório Dominical', async ({
+  page,
+}) => {
+  // Os alunos foram matriculados hoje (E1): o domingo é de hoje, para eles estarem na chamada.
+  const today = dayFromToday(0);
+  const br = today.split('-').reverse().join('/');
+  const adultos = page.getByRole('region', { name: 'Classe Adultos' });
+  const jovens = page.getByRole('region', { name: 'Classe Jovens' });
+  await loginAs(page, run, 'EBD');
+
+  await test.step('E4.1 abre o domingo e lança as duas classes', async () => {
+    await visit(page, '/ebd');
+    await page.getByLabel('Data', { exact: true }).fill(today);
+    await page.getByRole('button', { name: 'Abrir o domingo' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: `Domingo ${br}` }),
+    ).toBeVisible();
+
+    await adultos.getByLabel('Ana Teste').check();
+    await adultos.getByLabel('Visitantes').fill('2');
+    await adultos.getByLabel('Oferta (R$)').fill('15,00');
+    await adultos.getByRole('button', { name: 'Salvar a classe' }).click();
+    await expect(main(page)).toContainText('Classe Adultos lançada.');
+
+    await jovens.getByLabel('Visitante E2E').check();
+    await jovens.getByRole('button', { name: 'Salvar a classe' }).click();
+    await expect(main(page)).toContainText('Classe Jovens lançada.');
+    await expect(adultos).toContainText('1 de 1 presentes');
+  });
+
+  await test.step('E4.2 fecha: nada mais se lança', async () => {
+    await page.getByRole('button', { name: 'Fechar o domingo' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Fechar' })
+      .click();
+    await expect(main(page)).toContainText(`Domingo ${br} fechado.`);
+    await expect(
+      adultos.getByRole('button', { name: 'Salvar a classe' }),
+    ).toHaveCount(0);
+    await expect(adultos.getByLabel('Ana Teste')).toBeDisabled();
+  });
+
+  await test.step('E4.3 o Relatório Dominical com o título exato, a diretoria e o quadro', async () => {
+    await page.getByRole('link', { name: 'Relatório Dominical' }).click();
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: `Relatório da Escola Dominical da Assembleia de Deus em Santa Alexandrina. Dia ${br}.`,
+      }),
+    ).toBeVisible();
+    await expect(main(page)).toContainText('1º superintendente: Ana Teste');
+    const total = page.getByRole('row', { name: /^Total/ });
+    // 2 matriculados, 2 presentes, 0 ausentes, 2 visitantes, total 4, R$ 15,00.
+    await expect(total).toContainText(/2\s*2\s*0\s*2\s*4/);
+    await expect(total).toContainText('15,00');
+    await expect(main(page)).toContainText('Primeiro domingo com lançamentos');
+  });
+
+  await test.step('E4.4 reabre com motivo', async () => {
+    await page.getByRole('link', { name: 'Voltar para o domingo' }).click();
+    await page.getByRole('button', { name: 'Reabrir' }).click();
+    await page
+      .getByRole('dialog')
+      .getByLabel('Motivo')
+      .fill('Faltou um visitante');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Reabrir' })
+      .click();
+    await expect(main(page)).toContainText('Reaberto: Faltou um visitante');
+    await expect(
+      adultos.getByRole('button', { name: 'Salvar a classe' }),
+    ).toBeVisible();
+  });
 });

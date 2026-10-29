@@ -82,6 +82,8 @@ describe('statusForDomainError (código de domínio -> status HTTP)', () => {
       'sunday_school.congregation_unavailable': 422,
       'sunday_school.member_unavailable': 422,
       'sunday_school.term_overlap': 422,
+      'sunday_school.lesson_not_found': 404,
+      'sunday_school.lesson_closed': 422,
       'audit.access_denied': 403,
       'identity.invalid_credentials': 401,
       'identity.session_invalid': 401,

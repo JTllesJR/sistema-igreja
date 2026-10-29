@@ -1,18 +1,22 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useSession } from '../auth/SessionProvider';
 import { ApiError } from '../auth/http';
 import {
   CongregationSelect,
   useCongregationChoice,
 } from '../sunday-school/CongregationChoice';
+import { today } from '../finance/logic';
+import { brDate, lastSunday } from '../sunday-school/logic';
 import {
   useClasses,
+  useLessons,
   useStudents,
   useSundaySchoolMutations,
 } from '../sunday-school/queries';
 import { ErrorAlert, Field } from '../ui/Field';
+import { formatMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
   cardClass,
@@ -26,7 +30,7 @@ const errorText = (error: unknown) =>
     ? error.message
     : 'Não foi possível concluir. Tente novamente.';
 
-/** EBD-C-01: as classes da EBD de uma congregação, com quantos alunos cada uma tem, e o caminho para os cargos. */
+/** EBD-C-01 e EBD-01: as classes da EBD de uma congregação (com quantos alunos), os domingos e o caminho para os cargos. */
 export function EbdPage() {
   const session = useSession();
   if (session.status !== 'authenticated') return null;
@@ -114,7 +118,78 @@ function EbdScreen({ user }: { user: CurrentUser }) {
           {choice.canWrite && <NewClassForm congregationId={congregationId} />}
         </section>
       )}
+
+      {congregationId !== null && (
+        <LessonsSection congregationId={congregationId} />
+      )}
     </div>
+  );
+}
+
+/** EBD-01: abrir um domingo (o de hoje ou o último, por padrão) e os domingos recentes, abertos ou fechados. */
+function LessonsSection({ congregationId }: { congregationId: string }) {
+  const navigate = useNavigate();
+  const lessons = useLessons(congregationId);
+  const [date, setDate] = useState(() => lastSunday(today()));
+  const link = (d: string) =>
+    `/ebd/domingos/${d}?congregacao=${congregationId}`;
+
+  return (
+    <section aria-labelledby="domingos" className={cardClass}>
+      <h2 id="domingos" className="text-lg font-semibold">
+        Domingos
+      </h2>
+      <form
+        className="mt-3 flex flex-wrap items-end gap-2"
+        aria-label="Abrir um domingo"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(date)) void navigate(link(date));
+        }}
+      >
+        <Field id="domingo-data" label="Data">
+          {(props) => (
+            <input
+              {...props}
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <button type="submit" className={primaryButtonClass}>
+          Abrir o domingo
+        </button>
+      </form>
+      {lessons.data && lessons.data.length > 0 && (
+        <ul
+          aria-label="Domingos recentes"
+          className="mt-4 divide-y divide-hairline"
+        >
+          {lessons.data.map((l) => (
+            <li
+              key={l.date}
+              className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+            >
+              <Link
+                to={link(l.date)}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                {brDate(l.date)}
+              </Link>
+              <span className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                {l.present} presentes · {l.visitors} visitantes ·{' '}
+                {formatMoney(l.offeringCents)}
+                <Badge tone={l.status === 'CLOSED' ? 'done' : 'wait'}>
+                  {l.status === 'CLOSED' ? 'Fechado' : 'Aberto'}
+                </Badge>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

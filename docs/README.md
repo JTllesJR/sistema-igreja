@@ -168,10 +168,13 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   (semanal, mensal, anual) com exceção por data, aviso de conflito de local e horário, visões de semana, mês e ano com filtros e
   a versão para imprimir como relatório do período. Teste de contrato, de integração e de ponta a ponta (`--project agenda`).
   Ficam para depois: notificações (AGE-06), agenda pública (AGE-07) e exportação em Excel.
+- 🟡 **EBD, fatia 2 de 3: o domingo** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)): chamada por nome em cada classe (só
+  quem estava matriculado na data), visitantes e oferta; fechamento pelo secretário (`sunday-school:close`) e reabertura com
+  motivo; Relatório Dominical com o título exato, os cargos vigentes na data e a comparação com o domingo anterior.
 - 🟡 **EBD, fatia 1 de 3: cadastros** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)): classes (arquivar em vez de apagar),
   alunos membros (só o id; o nome vem do cadastro de membros, com a leitura auditada) e não membros (nome e telefone, anonimizáveis),
   matrícula com histórico, professores por classe e mandatos dos cargos sem sobreposição. Papel padrão novo **Secretário da EBD**,
-  sem nada do financeiro. Faltam a fatia 2 (domingo, chamada, fechamento e Relatório Dominical) e a 3 (caixa e revistas).
+  sem nada do financeiro. Falta a fatia 3 (caixa e revistas).
 - ✅ **Usuário ligado ao membro** ([ADR 0026](adr/0026-usuario-ligado-ao-membro.md)): a conta pode apontar para a ficha da
   pessoa (opcional; um membro, no máximo uma conta). "Dar acesso ao sistema" na ficha, "Ligar a um membro" na lista de usuários,
   e `memberId` no `/auth/me` para as próximas telas de "meus dados".

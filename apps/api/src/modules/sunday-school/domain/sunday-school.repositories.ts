@@ -5,6 +5,7 @@ import type {
 import type { ClassId, StudentId, TermId } from './ids.js';
 import type { SchoolClass } from './school-class.js';
 import type { Student } from './student.js';
+import type { Lesson } from './lesson.js';
 import type { Term } from './term.js';
 
 /** `null` = todas as congregações da igreja; lista vazia = nenhuma. */
@@ -57,4 +58,28 @@ export interface TermRepository {
     organizationId: OrganizationId,
     scope: CongregationScope,
   ): Promise<Term[]>;
+}
+
+export interface LessonRepository {
+  /** Um domingo por congregação e data: repetido = `ConcurrencyConflictError` (outra pessoa abriu o mesmo domingo). */
+  add(lesson: Lesson): Promise<void>;
+  /** Grava situação e lançamentos das classes (substitui os lançamentos). */
+  save(lesson: Lesson): Promise<void>;
+  findByDate(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: string,
+  ): Promise<Lesson | null>;
+  /** O último domingo ANTES de `date` que tem algum lançamento (a comparação do Relatório Dominical). */
+  findPrevious(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: string,
+  ): Promise<Lesson | null>;
+  /** Os domingos mais recentes primeiro. */
+  listRecent(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    limit: number,
+  ): Promise<Lesson[]>;
 }

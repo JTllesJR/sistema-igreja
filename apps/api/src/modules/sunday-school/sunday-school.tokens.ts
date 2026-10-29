@@ -7,3 +7,5 @@ export const CONGREGATION_DIRECTORY = Symbol(
 );
 export const MEMBER_DIRECTORY = Symbol('SundaySchoolMemberDirectory');
 export const ID_GENERATOR = Symbol('SundaySchoolIdGenerator');
+export const LESSON_REPOSITORY = Symbol('SundaySchoolLessonRepository');
+export const CLOCK = Symbol('SundaySchoolClock');

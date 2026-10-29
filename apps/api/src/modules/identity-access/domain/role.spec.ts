@@ -19,6 +19,7 @@ import {
 } from '../../calendar/calendar.permissions.js';
 import { ORGANIZATION_READ } from '../../organization/organization.permissions.js';
 import {
+  SUNDAY_SCHOOL_CLOSE,
   SUNDAY_SCHOOL_READ,
   SUNDAY_SCHOOL_WRITE,
 } from '../../sunday-school/sunday-school.permissions.js';
@@ -128,6 +129,7 @@ describe('Role', () => {
         'members:read',
         'members:write',
         'organization:read',
+        'sunday-school:close',
         'sunday-school:read',
         'sunday-school:write',
       ]);
@@ -175,6 +177,7 @@ describe('Role', () => {
       expect(role.isSystem).toBe(true);
       expect(permissionsOf(role)).toEqual([
         'organization:read',
+        'sunday-school:close',
         'sunday-school:read',
         'sunday-school:write',
       ]);
@@ -225,6 +228,7 @@ describe('Role', () => {
           CALENDAR_WRITE,
           SUNDAY_SCHOOL_READ,
           SUNDAY_SCHOOL_WRITE,
+          SUNDAY_SCHOOL_CLOSE,
         ]),
       );
     });

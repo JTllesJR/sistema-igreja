@@ -135,7 +135,7 @@ export const casosDeUso: readonly CasoDeUso[] = [
   {
     id: 'EBD-C',
     titulo:
-      'EBD: classes, alunos, matrícula, professores e cargos com mandato (faltam o domingo, o relatório e o caixa)',
+      'EBD: cadastros, chamada do domingo, fechamento e Relatório Dominical (faltam o caixa e as revistas)',
     modulo: 'EBD',
     status: 'entregue',
   },

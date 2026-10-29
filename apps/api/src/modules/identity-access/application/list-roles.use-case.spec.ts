@@ -57,6 +57,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
       'members:read',
       'members:write',
       'organization:read',
+      'sunday-school:close',
       'sunday-school:read',
       'sunday-school:write',
     ]);

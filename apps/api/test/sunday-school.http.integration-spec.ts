@@ -224,3 +224,117 @@ describe('EBD: API + PostgreSQL de ponta a ponta', () => {
       .expect(404);
   });
 });
+
+describe('EBD, o domingo: API + PostgreSQL', () => {
+  it('chamada, fechamento, edição recusada, reabertura com motivo e o Relatório Dominical', async () => {
+    const mine = await church('Igreja Central', 'admin@central.com');
+    const other = await church('Outra Igreja', 'admin@outra.com');
+    const server = app.getHttpServer();
+    const sede = mine.headquartersId;
+
+    const adultos = await request(server)
+      .post('/sunday-school/classes')
+      .set(mine.auth)
+      .send({ congregationId: sede, name: 'Adultos' })
+      .expect(201);
+    const ana = await request(server)
+      .post('/members')
+      .set(mine.auth)
+      .send({ congregationId: sede, fullName: 'Ana Souza' })
+      .expect(201);
+    const student = await request(server)
+      .post('/sunday-school/students')
+      .set(mine.auth)
+      .send({
+        congregationId: sede,
+        classId: adultos.body.id,
+        from: '2026-02-01',
+        memberId: ana.body.id,
+        name: null,
+        phone: null,
+      })
+      .expect(201);
+    await request(server)
+      .post('/sunday-school/terms')
+      .set(mine.auth)
+      .send({
+        congregationId: sede,
+        role: 'SUPERINTENDENT_1',
+        memberId: ana.body.id,
+        classId: null,
+        from: '2026-01-01',
+        until: null,
+      })
+      .expect(201);
+
+    const lesson = await request(server)
+      .get('/sunday-school/lessons/2026-10-04')
+      .query({ congregationId: sede })
+      .set(mine.auth)
+      .expect(200);
+    expect(lesson.body.classes[0].students).toEqual([
+      { id: student.body.id, name: 'Ana Souza' },
+    ]);
+
+    const record = (body: object) =>
+      request(server)
+        .put(
+          `/sunday-school/lessons/2026-10-04/classes/${adultos.body.id as string}`,
+        )
+        .set(mine.auth)
+        .send({
+          presentStudentIds: [student.body.id],
+          visitors: 2,
+          offeringCents: 1500,
+          ...body,
+        });
+    await record({}).expect(204);
+    await request(server)
+      .post('/sunday-school/lessons/2026-10-04/close')
+      .set(mine.auth)
+      .send({ congregationId: sede })
+      .expect(204);
+    const refused = await record({ visitors: 5 }).expect(422);
+    expect(refused.body.detail).toContain('já foi fechado');
+
+    await request(server)
+      .post('/sunday-school/lessons/2026-10-04/reopen')
+      .set(mine.auth)
+      .send({ congregationId: sede, reason: 'Faltaram visitantes' })
+      .expect(204);
+    await record({ visitors: 5 }).expect(204);
+
+    const report = await request(server)
+      .get('/sunday-school/lessons/2026-10-04/report')
+      .query({ congregationId: sede })
+      .set(mine.auth)
+      .expect(200);
+    expect(report.body.officers).toEqual([
+      { role: 'SUPERINTENDENT_1', memberName: 'Ana Souza' },
+    ]);
+    expect(report.body.total).toEqual({
+      enrolled: 1,
+      present: 1,
+      absent: 0,
+      visitors: 5,
+      total: 6,
+      offeringCents: 1500,
+    });
+
+    await request(server)
+      .get('/sunday-school/lessons/2026-10-04/report')
+      .query({ congregationId: sede })
+      .set(other.auth)
+      .expect(404);
+
+    const trail = await prisma.auditLog.findMany({
+      where: { action: { startsWith: 'sunday_school.lesson' } },
+    });
+    expect(trail.map((t) => t.action).sort()).toEqual([
+      'sunday_school.lesson_closed',
+      'sunday_school.lesson_reopened',
+      'sunday_school.lesson_viewed',
+    ]);
+    expect(JSON.stringify(trail)).not.toMatch(/Ana|Faltaram/);
+  });
+});

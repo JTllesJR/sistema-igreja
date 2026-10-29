@@ -82,6 +82,7 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
     '/agenda/novo',
     '/ebd',
     '/ebd/cargos',
+    '/ebd/domingos/2026-01-04',
     `/membros/${run.members.ana}`,
     `/membros/${run.members.ana}/editar`,
     '/congregacoes',

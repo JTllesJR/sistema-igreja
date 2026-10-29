@@ -4,7 +4,8 @@ import {
   OrganizationId,
 } from '../../../../shared/domain/identifiers.js';
 import { uuidFor } from '../../../../shared/testing/uuid-for.js';
-import { ClassId, MemberRef, StudentId, TermId } from '../ids.js';
+import { ClassId, LessonId, MemberRef, StudentId, TermId } from '../ids.js';
+import { Lesson } from '../lesson.js';
 import { SchoolClass } from '../school-class.js';
 import { Student } from '../student.js';
 import { Term, type TermRole } from '../term.js';
@@ -91,4 +92,15 @@ export const aTerm = (
     classId: options.classId ?? null,
     from: day(options.from ?? '2026-01-01'),
     until: options.until ? day(options.until) : null,
+  });
+
+export const lessonId = (n: number): LessonId => LessonId.of(uuidFor(9500 + n));
+
+/** Um domingo aberto (igreja 1, congregação 1 salvo pedido). */
+export const aLesson = (n: number, date = '2026-10-04', where: Where = {}) =>
+  Lesson.open({
+    id: lessonId(n),
+    organizationId: orgId(where.organization ?? 1),
+    congregationId: congId(where.congregation ?? 1),
+    date: day(date),
   });

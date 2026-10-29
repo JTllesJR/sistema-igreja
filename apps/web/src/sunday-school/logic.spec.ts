@@ -1,6 +1,13 @@
 import type { TermView } from '@igreja/contracts';
 import { describe, expect, it } from 'vitest';
-import { isActive, officeBoard, validateStudent } from './logic';
+import {
+  delta,
+  isActive,
+  lastSunday,
+  officeBoard,
+  reportTitle,
+  validateStudent,
+} from './logic';
 
 const term = (
   role: TermView['role'],
@@ -71,5 +78,26 @@ describe('aluno novo', () => {
     expect(validateStudent({ ...base, phone: '123' })).toHaveProperty('phone');
     expect(validateStudent({ ...base, phone: '(81) 99999-8888' })).toEqual({});
     expect(validateStudent({ ...base, from: '' })).toHaveProperty('from');
+  });
+});
+
+describe('Relatório Dominical', () => {
+  it('o domingo de referência é hoje (se domingo) ou o último', () => {
+    expect(lastSunday('2026-10-25')).toBe('2026-10-25');
+    expect(lastSunday('2026-10-28')).toBe('2026-10-25');
+    expect(lastSunday('2026-11-01')).toBe('2026-11-01');
+    expect(lastSunday('2026-01-03')).toBe('2025-12-28');
+  });
+
+  it('título exato e diferenças para ler em voz alta', () => {
+    expect(
+      reportTitle('Assembleia de Deus em Santa Alexandrina', '2026-10-04'),
+    ).toBe(
+      'Relatório da Escola Dominical da Assembleia de Deus em Santa Alexandrina. Dia 04/10/2026.',
+    );
+    expect(delta(5, 3)).toBe('+2');
+    expect(delta(3, 5)).toBe('−2');
+    expect(delta(3, 3)).toBe('=');
+    expect(delta(3, undefined)).toBe('');
   });
 });

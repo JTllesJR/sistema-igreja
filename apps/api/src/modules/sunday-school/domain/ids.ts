@@ -21,3 +21,8 @@ export type MemberRef = Brand<string, 'MemberRef'>;
 export const MemberRef = {
   of: (value: string): MemberRef => parseIdentifier<'MemberRef'>(value),
 };
+
+export type LessonId = Brand<string, 'LessonId'>;
+export const LessonId = {
+  of: (value: string): LessonId => parseIdentifier<'LessonId'>(value),
+};

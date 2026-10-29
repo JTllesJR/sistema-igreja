@@ -43,6 +43,7 @@ model Organization {
   financeCategories    FinanceCategory[]
   calendarEvents       CalendarEvent[]
   sundaySchoolClasses  SundaySchoolClass[]
+  sundaySchoolLessons  SundaySchoolLesson[]
   sundaySchoolStudents SundaySchoolStudent[]
   sundaySchoolTerms    SundaySchoolTerm[]
 
@@ -69,6 +70,7 @@ model Congregation {
   financialAccounts    FinancialAccount[]
   calendarEvents       CalendarEvent[]
   sundaySchoolClasses  SundaySchoolClass[]
+  sundaySchoolLessons  SundaySchoolLesson[]
   sundaySchoolStudents SundaySchoolStudent[]
   sundaySchoolTerms    SundaySchoolTerm[]
   eventsFrom           MemberHistoryEvent[]  @relation("EventFromCongregation")
@@ -552,10 +554,11 @@ model SundaySchoolClass {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  congregation Congregation             @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation              @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
   enrollments  SundaySchoolEnrollment[]
   terms        SundaySchoolTerm[]
+  lessons      SundaySchoolLessonClass[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, congregationId, nameKey])
@@ -579,6 +582,7 @@ model SundaySchoolStudent {
   congregation Congregation             @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
   member       Member?                  @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
   enrollments  SundaySchoolEnrollment[]
+  attendance   SundaySchoolAttendance[]
 
   @@unique([organizationId, id])
   /// O mesmo membro uma vez por congregação (os não membros têm member_id nulo, e nulos não colidem).
@@ -633,4 +637,66 @@ model SundaySchoolTerm {
 
   @@index([organizationId, congregationId, startsOn])
   @@map("sunday_school_term")
+}
+
+enum SundaySchoolLessonStatus {
+  OPEN
+  CLOSED
+
+  @@map("sunday_school_lesson_status")
+}
+
+/// O domingo da EBD de uma congregação (um por data). Fechado, nada muda; reabrir guarda o motivo (ADR 0025, item 4).
+model SundaySchoolLesson {
+  id             String                   @id @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  congregationId String                   @map("congregation_id") @db.Uuid
+  date           DateTime                 @db.Date
+  status         SundaySchoolLessonStatus
+  /// Quem fechou (um usuário); só ids, nunca nomes.
+  closedBy       String?                  @map("closed_by") @db.Uuid
+  closedAt       DateTime?                @map("closed_at") @db.Timestamptz(3)
+  reopenReason   String?                  @map("reopen_reason")
+  version        Int                      @default(0)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation              @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  classes      SundaySchoolLessonClass[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, congregationId, date])
+  @@map("sunday_school_lesson")
+}
+
+/// O lançamento de uma classe num domingo: visitantes e oferta (em centavos). Os presentes ficam em sunday_school_attendance.
+model SundaySchoolLessonClass {
+  organizationId String @map("organization_id") @db.Uuid
+  lessonId       String @map("lesson_id") @db.Uuid
+  classId        String @map("class_id") @db.Uuid
+  visitors       Int
+  offeringCents  Int    @map("offering_cents")
+
+  lesson      SundaySchoolLesson       @relation(fields: [organizationId, lessonId], references: [organizationId, id], onDelete: Cascade)
+  schoolClass SundaySchoolClass        @relation(fields: [organizationId, classId], references: [organizationId, id], onDelete: Restrict)
+  attendance  SundaySchoolAttendance[]
+
+  @@id([lessonId, classId])
+  @@unique([organizationId, lessonId, classId])
+  @@map("sunday_school_lesson_class")
+}
+
+/// A chamada por nome: o aluno esteve presente naquela classe naquele domingo. Um aluno, uma classe por domingo.
+model SundaySchoolAttendance {
+  organizationId String @map("organization_id") @db.Uuid
+  lessonId       String @map("lesson_id") @db.Uuid
+  classId        String @map("class_id") @db.Uuid
+  studentId      String @map("student_id") @db.Uuid
+
+  lessonClass SundaySchoolLessonClass @relation(fields: [organizationId, lessonId, classId], references: [organizationId, lessonId, classId], onDelete: Cascade)
+  student     SundaySchoolStudent     @relation(fields: [organizationId, studentId], references: [organizationId, id], onDelete: Restrict)
+
+  @@id([lessonId, studentId])
+  @@map("sunday_school_attendance")
 }

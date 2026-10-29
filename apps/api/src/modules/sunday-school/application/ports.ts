@@ -11,8 +11,10 @@ export interface SundaySchoolAccess {
   /** Congregações cuja EBD o usuário pode VER. `null` = a igreja toda. Lista vazia = nenhuma. */
   readableCongregations(): readonly CongregationId[] | null;
   canRead(congregationId: CongregationId): boolean;
-  /** Pode cadastrar e alterar classes, alunos e mandatos DESTA congregação? */
+  /** Pode cadastrar e alterar classes, alunos e mandatos DESTA congregação, e lançar o domingo? */
   canWrite(congregationId: CongregationId): boolean;
+  /** Pode fechar e reabrir o domingo desta congregação? */
+  canClose(congregationId: CongregationId): boolean;
 }
 
 /** Porta para o módulo `organization` (ADR 0001). `null` = não existe NESTA igreja. */

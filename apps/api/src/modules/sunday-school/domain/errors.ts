@@ -77,3 +77,23 @@ export class TermOverlapError extends DomainError {
     );
   }
 }
+
+/** O domingo está fechado: para mudar, reabra (com a permissão e um motivo, ADR 0025, item 4). */
+export class LessonClosedError extends DomainError {
+  constructor() {
+    super(
+      'sunday_school.lesson_closed',
+      'Este domingo já foi fechado. Para mudar, reabra com um motivo.',
+    );
+  }
+}
+
+/** Não há lançamento da EBD nesta data (nada para fechar, reabrir ou relatar). */
+export class LessonNotFoundError extends DomainError {
+  constructor() {
+    super(
+      'sunday_school.lesson_not_found',
+      'Não há lançamentos da EBD nesta data.',
+    );
+  }
+}

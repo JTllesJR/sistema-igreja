@@ -1,4 +1,7 @@
 import {
+  lessonReportSchema,
+  lessonSchema,
+  lessonSummaryListSchema,
   memberPickListSchema,
   schoolClassListSchema,
   schoolClassSchema,
@@ -8,6 +11,10 @@ import {
   type CreateClassRequest,
   type CreateStudentRequest,
   type EndTermRequest,
+  type LessonReport,
+  type LessonSummary,
+  type LessonView,
+  type RecordClassRequest,
   type MoveStudentRequest,
   type SchoolClassView,
   type StartTermRequest,
@@ -40,10 +47,26 @@ export interface SundaySchoolApi {
   terms(query: SundaySchoolScopeQuery): Promise<TermView[]>;
   startTerm(request: StartTermRequest): Promise<{ id: string }>;
   endTerm(id: string, request: EndTermRequest): Promise<void>;
+  lessons(congregationId: string): Promise<LessonSummary[]>;
+  lesson(congregationId: string, date: string): Promise<LessonView>;
+  recordClass(
+    date: string,
+    classId: string,
+    request: RecordClassRequest,
+  ): Promise<void>;
+  closeLesson(congregationId: string, date: string): Promise<void>;
+  reopenLesson(
+    congregationId: string,
+    date: string,
+    reason: string,
+  ): Promise<void>;
+  report(congregationId: string, date: string): Promise<LessonReport>;
 }
 
 export function createSundaySchoolApi(api: AuthorizedApi): SundaySchoolApi {
   const base = '/sunday-school';
+  const lessonPath = (date: string) =>
+    `${base}/lessons/${encodeURIComponent(date)}`;
   const one = (kind: string, id: string, suffix = '') =>
     `${base}/${kind}/${encodeURIComponent(id)}${suffix}`;
   const send = (url: string, method: string, body?: unknown) =>
@@ -107,5 +130,33 @@ export function createSundaySchoolApi(api: AuthorizedApi): SundaySchoolApi {
         sundaySchoolCreatedSchema,
       ),
     endTerm: (id, request) => send(one('terms', id, '/end'), 'POST', request),
+    lessons: (congregationId) =>
+      api.request(
+        `${base}/lessons${toQueryString({ congregationId })}`,
+        { method: 'GET' },
+        lessonSummaryListSchema,
+      ),
+    lesson: (congregationId, date) =>
+      api.request(
+        `${lessonPath(date)}${toQueryString({ congregationId })}`,
+        { method: 'GET' },
+        lessonSchema,
+      ),
+    recordClass: (date, classId, request) =>
+      send(
+        `${lessonPath(date)}/classes/${encodeURIComponent(classId)}`,
+        'PUT',
+        request,
+      ),
+    closeLesson: (congregationId, date) =>
+      send(`${lessonPath(date)}/close`, 'POST', { congregationId }),
+    reopenLesson: (congregationId, date, reason) =>
+      send(`${lessonPath(date)}/reopen`, 'POST', { congregationId, reason }),
+    report: (congregationId, date) =>
+      api.request(
+        `${lessonPath(date)}/report${toQueryString({ congregationId })}`,
+        { method: 'GET' },
+        lessonReportSchema,
+      ),
   };
 }

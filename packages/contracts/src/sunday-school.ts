@@ -148,3 +148,95 @@ export type StartTermRequest = z.infer<typeof startTermRequestSchema>;
 
 export const endTermRequestSchema = z.object({ until: isoDate });
 export type EndTermRequest = z.infer<typeof endTermRequestSchema>;
+
+// --- Domingos (fatia 2) ------------------------------------------------------------------------------------------------
+
+export const lessonStatusSchema = z.enum(['OPEN', 'CLOSED']);
+
+export const lessonQuerySchema = z.object({ congregationId: z.uuid() });
+export type LessonQuery = z.infer<typeof lessonQuerySchema>;
+
+export const lessonSummarySchema = z.object({
+  date: isoDate,
+  status: lessonStatusSchema,
+  classes: z.number().int(),
+  present: z.number().int(),
+  visitors: z.number().int(),
+  offeringCents: z.number().int(),
+});
+export type LessonSummary = z.infer<typeof lessonSummarySchema>;
+export const lessonSummaryListSchema = z.array(lessonSummarySchema);
+
+const classRecordSchema = z.object({
+  presentStudentIds: z.array(z.uuid()),
+  visitors: z.number().int(),
+  offeringCents: z.number().int(),
+});
+
+/** O domingo para lançar: a chamada (matriculados na data) e o que já foi lançado em cada classe. */
+export const lessonSchema = z.object({
+  date: isoDate,
+  congregationId: z.uuid(),
+  status: lessonStatusSchema,
+  closedAt: z.iso.datetime().nullable(),
+  reopenReason: z.string().nullable(),
+  canWrite: z.boolean(),
+  canClose: z.boolean(),
+  classes: z.array(
+    z.object({
+      classId: z.uuid(),
+      name: z.string(),
+      students: z.array(
+        z.object({ id: z.uuid(), name: z.string().nullable() }),
+      ),
+      record: classRecordSchema.nullable(),
+    }),
+  ),
+});
+export type LessonView = z.infer<typeof lessonSchema>;
+
+/** Lançar (ou relançar) uma classe: quem veio, visitantes e oferta em centavos. A regra fica no domínio. */
+export const recordClassRequestSchema = z.object({
+  presentStudentIds: z.array(z.uuid()).max(1000),
+  visitors: z.number().int(),
+  offeringCents: z.number().int(),
+});
+export type RecordClassRequest = z.infer<typeof recordClassRequestSchema>;
+
+export const reopenLessonRequestSchema = z.object({
+  congregationId: z.uuid(),
+  reason: text(500),
+});
+export type ReopenLessonRequest = z.infer<typeof reopenLessonRequestSchema>;
+
+const classNumbersSchema = z.object({
+  enrolled: z.number().int(),
+  present: z.number().int(),
+  absent: z.number().int(),
+  visitors: z.number().int(),
+  total: z.number().int(),
+  offeringCents: z.number().int(),
+});
+export type ClassNumbers = z.infer<typeof classNumbersSchema>;
+
+/** O Relatório Dominical (ADR 0025, item 8). O título com o nome da igreja é montado pela tela. */
+export const lessonReportSchema = z.object({
+  date: isoDate,
+  congregationId: z.uuid(),
+  status: lessonStatusSchema,
+  officers: z.array(
+    z.object({ role: termRoleSchema, memberName: z.string().nullable() }),
+  ),
+  classes: z.array(
+    classNumbersSchema.extend({ classId: z.uuid(), name: z.string() }),
+  ),
+  total: classNumbersSchema,
+  previous: z
+    .object({
+      date: isoDate,
+      classes: z.array(classNumbersSchema.extend({ classId: z.uuid() })),
+      total: classNumbersSchema,
+    })
+    .nullable(),
+});
+export type LessonReport = z.infer<typeof lessonReportSchema>;

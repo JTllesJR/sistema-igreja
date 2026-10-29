@@ -13,6 +13,7 @@ import {
 import { describeSundaySchoolRepositoriesContract } from '../src/modules/sunday-school/domain/testing/sunday-school-repositories.contract.js';
 import {
   PrismaClassRepository,
+  PrismaLessonRepository,
   PrismaStudentRepository,
   PrismaTermRepository,
 } from '../src/modules/sunday-school/infrastructure/prisma-sunday-school.repositories.js';
@@ -58,6 +59,7 @@ async function seeded() {
     classes: new PrismaClassRepository(prisma),
     students: new PrismaStudentRepository(prisma),
     terms: new PrismaTermRepository(prisma),
+    lessons: new PrismaLessonRepository(prisma),
   };
 }
 

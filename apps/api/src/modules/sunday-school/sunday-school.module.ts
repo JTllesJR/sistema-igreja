@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../platform/database/database.module.js';
 import { PrismaService } from '../../platform/database/prisma.service.js';
 import type { AuditLog } from '../../shared/application/audit-log.js';
+import type { Clock } from '../../shared/application/clock.js';
 import type { IdGenerator } from '../../shared/application/id-generator.js';
+import { SystemClock } from '../../shared/infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from '../../shared/infrastructure/uuid-v7-id-generator.js';
 import { AUDIT_LOG, AuditModule } from '../audit/index.js';
 import { MEMBER_QUERIES, MembersModule } from '../members/index.js';
@@ -30,8 +32,17 @@ import {
   UpdateClassUseCase,
   UpdateGuestUseCase,
 } from './application/sunday-school.use-cases.js';
+import {
+  CloseLessonUseCase,
+  GetLessonUseCase,
+  GetReportUseCase,
+  ListLessonsUseCase,
+  RecordClassUseCase,
+  ReopenLessonUseCase,
+} from './application/lessons.use-cases.js';
 import type {
   ClassRepository,
+  LessonRepository,
   StudentRepository,
   TermRepository,
 } from './domain/sunday-school.repositories.js';
@@ -41,14 +52,18 @@ import {
 } from './infrastructure/directories.js';
 import {
   PrismaClassRepository,
+  PrismaLessonRepository,
   PrismaStudentRepository,
   PrismaTermRepository,
 } from './infrastructure/prisma-sunday-school.repositories.js';
+import { LessonsController } from './presentation/http/lessons.controller.js';
 import { SundaySchoolController } from './presentation/http/sunday-school.controller.js';
 import {
   CLASS_REPOSITORY,
+  CLOCK,
   CONGREGATION_DIRECTORY,
   ID_GENERATOR,
+  LESSON_REPOSITORY,
   MEMBER_DIRECTORY,
   STUDENT_REPOSITORY,
   TERM_REPOSITORY,
@@ -58,6 +73,8 @@ type Deps = {
   classes: ClassRepository;
   students: StudentRepository;
   terms: TermRepository;
+  lessons: LessonRepository;
+  clock: Clock;
   congregations: CongregationDirectory;
   members: MemberDirectory;
   ids: IdGenerator;
@@ -67,6 +84,8 @@ const ALL = [
   CLASS_REPOSITORY,
   STUDENT_REPOSITORY,
   TERM_REPOSITORY,
+  LESSON_REPOSITORY,
+  CLOCK,
   CONGREGATION_DIRECTORY,
   MEMBER_DIRECTORY,
   ID_GENERATOR,
@@ -83,18 +102,31 @@ const useCase = <T>(
     classes: ClassRepository,
     students: StudentRepository,
     terms: TermRepository,
+    lessons: LessonRepository,
+    clock: Clock,
     congregations: CongregationDirectory,
     members: MemberDirectory,
     ids: IdGenerator,
     audit: AuditLog,
-  ) => build({ classes, students, terms, congregations, members, ids, audit }),
+  ) =>
+    build({
+      classes,
+      students,
+      terms,
+      lessons,
+      clock,
+      congregations,
+      members,
+      ids,
+      audit,
+    }),
 });
 
 // Raiz de composição: os casos de uso não têm decorators do Nest (a camada application é pura); aqui cada porta é ligada
 // à sua implementação.
 @Module({
   imports: [DatabaseModule, OrganizationModule, MembersModule, AuditModule],
-  controllers: [SundaySchoolController],
+  controllers: [SundaySchoolController, LessonsController],
   providers: [
     {
       provide: CLASS_REPOSITORY,
@@ -124,6 +156,12 @@ const useCase = <T>(
         new MemberQueriesDirectory(queries),
       inject: [MEMBER_QUERIES],
     },
+    {
+      provide: LESSON_REPOSITORY,
+      useFactory: (prisma: PrismaService) => new PrismaLessonRepository(prisma),
+      inject: [PrismaService],
+    },
+    { provide: CLOCK, useFactory: () => new SystemClock() },
     { provide: ID_GENERATOR, useFactory: () => new UuidV7IdGenerator() },
     useCase(ListClassesUseCase, (d) => new ListClassesUseCase(d.classes)),
     useCase(
@@ -183,6 +221,49 @@ const useCase = <T>(
         ),
     ),
     useCase(EndTermUseCase, (d) => new EndTermUseCase(d.terms, d.audit)),
+    useCase(ListLessonsUseCase, (d) => new ListLessonsUseCase(d.lessons)),
+    useCase(
+      GetLessonUseCase,
+      (d) =>
+        new GetLessonUseCase(
+          d.lessons,
+          d.classes,
+          d.students,
+          d.members,
+          d.audit,
+        ),
+    ),
+    useCase(
+      RecordClassUseCase,
+      (d) =>
+        new RecordClassUseCase(
+          d.lessons,
+          d.classes,
+          d.students,
+          d.ids,
+          d.audit,
+        ),
+    ),
+    useCase(
+      CloseLessonUseCase,
+      (d) => new CloseLessonUseCase(d.lessons, d.clock, d.audit),
+    ),
+    useCase(
+      ReopenLessonUseCase,
+      (d) => new ReopenLessonUseCase(d.lessons, d.audit),
+    ),
+    useCase(
+      GetReportUseCase,
+      (d) =>
+        new GetReportUseCase(
+          d.lessons,
+          d.classes,
+          d.students,
+          d.terms,
+          d.members,
+          d.audit,
+        ),
+    ),
   ],
 })
 export class SundaySchoolModule {}

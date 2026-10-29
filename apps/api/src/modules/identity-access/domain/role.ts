@@ -80,6 +80,7 @@ export class Role {
       // EBD (ADR 0025): cuida da EBD da congregação.
       'sunday-school:read',
       'sunday-school:write',
+      'sunday-school:close',
     ]);
   }
 
@@ -144,6 +145,7 @@ export class Role {
     return Role.system(input, SUNDAY_SCHOOL_SECRETARY_ROLE_NAME, [
       'sunday-school:read',
       'sunday-school:write',
+      'sunday-school:close',
       'organization:read',
     ]);
   }
