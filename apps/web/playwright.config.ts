@@ -9,12 +9,27 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
 
-const testDatabaseUrl = process.env['TEST_DATABASE_URL'];
-if (!testDatabaseUrl) {
-  throw new Error('Defina TEST_DATABASE_URL no .env (veja .env.example).');
+/*
+ * Dois modos. TESTE (padrão): o banco de teste, que é o de sempre. DEMONSTRAÇÃO (`pnpm demo`, que liga `E2E_DEMO=1`): o
+ * banco do `pnpm dev`, para deixar igrejas e pessoas prontas para testar à mão; roda os mesmos testes e ainda cria pessoas
+ * nas igrejas que já existem lá (demo-existentes.e2e.ts). Cada modo tem as suas portas, para não pisar no outro.
+ */
+const demo = process.env['E2E_DEMO'] === '1';
+const databaseUrl = process.env[demo ? 'DATABASE_URL' : 'TEST_DATABASE_URL'];
+if (!databaseUrl) {
+  throw new Error(
+    `Defina ${demo ? 'DATABASE_URL' : 'TEST_DATABASE_URL'} no .env (veja .env.example).`,
+  );
 }
-// Mesma trava dos testes de integração: nunca rodar contra um banco com dados reais.
-if (!new URL(testDatabaseUrl).pathname.endsWith('_test')) {
+if (demo) {
+  // A demonstração escreve no banco de desenvolvimento: só se ele for desta máquina, nunca um banco remoto.
+  if (
+    !['localhost', '127.0.0.1', '[::1]'].includes(new URL(databaseUrl).hostname)
+  ) {
+    throw new Error('A demonstração só roda contra um banco em localhost.');
+  }
+} else if (!new URL(databaseUrl).pathname.endsWith('_test')) {
+  // Mesma trava dos testes de integração: nunca rodar os testes contra um banco com dados reais.
   throw new Error('TEST_DATABASE_URL precisa apontar para um banco "_test".');
 }
 
@@ -26,11 +41,18 @@ if (process.argv.includes('--headed') || process.argv.includes('--ui')) {
 }
 const slowMo = Number(process.env['E2E_SLOWMO'] ?? 0);
 
-const API_URL = 'http://localhost:3100';
-const WEB_URL = 'http://localhost:5175';
+const API_URL = `http://localhost:${demo ? 3200 : 3100}`;
+const WEB_URL = `http://localhost:${demo ? 5176 : 5175}`;
+// Os workers não recebem os argumentos, só o env: o modo vai para eles por aqui (support.ts e seed.setup.ts leem).
+process.env['E2E_DATABASE_URL'] = databaseUrl;
+process.env['E2E_API_URL'] = API_URL;
+process.env['E2E_RUN_NAME'] = demo ? 'demo-run' : 'run';
+process.env['E2E_CHURCH_PREFIX'] = demo ? 'Igreja Demonstração' : 'Igreja E2E';
 
 export default defineConfig({
   testDir: './e2e',
+  // Os arquivos da demonstração só existem como projetos no modo demonstração.
+  testIgnore: demo ? [] : [/demo-.*\.e2e\.ts/],
   // Um fluxo só, em série: o Tesoureiro pede, a Diretoria decide.
   workers: 1,
   fullyParallel: false,
@@ -92,6 +114,17 @@ export default defineConfig({
       testMatch: /acessibilidade\.e2e\.ts/,
       dependencies: ['usuario-membro'],
     },
+    // Só na demonstração: pessoas e dados nas igrejas que já existem, e a anotação dos logins para testar à mão.
+    ...(demo
+      ? [
+          { name: 'existentes', testMatch: /demo-existentes\.e2e\.ts/ },
+          {
+            name: 'anotacoes',
+            testMatch: /demo-anotacoes\.e2e\.ts/,
+            dependencies: ['acessibilidade', 'existentes'],
+          },
+        ]
+      : []),
   ],
   webServer: [
     {
@@ -103,15 +136,15 @@ export default defineConfig({
       timeout: 180_000,
       reuseExistingServer: true,
       env: {
-        DATABASE_URL: testDatabaseUrl,
-        PORT: '3100',
+        DATABASE_URL: databaseUrl,
+        PORT: demo ? '3200' : '3100',
         CORS_ORIGINS: WEB_URL,
         // O teste faz em minutos o que uma pessoa faz em uma hora: o limite por IP (ADR 0011) sobe só aqui.
         THROTTLE_LIMIT: '100000',
       },
     },
     {
-      command: 'pnpm exec vite --port 5175 --strictPort',
+      command: `pnpm exec vite --port ${demo ? 5176 : 5175} --strictPort`,
       url: WEB_URL,
       timeout: 60_000,
       reuseExistingServer: true,

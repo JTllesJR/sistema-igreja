@@ -100,6 +100,7 @@ describe('RegisterCongregationUseCase (UC-05)', () => {
     const racing: OrganizationRepository = {
       findById: (id) => repository.findById(id),
       add: (organization) => repository.add(organization),
+      listSummaries: () => repository.listSummaries(),
       save: async (organization) => {
         const competitor = await repository.findById(organization.id);
         competitor?.rename(OrganizationName.create('Gravou primeiro'));

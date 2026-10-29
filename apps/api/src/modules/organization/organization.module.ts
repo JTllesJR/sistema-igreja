@@ -2,6 +2,7 @@ import { Module, type Provider } from '@nestjs/common';
 import { DatabaseModule } from '../../platform/database/database.module.js';
 import { PrismaService } from '../../platform/database/prisma.service.js';
 import { CreateOrganizationUseCase } from './application/create-organization.use-case.js';
+import { ListOrganizationsUseCase } from './application/list-organizations.use-case.js';
 import { DeactivateCongregationUseCase } from './application/deactivate-congregation.use-case.js';
 import { DesignateHeadquartersUseCase } from './application/designate-headquarters.use-case.js';
 import { GetOrganizationUseCase } from './application/get-organization.use-case.js';
@@ -70,6 +71,7 @@ function withRepositoryAndIds<T>(
     withRepositoryAndIds(CreateOrganizationUseCase),
     withRepositoryAndIds(RegisterCongregationUseCase),
     withRepository(GetOrganizationUseCase),
+    withRepository(ListOrganizationsUseCase),
     withRepository(RenameOrganizationUseCase),
     withRepository(ListCongregationsUseCase),
     withRepository(UpdateCongregationUseCase),
@@ -82,6 +84,7 @@ function withRepositoryAndIds<T>(
     // API pública para os OUTROS módulos (ex.: identity-access confere se a igreja existe).
     ORGANIZATION_QUERIES,
     CreateOrganizationUseCase,
+    ListOrganizationsUseCase,
     RegisterCongregationUseCase,
     GetOrganizationUseCase,
     RenameOrganizationUseCase,

@@ -19,6 +19,14 @@ export class InMemoryOrganizationRepository implements OrganizationRepository {
     return this.#store.size;
   }
 
+  listSummaries(): Promise<{ id: OrganizationId; name: string }[]> {
+    return Promise.resolve(
+      [...this.#store.values()]
+        .map((o) => ({ id: o.id, name: o.name.value }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+    );
+  }
+
   findById(id: OrganizationId): Promise<Organization | null> {
     const stored = this.#store.get(id);
     return Promise.resolve(stored ? copyOf(stored, stored.version) : null);

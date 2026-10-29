@@ -12,6 +12,8 @@ export type {
   OrganizationQueries,
 } from './application/organization-queries.js';
 export { CreateOrganizationUseCase } from './application/create-organization.use-case.js';
+export { ListOrganizationsUseCase } from './application/list-organizations.use-case.js';
+export { listOrganizationsCommand } from './presentation/cli/list-organizations.command.js';
 export { ORGANIZATION_QUERIES } from './organization.tokens.js';
 export { OrganizationModule } from './organization.module.js';
 export { createOrganizationCommand } from './presentation/cli/create-organization.command.js';

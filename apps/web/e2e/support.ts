@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-/** Onde a semente deixa os dados desta execução (ignorado pelo Git: tem as senhas geradas). */
-export const RUN_FILE = new URL('./.cache/run.json', import.meta.url);
-export const API_URL = 'http://localhost:3100';
+/** Onde a semente deixa os dados desta execução (ignorado pelo Git: tem as senhas geradas). O modo define (playwright.config.ts). */
+export const RUN_FILE = new URL(
+  `./.cache/${process.env['E2E_RUN_NAME'] ?? 'run'}.json`,
+  import.meta.url,
+);
+export const API_URL = process.env['E2E_API_URL'] ?? 'http://localhost:3100';
 
 /** Siglas do roteiro (docs/roteiro-teste-navegador-financeiro.md). */
 export type Person = 'ADM' | 'TS' | 'TN' | 'DIR' | 'DN' | 'SEC' | 'EBD';

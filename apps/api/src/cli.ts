@@ -8,7 +8,9 @@ import {
 } from './modules/identity-access/index.js';
 import {
   CreateOrganizationUseCase,
+  ListOrganizationsUseCase,
   createOrganizationCommand,
+  listOrganizationsCommand,
 } from './modules/organization/index.js';
 import {
   readAllText,
@@ -21,6 +23,7 @@ import type { CliIo } from './shared/presentation/cli-io.js';
 //
 //   pnpm cli create-organization --name "Igreja Central"
 //   pnpm cli create-administrator --organization <id> --email admin@igreja.com
+//   pnpm cli list-organizations
 
 const io: CliIo = {
   out: (line) => console.log(line),
@@ -42,6 +45,12 @@ const commands: Record<
     createOrganizationCommand(
       args,
       app.get(CreateOrganizationUseCase, { strict: false }),
+      io,
+    ),
+  'list-organizations': (app, args) =>
+    listOrganizationsCommand(
+      args,
+      app.get(ListOrganizationsUseCase, { strict: false }),
       io,
     ),
   'create-administrator': (app, args) =>

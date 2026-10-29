@@ -33,8 +33,12 @@ sessão. Elas valem aqui, **subordinadas** às regras deste arquivo; em conflito
 - Ponta a ponta no navegador (ADR 0022, exige o banco no ar e o Chrome): `pnpm e2e` (escondido), `pnpm e2e:ver` (janela
   aberta, devagar) e `pnpm e2e:ui` (modo interativo). Sobe a própria API (3100) e web (5175) contra o banco de teste.
   `pnpm e2e:ver` abre o Chrome e espera 2,5 s antes de cada ação, em todas as fatias; `E2E_SLOWMO` (em ms) muda a espera.
+- Demonstração (`pnpm demo` / `pnpm demo:ver`): os mesmos testes no banco do `pnpm dev` (só localhost; API 3200, web 5176),
+  numa igreja nova "Igreja Demonstração", mais uma pessoa de cada papel e dados em cada igreja que já existe. Os logins e o
+  que testar com cada um vão para `demo-logins.md` na raiz (fora do Git: tem senhas). Escreve no banco de dev, de propósito.
 - Banco local: `pnpm db:up` / `pnpm db:deploy` / `pnpm db:down` (exige Docker). Migration nova: `pnpm db:migrate`.
-- Comandos do operador (compilam e executam; sem HTTP): `pnpm cli create-organization --name "..."` (UC-17) e
+- Comandos do operador (compilam e executam; sem HTTP): `pnpm cli list-organizations` (id e nome das igrejas),
+  `pnpm cli create-organization --name "..."` (UC-17) e
   `pnpm cli create-administrator --organization <id> --email <e-mail>` (senha por prompt oculto ou `--password-stdin`;
   **nunca** por argumento).
 - Antes de concluir qualquer mudança: `format:check`, `lint`, `typecheck`, `test`, `build` devem passar (é o que o CI roda).

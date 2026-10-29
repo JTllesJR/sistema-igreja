@@ -22,5 +22,8 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 
+# logins da demonstração (`pnpm demo`): tem senhas, fica só nesta máquina
+demo-logins.md
+
 # ferramentas locais do Claude Code
 .claude/settings.local.json

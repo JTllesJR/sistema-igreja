@@ -25,6 +25,16 @@ type CongregationRow = OrganizationRow['congregations'][number];
 export class PrismaOrganizationRepository implements OrganizationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listSummaries(): Promise<{ id: OrganizationId; name: string }[]> {
+    const rows = await this.prisma.organization.findMany({
+      select: { id: true, name: true },
+    });
+    // Ordem em português (a do banco depende da collation instalada).
+    return rows
+      .map((r) => ({ id: OrganizationId.of(r.id), name: r.name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  }
+
   async findById(id: OrganizationId): Promise<Organization | null> {
     const row = await this.prisma.organization.findUnique({
       where: { id },

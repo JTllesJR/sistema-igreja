@@ -15,4 +15,6 @@ export interface OrganizationRepository {
   findById(id: OrganizationId): Promise<Organization | null>;
   add(organization: Organization): Promise<void>;
   save(organization: Organization): Promise<void>;
+  /** Todas as igrejas (id e nome), em ordem de nome: só para o operador, nunca para um usuário (ADR 0003). */
+  listSummaries(): Promise<{ id: OrganizationId; name: string }[]>;
 }

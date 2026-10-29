@@ -66,6 +66,21 @@ export function describeOrganizationRepositoryContract(
       expect(found?.headquarters.id).toBe(congId(1));
     });
 
+    it('listSummaries traz todas as igrejas, id e nome, em ordem de nome', async () => {
+      await repository.add(anOrganization());
+      await repository.add(
+        Organization.create({
+          id: orgId(2),
+          name: OrganizationName.create('Assembleia da Norte'),
+          headquarters: { id: congId(2), name: name('Sede') },
+        }),
+      );
+      expect(await repository.listSummaries()).toEqual([
+        { id: orgId(2), name: 'Assembleia da Norte' },
+        { id: orgId(1), name: 'Igreja Central' },
+      ]);
+    });
+
     it('findById de um id desconhecido devolve null', async () => {
       await expect(repository.findById(orgId(99))).resolves.toBeNull();
     });

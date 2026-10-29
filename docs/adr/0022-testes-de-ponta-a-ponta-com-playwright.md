@@ -79,3 +79,18 @@ crescer e o tempo de execução for conhecido. Até lá roda localmente, antes d
   de leitura e clareza dos textos continuam com os testes de foco das fatias e com a conferência humana.
 - **Alternativas:** Lighthouse (audita uma página por vez e mistura desempenho e SEO; pior para rodar em todas as telas logadas);
   pa11y (outro executor do mesmo axe, com navegador próprio); só conferência manual (não se repete a cada mudança).
+
+## Adendo (2026-10-29): modo demonstração
+
+O dono do projeto pediu os mesmos fluxos no banco de **desenvolvimento**, para entrar depois e testar à mão como cada papel.
+`pnpm demo` liga `E2E_DEMO=1` no `playwright.config.ts`:
+
+- **Banco do `pnpm dev`**, aceito só em `localhost` (nunca um banco remoto). Portas próprias (API 3200, web 5176), para não
+  disputar com o `pnpm dev` nem com o `pnpm e2e`.
+- Roda **todas** as fatias numa igreja nova ("Igreja Demonstração") e, só neste modo, mais dois projetos:
+  `existentes` (em cada igreja que já existe, um administrador de demonstração pela CLI, uma pessoa de cada papel e dados
+  de todos os módulos pela API, e cada pessoa entra na tela) e `anotacoes` (acrescenta os logins e o que testar com cada
+  papel em `demo-logins.md`, fora do Git).
+- Para achar as igrejas existentes nasceu o comando do operador `pnpm cli list-organizations`: o `create-administrator`
+  pedia o id da igreja, e não havia como descobri-lo sem abrir o banco.
+- **Escreve no banco de dev de propósito** e nada apaga: rodar de novo cria outra igreja de demonstração e outras pessoas.

@@ -14,8 +14,8 @@ import { API_URL, RUN_FILE, type Person, type RunData } from './support';
  * operador (como em produção); o resto pela API. Como tudo é separado por igreja (ADR 0003), não há o que apagar.
  */
 const apiDir = fileURLToPath(new URL('../../api', import.meta.url));
-const testDatabaseUrl = process.env['TEST_DATABASE_URL']!;
-const env = { ...process.env, DATABASE_URL: testDatabaseUrl };
+// O banco do modo: o de TESTE nos testes; o do `pnpm dev` na demonstração (playwright.config.ts confere os dois).
+const env = { ...process.env, DATABASE_URL: process.env['E2E_DATABASE_URL']! };
 const password = () => randomBytes(18).toString('base64url');
 
 /** A CLI já compilada pela API em execução (`nest start` gera o dist): compilar de novo aqui derrubaria a API. */
@@ -70,7 +70,7 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
   });
 
   const run = Date.now().toString(36);
-  const churchName = `Igreja E2E ${run}`;
+  const churchName = `${process.env['E2E_CHURCH_PREFIX'] ?? 'Igreja E2E'} ${run}`;
   const organizationId = /organizationId: (\S+)/.exec(
     cli(['create-organization', '--name', churchName]),
   )?.[1];
