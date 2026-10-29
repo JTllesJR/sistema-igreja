@@ -135,9 +135,9 @@ export const casosDeUso: readonly CasoDeUso[] = [
   {
     id: 'EBD-C',
     titulo:
-      'EBD: cadastros, chamada do domingo, fechamento e Relatório Dominical (faltam o caixa e as revistas)',
+      'EBD: cadastros, chamada do domingo, Relatório Dominical, caixa próprio e revistas',
     modulo: 'EBD',
-    status: 'entregue',
+    status: 'concluido',
   },
 ];
 

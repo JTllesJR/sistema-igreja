@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  brl,
   dayFromToday,
   loginAs,
   menu,
@@ -128,9 +129,12 @@ test('E1 · Secretária da EBD: classes, alunos, professor e cargo', async ({
   });
 });
 
-test('E2 · Tesoureira da Sede: não vê a EBD', async ({ page }) => {
+test('E2 · Tesoureira da Sede: não vê a EBD (só o caixa dela)', async ({
+  page,
+}) => {
   await loginAs(page, run, 'TS');
-  await expect(menu(page).filter({ hasText: 'EBD' })).toHaveCount(0);
+  await expect(menu(page).filter({ hasText: /^EBD$/ })).toHaveCount(0);
+  await expect(menu(page).filter({ hasText: 'Caixa da EBD' })).toHaveCount(1);
   await visit(page, '/ebd');
   await expect(main(page)).toContainText(
     'Você não acompanha a EBD de nenhuma congregação.',
@@ -220,4 +224,101 @@ test('E4 · Secretária da EBD: o domingo, a chamada, o fechamento e o Relatóri
       adultos.getByRole('button', { name: 'Salvar a classe' }),
     ).toBeVisible();
   });
+});
+
+test('E5 · Secretária da EBD: as ofertas do domingo fechado no caixa, uma saída estornada e as revistas', async ({
+  page,
+}) => {
+  const today = dayFromToday(0);
+  const br = today.split('-').reverse().join('/');
+  const balance = page.getByRole('region', { name: 'Saldo' });
+  await loginAs(page, run, 'EBD');
+
+  await test.step('E5.1 o domingo reaberto não conta; fechado, a oferta entra no caixa', async () => {
+    await visit(page, '/ebd');
+    await page.getByRole('link', { name: 'Caixa' }).click();
+    await expect(balance).toContainText(brl('0,00'));
+    await page.getByRole('link', { name: 'Voltar para a EBD' }).click();
+    await page
+      .getByRole('list', { name: 'Domingos recentes' })
+      .getByRole('link', { name: br })
+      .click();
+    await page.getByRole('button', { name: 'Fechar o domingo' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Fechar' })
+      .click();
+    await expect(main(page)).toContainText(`Domingo ${br} fechado.`);
+    await page.getByRole('link', { name: 'Voltar para a EBD' }).click();
+    await page.getByRole('link', { name: 'Caixa' }).click();
+    await expect(balance).toContainText(brl('15,00'));
+  });
+
+  await test.step('E5.2 saída maior que o saldo é recusada; uma saída e o estorno', async () => {
+    await page.getByRole('button', { name: 'Nova saída' }).click();
+    await page.getByLabel('Valor (R$)').fill('20,00');
+    await page.getByLabel('Descrição').fill('Giz e papel');
+    await page.getByRole('button', { name: 'Lançar' }).click();
+    await expect(main(page)).toContainText('não tem saldo');
+    await page.getByLabel('Valor (R$)').fill('5,00');
+    await page.getByRole('button', { name: 'Lançar' }).click();
+    await expect(balance).toContainText(brl('10,00'));
+
+    const expense = page
+      .getByRole('list', { name: 'Extrato do caixa' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Giz e papel' });
+    await expense.getByRole('button', { name: 'Estornar' }).click();
+    await page
+      .getByRole('dialog')
+      .getByLabel('Motivo')
+      .fill('Comprado pela Tesouraria');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Estornar' })
+      .click();
+    await expect(balance).toContainText(brl('15,00'));
+    await expect(expense).toContainText('Estornado');
+  });
+
+  await test.step('E5.3 revistas: chegam 20, 5 vão para os Adultos, entregar a mais é recusado', async () => {
+    await page.getByRole('link', { name: 'Voltar para a EBD' }).click();
+    await page.getByRole('link', { name: 'Revistas' }).click();
+    await page.getByLabel('Título').fill('Lições Bíblicas Adultos');
+    await page.getByLabel('Quantidade').fill('20');
+    await page.getByRole('button', { name: 'Registrar' }).click();
+    await expect(main(page)).toContainText(
+      'Chegada de 20 revistas registrada.',
+    );
+
+    await page.getByLabel('Entrega a uma classe').check();
+    await page
+      .getByLabel('Classe', { exact: true })
+      .selectOption({ label: 'Adultos' });
+    await page.getByLabel('Quantidade').fill('25');
+    await page.getByRole('button', { name: 'Registrar' }).click();
+    await expect(main(page)).toContainText('Não há revistas suficientes');
+    await page.getByLabel('Quantidade').fill('5');
+    await page.getByRole('button', { name: 'Registrar' }).click();
+    await expect(
+      page.getByRole('row', { name: /Lições Bíblicas Adultos/ }),
+    ).toContainText(/20s*5s*15/);
+  });
+});
+
+test('E6 · Tesoureira da Sede: vê o caixa da EBD, mas não lança', async ({
+  page,
+}) => {
+  await loginAs(page, run, 'TS');
+  await menu(page).filter({ hasText: 'Caixa da EBD' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Caixa da EBD' }),
+  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Saldo' })).toContainText(
+    brl('15,00'),
+  );
+  await expect(page.getByRole('button', { name: 'Nova saída' })).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Voltar para a EBD' }),
+  ).toHaveCount(0);
 });

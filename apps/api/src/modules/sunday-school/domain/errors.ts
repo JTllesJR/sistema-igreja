@@ -97,3 +97,48 @@ export class LessonNotFoundError extends DomainError {
     );
   }
 }
+
+export class CashEntryNotFoundError extends DomainError {
+  constructor() {
+    super('sunday_school.cash_entry_not_found', 'Lançamento não encontrado.');
+  }
+}
+
+/** A despesa deixaria o caixa da EBD negativo. */
+export class InsufficientCashError extends DomainError {
+  constructor() {
+    super(
+      'sunday_school.insufficient_cash',
+      'O caixa da EBD não tem saldo para esta saída.',
+    );
+  }
+}
+
+/** Já estornado, ou é ele mesmo um estorno: não se estorna duas vezes. */
+export class NotReversibleError extends DomainError {
+  constructor() {
+    super(
+      'sunday_school.not_reversible',
+      'Este lançamento já foi estornado (ou é um estorno).',
+    );
+  }
+}
+
+export class MagazineMovementNotFoundError extends DomainError {
+  constructor() {
+    super(
+      'sunday_school.magazine_movement_not_found',
+      'Movimento de revistas não encontrado.',
+    );
+  }
+}
+
+/** Entregar (ou desfazer uma chegada) deixaria o estoque do trimestre negativo. */
+export class InsufficientMagazinesError extends DomainError {
+  constructor() {
+    super(
+      'sunday_school.insufficient_magazines',
+      'Não há revistas suficientes deste título no trimestre.',
+    );
+  }
+}

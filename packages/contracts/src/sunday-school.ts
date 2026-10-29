@@ -240,3 +240,85 @@ export const lessonReportSchema = z.object({
     .nullable(),
 });
 export type LessonReport = z.infer<typeof lessonReportSchema>;
+
+// --- Caixa e revistas (fatia 3) ----------------------------------------------------------------------------------------
+
+export const cashLineSchema = z.object({
+  date: isoDate,
+  /** OFFERING = as ofertas de um domingo fechado (calculadas, ADR 0025, item 5). */
+  kind: z.enum(['OFFERING', 'INCOME', 'EXPENSE', 'REVERSAL']),
+  description: z.string(),
+  signedCents: z.number().int(),
+  /** O lançamento avulso, para estornar; nulo nas ofertas do domingo. */
+  entryId: z.uuid().nullable(),
+  /** Já estornado: a tela não oferece estornar de novo. */
+  reversed: z.boolean(),
+  balanceCents: z.number().int(),
+});
+export type CashLine = z.infer<typeof cashLineSchema>;
+
+export const cashSchema = z.object({
+  congregationId: z.uuid(),
+  balanceCents: z.number().int(),
+  lines: z.array(cashLineSchema),
+  canWrite: z.boolean(),
+});
+export type CashView = z.infer<typeof cashSchema>;
+
+export const recordCashRequestSchema = z.object({
+  congregationId: z.uuid(),
+  direction: z.enum(['IN', 'OUT']),
+  amountCents: z.number().int(),
+  date: isoDate,
+  description: text(300),
+});
+export type RecordCashRequest = z.infer<typeof recordCashRequestSchema>;
+
+export const reverseCashRequestSchema = z.object({
+  date: isoDate,
+  reason: text(200),
+});
+export type ReverseCashRequest = z.infer<typeof reverseCashRequestSchema>;
+
+export const magazineKindSchema = z.enum(['RECEIVED', 'DISTRIBUTED']);
+
+export const magazinesQuerySchema = z.object({
+  congregationId: z.uuid(),
+  quarter: z.string().max(10),
+});
+export type MagazinesQuery = z.infer<typeof magazinesQuerySchema>;
+
+export const magazinesSchema = z.object({
+  quarter: z.string(),
+  stock: z.array(
+    z.object({
+      title: z.string(),
+      received: z.number().int(),
+      distributed: z.number().int(),
+      balance: z.number().int(),
+    }),
+  ),
+  movements: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      kind: magazineKindSchema,
+      classId: z.uuid().nullable(),
+      quantity: z.number().int(),
+      date: isoDate,
+    }),
+  ),
+  canWrite: z.boolean(),
+});
+export type MagazinesView = z.infer<typeof magazinesSchema>;
+
+export const recordMagazineRequestSchema = z.object({
+  congregationId: z.uuid(),
+  quarter: z.string().max(10),
+  title: text(120),
+  kind: magazineKindSchema,
+  classId: z.uuid().nullable(),
+  quantity: z.number().int(),
+  date: isoDate,
+});
+export type RecordMagazineRequest = z.infer<typeof recordMagazineRequestSchema>;

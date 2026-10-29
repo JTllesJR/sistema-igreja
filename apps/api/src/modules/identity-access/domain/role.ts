@@ -81,6 +81,7 @@ export class Role {
       'sunday-school:read',
       'sunday-school:write',
       'sunday-school:close',
+      'sunday-school:cash-read',
     ]);
   }
 
@@ -113,6 +114,8 @@ export class Role {
       'finance:read-individual',
       'organization:read',
       'calendar:read',
+      // EBD (ADR 0025): só o caixa da EBD, sem alunos nem frequência.
+      'sunday-school:cash-read',
     ]);
   }
 
@@ -131,6 +134,7 @@ export class Role {
       'audit:read',
       'calendar:read',
       'sunday-school:read',
+      'sunday-school:cash-read',
     ]);
   }
 
@@ -146,6 +150,7 @@ export class Role {
       'sunday-school:read',
       'sunday-school:write',
       'sunday-school:close',
+      'sunday-school:cash-read',
       'organization:read',
     ]);
   }

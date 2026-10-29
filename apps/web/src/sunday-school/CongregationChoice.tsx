@@ -9,13 +9,16 @@ import { fieldClass } from '../ui/styles';
  * A EBD é por congregação (ADR 0025): as telas trabalham numa de cada vez, escolhida na URL (`?congregacao=`) para voltar
  * e recarregar no mesmo lugar. Sem escolha, a sede (ou a primeira que a pessoa vê).
  */
-export function useCongregationChoice(user: CurrentUser) {
+export function useCongregationChoice(
+  user: CurrentUser,
+  permission = 'sunday-school:read',
+) {
   const [params, setParams] = useSearchParams();
   const query = useCongregations(
     hasPermissionAnywhere(user, 'organization:read'),
   );
   const options = (query.data ?? [])
-    .filter((c) => hasPermission(user, 'sunday-school:read', c.id))
+    .filter((c) => hasPermission(user, permission, c.id))
     .sort((a, b) => Number(b.isHeadquarters) - Number(a.isHeadquarters));
   const wanted = params.get('congregacao');
   const selected = options.find((c) => c.id === wanted) ?? options[0] ?? null;

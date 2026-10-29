@@ -56,9 +56,14 @@ congregação não podem se sobrepor (o domínio recusa com 422).
 
 ### 5. Caixa próprio da EBD, imutável como o do financeiro
 
-- Um **livro** por congregação: **entradas** (a oferta de cada classe vira uma entrada quando o domingo fecha; ofertas avulsas)
-  e **saídas** (despesas com descrição). Dinheiro em **centavos inteiros**; lançamento **nunca se apaga**: correção por
-  **estorno** com motivo (ADR 0005). Saldo = soma do livro.
+- Um **livro** por congregação: **entradas** (as ofertas do domingo; ofertas avulsas) e **saídas** (despesas com descrição).
+  Dinheiro em **centavos inteiros**; lançamento avulso **nunca se apaga**: correção por **estorno** com motivo (ADR 0005).
+- **As ofertas do domingo não são gravadas no livro: são calculadas dos domingos FECHADOS** (revisto em 2026-10-28, na fatia 3).
+  Saldo = lançamentos avulsos + ofertas dos domingos fechados. O domingo pode ser reaberto para correção (item 4); se a oferta
+  virasse um lançamento ao fechar, cada reabertura pediria um estorno automático e um lançamento novo, e gravar o domingo e o
+  caixa em duas operações deixaria o risco de um gravar e o outro não. Calculando, reabrir tira a oferta do caixa e fechar a
+  devolve, sem nunca duplicar; o rastro continua (o domingo fechado não muda, e a reabertura exige motivo e vai para a trilha).
+- **Despesa maior que o saldo é recusada** (422), como no `finance`.
 - **Sem aprovação da sede** e **sem ligação com o `finance`** nesta versão: se a Tesouraria quiser o valor, lança à mão. Ligar
   os dois (o fechamento gerar um pedido de entrada) fica para quando a igreja pedir; vira outro ADR.
 - **Quem vê o caixa:** quem cuida da EBD e o **Tesoureiro**, pela permissão de leitura do caixa (seção 7). O contrário não vale:
@@ -68,6 +73,8 @@ congregação não podem se sobrepor (o domínio recusa com 422).
 
 Por congregação e trimestre (`2026-T4`): **chegaram** N revistas de cada título (aluno, professor, por faixa) e **foram
 entregues** M a cada classe. Saldo = chegaram − entregues; entregar mais do que há é recusado (422). Nada passa pelo caixa.
+Um movimento lançado errado pode ser **desfeito** (apagado, com registro na trilha) enquanto o saldo não ficar negativo: revista
+não é dinheiro, e o histórico que importa é o estoque do trimestre.
 
 ### 7. Permissões e papéis
 

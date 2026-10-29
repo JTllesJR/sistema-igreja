@@ -2,7 +2,15 @@ import type {
   CongregationId,
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
-import type { ClassId, StudentId, TermId } from './ids.js';
+import type { CashEntry } from './cash.js';
+import type {
+  CashEntryId,
+  ClassId,
+  MagazineMovementId,
+  StudentId,
+  TermId,
+} from './ids.js';
+import type { MagazineMovement } from './magazine.js';
 import type { SchoolClass } from './school-class.js';
 import type { Student } from './student.js';
 import type { Lesson } from './lesson.js';
@@ -76,10 +84,44 @@ export interface LessonRepository {
     congregationId: CongregationId,
     date: string,
   ): Promise<Lesson | null>;
+  /** Os domingos FECHADOS da congregação (as ofertas do caixa, ADR 0025, item 5). */
+  listClosed(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ): Promise<Lesson[]>;
   /** Os domingos mais recentes primeiro. */
   listRecent(
     organizationId: OrganizationId,
     congregationId: CongregationId,
     limit: number,
   ): Promise<Lesson[]>;
+}
+
+export interface CashRepository {
+  /** Um estorno por lançamento: o segundo = `NotReversibleError` (índice único no banco). */
+  add(entry: CashEntry): Promise<void>;
+  findById(
+    organizationId: OrganizationId,
+    id: CashEntryId,
+  ): Promise<CashEntry | null>;
+  /** Todos os lançamentos avulsos da congregação. */
+  list(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ): Promise<CashEntry[]>;
+}
+
+export interface MagazineRepository {
+  add(movement: MagazineMovement): Promise<void>;
+  remove(organizationId: OrganizationId, id: MagazineMovementId): Promise<void>;
+  findById(
+    organizationId: OrganizationId,
+    id: MagazineMovementId,
+  ): Promise<MagazineMovement | null>;
+  /** Os movimentos do trimestre na congregação, na ordem em que foram lançados. */
+  list(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    quarter: string,
+  ): Promise<MagazineMovement[]>;
 }

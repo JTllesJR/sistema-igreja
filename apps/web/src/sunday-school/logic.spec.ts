@@ -5,7 +5,10 @@ import {
   isActive,
   lastSunday,
   officeBoard,
+  quarterLabel,
+  quarterOf,
   reportTitle,
+  shiftQuarter,
   validateStudent,
 } from './logic';
 
@@ -99,5 +102,17 @@ describe('Relatório Dominical', () => {
     expect(delta(3, 5)).toBe('−2');
     expect(delta(3, 3)).toBe('=');
     expect(delta(3, undefined)).toBe('');
+  });
+});
+
+describe('trimestre das revistas', () => {
+  it('do dia ao trimestre e a virada de ano', () => {
+    expect(quarterOf('2026-01-01')).toBe('2026-T1');
+    expect(quarterOf('2026-03-31')).toBe('2026-T1');
+    expect(quarterOf('2026-10-28')).toBe('2026-T4');
+    expect(shiftQuarter('2026-T4', 1)).toBe('2027-T1');
+    expect(shiftQuarter('2027-T1', -1)).toBe('2026-T4');
+    expect(shiftQuarter('2026-T2', 1)).toBe('2026-T3');
+    expect(quarterLabel('2026-T4')).toBe('4º trimestre de 2026');
   });
 });

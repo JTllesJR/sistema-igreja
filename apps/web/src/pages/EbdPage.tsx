@@ -59,9 +59,17 @@ function EbdScreen({ user }: { user: CurrentUser }) {
             {choice.selected ? ` da ${choice.selected.name}` : ''}.
           </p>
         </div>
-        <Link to={`/ebd/cargos${suffix}`} className={secondaryButtonClass}>
-          Cargos e mandatos
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to={`/ebd/cargos${suffix}`} className={secondaryButtonClass}>
+            Cargos e mandatos
+          </Link>
+          <Link to={`/ebd/caixa${suffix}`} className={secondaryButtonClass}>
+            Caixa
+          </Link>
+          <Link to={`/ebd/revistas${suffix}`} className={secondaryButtonClass}>
+            Revistas
+          </Link>
+        </div>
       </div>
 
       <CongregationSelect choice={choice} />

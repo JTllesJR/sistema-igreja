@@ -1,6 +1,7 @@
 import { Test, type TestingModule } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  aCashEntry,
   aClass,
   aGuest,
   aMember,
@@ -10,10 +11,13 @@ import {
   memberRef,
   orgId,
 } from '../src/modules/sunday-school/domain/testing/fixtures.js';
+import { describeCashMagazineRepositoriesContract } from '../src/modules/sunday-school/domain/testing/cash-magazine-repositories.contract.js';
 import { describeSundaySchoolRepositoriesContract } from '../src/modules/sunday-school/domain/testing/sunday-school-repositories.contract.js';
 import {
+  PrismaCashRepository,
   PrismaClassRepository,
   PrismaLessonRepository,
+  PrismaMagazineRepository,
   PrismaStudentRepository,
   PrismaTermRepository,
 } from '../src/modules/sunday-school/infrastructure/prisma-sunday-school.repositories.js';
@@ -65,6 +69,11 @@ async function seeded() {
 
 // A MESMA bateria que os repositórios em memória cumprem.
 describeSundaySchoolRepositoriesContract('Prisma/PostgreSQL', seeded);
+describeCashMagazineRepositoriesContract('Prisma/PostgreSQL', async () => ({
+  ...(await seeded()),
+  cash: new PrismaCashRepository(prisma),
+  magazines: new PrismaMagazineRepository(prisma),
+}));
 
 describe('Repositórios da EBD: o que só o banco real prova', () => {
   it('membro de outra igreja não vira aluno (chave estrangeira composta)', async () => {
@@ -92,6 +101,17 @@ describe('Repositórios da EBD: o que só o banco real prova', () => {
         data: { memberId: memberRef(1) },
       }),
     ).rejects.toThrow();
+  });
+
+  it('o caixa é imutável no banco: UPDATE e DELETE são recusados pelo gatilho', async () => {
+    await seeded();
+    await new PrismaCashRepository(prisma).add(aCashEntry(1));
+    await expect(
+      prisma.sundaySchoolCashEntry.updateMany({ data: { amountCents: 1 } }),
+    ).rejects.toThrow(/imutável/);
+    await expect(prisma.sundaySchoolCashEntry.deleteMany()).rejects.toThrow(
+      /imutável/,
+    );
   });
 
   it('o CHECK recusa professor sem classe e cargo com classe', async () => {

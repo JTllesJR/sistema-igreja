@@ -52,6 +52,7 @@ const access = (
   canRead: (c) => read === null || read.includes(c),
   canWrite: (c) => write === null || write.includes(c),
   canClose: (c) => write === null || write.includes(c),
+  canReadCash: (c) => read === null || read.includes(c),
 });
 const everything = access(null);
 const sedeOnly = access([congId(1)]);

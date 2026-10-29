@@ -12,24 +12,31 @@ import {
   ClassNameInUseError,
   ClassNotFoundError,
   LessonNotFoundError,
+  NotReversibleError,
   StudentAlreadyExistsError,
   StudentNotFoundError,
   TermNotFoundError,
 } from '../domain/errors.js';
 import {
+  CashEntryId,
   ClassId,
   LessonId,
+  MagazineMovementId,
   MemberRef,
   StudentId,
   TermId,
 } from '../domain/ids.js';
+import { CashEntry } from '../domain/cash.js';
 import { Lesson } from '../domain/lesson.js';
+import { MagazineMovement } from '../domain/magazine.js';
 import { SchoolClass } from '../domain/school-class.js';
 import { Student, type StudentIdentity } from '../domain/student.js';
 import type {
+  CashRepository,
   ClassRepository,
   CongregationScope,
   LessonRepository,
+  MagazineRepository,
   StudentRepository,
   TermRepository,
 } from '../domain/sunday-school.repositories.js';
@@ -452,6 +459,18 @@ export class PrismaLessonRepository implements LessonRepository {
     return row ? toLesson(row) : null;
   }
 
+  async listClosed(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ) {
+    const rows = await this.prisma.sundaySchoolLesson.findMany({
+      where: { organizationId, congregationId, status: 'CLOSED' },
+      orderBy: { date: 'asc' },
+      include: withClasses,
+    });
+    return rows.map(toLesson);
+  }
+
   async listRecent(
     organizationId: OrganizationId,
     congregationId: CongregationId,
@@ -464,5 +483,122 @@ export class PrismaLessonRepository implements LessonRepository {
       include: withClasses,
     });
     return rows.map(toLesson);
+  }
+}
+
+function toCashEntry(row: Prisma.SundaySchoolCashEntryGetPayload<object>) {
+  return CashEntry.restore({
+    id: CashEntryId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    date: CalendarDate.fromStoredDate(row.date),
+    direction: row.direction,
+    amountCents: row.amountCents,
+    description: row.description,
+    reversesId: row.reversesId === null ? null : CashEntryId.of(row.reversesId),
+    createdBy: ActorId.of(row.createdBy),
+  });
+}
+
+/** O caixa no PostgreSQL: só INSERT (um gatilho recusa UPDATE e DELETE, ADR 0005). */
+export class PrismaCashRepository implements CashRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async add(entry: CashEntry): Promise<void> {
+    try {
+      await this.prisma.sundaySchoolCashEntry.create({
+        data: {
+          id: entry.id,
+          organizationId: entry.organizationId,
+          congregationId: entry.congregationId,
+          date: entry.date.toDate(),
+          direction: entry.direction,
+          amountCents: entry.amountCents,
+          description: entry.description,
+          reversesId: entry.reversesId,
+          createdBy: entry.createdBy,
+        },
+      });
+    } catch (error) {
+      // O índice único de reverses_id: dois estornos do mesmo lançamento (inclusive ao mesmo tempo).
+      if (isUniqueViolation(error)) throw new NotReversibleError();
+      throw error;
+    }
+  }
+
+  async findById(organizationId: OrganizationId, id: CashEntryId) {
+    const row = await this.prisma.sundaySchoolCashEntry.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toCashEntry(row) : null;
+  }
+
+  async list(organizationId: OrganizationId, congregationId: CongregationId) {
+    const rows = await this.prisma.sundaySchoolCashEntry.findMany({
+      where: { organizationId, congregationId },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+    });
+    return rows.map(toCashEntry);
+  }
+}
+
+function toMovement(
+  row: Prisma.SundaySchoolMagazineMovementGetPayload<object>,
+): MagazineMovement {
+  return MagazineMovement.restore({
+    id: MagazineMovementId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    quarter: row.quarter,
+    title: row.title,
+    kind: row.kind,
+    classId: row.classId === null ? null : ClassId.of(row.classId),
+    quantity: row.quantity,
+    date: CalendarDate.fromStoredDate(row.date),
+  });
+}
+
+export class PrismaMagazineRepository implements MagazineRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async add(m: MagazineMovement): Promise<void> {
+    await this.prisma.sundaySchoolMagazineMovement.create({
+      data: {
+        id: m.id,
+        organizationId: m.organizationId,
+        congregationId: m.congregationId,
+        quarter: m.quarter,
+        title: m.title,
+        kind: m.kind,
+        classId: m.classId,
+        quantity: m.quantity,
+        date: m.date.toDate(),
+      },
+    });
+  }
+
+  async remove(organizationId: OrganizationId, id: MagazineMovementId) {
+    await this.prisma.sundaySchoolMagazineMovement.deleteMany({
+      where: { id, organizationId },
+    });
+  }
+
+  async findById(organizationId: OrganizationId, id: MagazineMovementId) {
+    const row = await this.prisma.sundaySchoolMagazineMovement.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toMovement(row) : null;
+  }
+
+  async list(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    quarter: string,
+  ) {
+    const rows = await this.prisma.sundaySchoolMagazineMovement.findMany({
+      where: { organizationId, congregationId, quarter },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toMovement);
   }
 }

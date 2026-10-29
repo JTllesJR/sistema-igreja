@@ -1,11 +1,22 @@
 import { CalendarDate } from '../../../../shared/domain/calendar-date.js';
 import {
+  ActorId,
   CongregationId,
   OrganizationId,
 } from '../../../../shared/domain/identifiers.js';
 import { uuidFor } from '../../../../shared/testing/uuid-for.js';
-import { ClassId, LessonId, MemberRef, StudentId, TermId } from '../ids.js';
+import { CashEntry, type CashDirection } from '../cash.js';
+import {
+  CashEntryId,
+  ClassId,
+  LessonId,
+  MagazineMovementId,
+  MemberRef,
+  StudentId,
+  TermId,
+} from '../ids.js';
 import { Lesson } from '../lesson.js';
+import { MagazineMovement, type MagazineKind } from '../magazine.js';
 import { SchoolClass } from '../school-class.js';
 import { Student } from '../student.js';
 import { Term, type TermRole } from '../term.js';
@@ -103,4 +114,57 @@ export const aLesson = (n: number, date = '2026-10-04', where: Where = {}) =>
     organizationId: orgId(where.organization ?? 1),
     congregationId: congId(where.congregation ?? 1),
     date: day(date),
+  });
+
+export const cashEntryId = (n: number): CashEntryId =>
+  CashEntryId.of(uuidFor(9700 + n));
+export const actorId = ActorId.of(uuidFor(900));
+
+/** Por padrão: oferta avulsa de R$ 10,00 em 04/10/2026, na congregação 1. */
+export const aCashEntry = (
+  n: number,
+  options: {
+    direction?: CashDirection;
+    amountCents?: number;
+    date?: string;
+    description?: string;
+  } = {},
+  where: Where = {},
+) =>
+  CashEntry.record({
+    id: cashEntryId(n),
+    organizationId: orgId(where.organization ?? 1),
+    congregationId: congId(where.congregation ?? 1),
+    date: day(options.date ?? '2026-10-04'),
+    direction: options.direction ?? 'IN',
+    amountCents: options.amountCents ?? 1000,
+    description: options.description ?? 'Oferta avulsa',
+    createdBy: actorId,
+  });
+
+export const movementId = (n: number): MagazineMovementId =>
+  MagazineMovementId.of(uuidFor(9800 + n));
+
+/** Por padrão: chegaram 20 "Lições Bíblicas Adultos" no 2026-T4. */
+export const aMovement = (
+  n: number,
+  options: {
+    kind?: MagazineKind;
+    title?: string;
+    quantity?: number;
+    classId?: ClassId | null;
+    quarter?: string;
+  } = {},
+  where: Where = {},
+) =>
+  MagazineMovement.create({
+    id: movementId(n),
+    organizationId: orgId(where.organization ?? 1),
+    congregationId: congId(where.congregation ?? 1),
+    quarter: options.quarter ?? '2026-T4',
+    title: options.title ?? 'Lições Bíblicas Adultos',
+    kind: options.kind ?? 'RECEIVED',
+    classId: options.classId ?? null,
+    quantity: options.quantity ?? 20,
+    date: day('2026-10-04'),
   });

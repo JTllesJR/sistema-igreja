@@ -7,19 +7,30 @@ import { comparisonKey } from '../../../../shared/domain/text.js';
 import {
   ClassNameInUseError,
   ClassNotFoundError,
+  NotReversibleError,
   LessonNotFoundError,
   StudentAlreadyExistsError,
   StudentNotFoundError,
   TermNotFoundError,
 } from '../errors.js';
-import type { ClassId, StudentId, TermId } from '../ids.js';
+import type { CashEntry } from '../cash.js';
+import type {
+  CashEntryId,
+  ClassId,
+  MagazineMovementId,
+  StudentId,
+  TermId,
+} from '../ids.js';
+import type { MagazineMovement } from '../magazine.js';
 import { Lesson } from '../lesson.js';
 import { SchoolClass } from '../school-class.js';
 import { Student } from '../student.js';
 import type {
+  CashRepository,
   ClassRepository,
   CongregationScope,
   LessonRepository,
+  MagazineRepository,
   StudentRepository,
   TermRepository,
 } from '../sunday-school.repositories.js';
@@ -291,6 +302,14 @@ export class InMemoryLessonRepository implements LessonRepository {
     );
   }
 
+  listClosed(organizationId: OrganizationId, congregationId: CongregationId) {
+    return Promise.resolve(
+      this.#of(organizationId, congregationId).filter(
+        (l) => l.status === 'CLOSED',
+      ),
+    );
+  }
+
   listRecent(
     organizationId: OrganizationId,
     congregationId: CongregationId,
@@ -300,6 +319,79 @@ export class InMemoryLessonRepository implements LessonRepository {
       this.#of(organizationId, congregationId)
         .sort((a, b) => b.date.value.localeCompare(a.date.value))
         .slice(0, limit),
+    );
+  }
+}
+
+export class InMemoryCashRepository implements CashRepository {
+  readonly #entries: CashEntry[] = [];
+
+  add(entry: CashEntry): Promise<void> {
+    if (
+      entry.reversesId !== null &&
+      this.#entries.some((e) => e.reversesId === entry.reversesId)
+    ) {
+      return Promise.reject(new NotReversibleError());
+    }
+    // Imutável: guardar a própria instância é seguro (não tem método que a altere).
+    this.#entries.push(entry);
+    return Promise.resolve();
+  }
+
+  findById(organizationId: OrganizationId, id: CashEntryId) {
+    return Promise.resolve(
+      this.#entries.find(
+        (e) => e.id === id && e.organizationId === organizationId,
+      ) ?? null,
+    );
+  }
+
+  list(organizationId: OrganizationId, congregationId: CongregationId) {
+    return Promise.resolve(
+      this.#entries.filter(
+        (e) =>
+          e.organizationId === organizationId &&
+          e.congregationId === congregationId,
+      ),
+    );
+  }
+}
+
+export class InMemoryMagazineRepository implements MagazineRepository {
+  #movements: MagazineMovement[] = [];
+
+  add(movement: MagazineMovement): Promise<void> {
+    this.#movements.push(movement);
+    return Promise.resolve();
+  }
+
+  remove(organizationId: OrganizationId, id: MagazineMovementId) {
+    this.#movements = this.#movements.filter(
+      (m) => !(m.id === id && m.organizationId === organizationId),
+    );
+    return Promise.resolve();
+  }
+
+  findById(organizationId: OrganizationId, id: MagazineMovementId) {
+    return Promise.resolve(
+      this.#movements.find(
+        (m) => m.id === id && m.organizationId === organizationId,
+      ) ?? null,
+    );
+  }
+
+  list(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    quarter: string,
+  ) {
+    return Promise.resolve(
+      this.#movements.filter(
+        (m) =>
+          m.organizationId === organizationId &&
+          m.congregationId === congregationId &&
+          m.quarter === quarter,
+      ),
     );
   }
 }

@@ -26,3 +26,14 @@ export type LessonId = Brand<string, 'LessonId'>;
 export const LessonId = {
   of: (value: string): LessonId => parseIdentifier<'LessonId'>(value),
 };
+
+export type CashEntryId = Brand<string, 'CashEntryId'>;
+export const CashEntryId = {
+  of: (value: string): CashEntryId => parseIdentifier<'CashEntryId'>(value),
+};
+
+export type MagazineMovementId = Brand<string, 'MagazineMovementId'>;
+export const MagazineMovementId = {
+  of: (value: string): MagazineMovementId =>
+    parseIdentifier<'MagazineMovementId'>(value),
+};

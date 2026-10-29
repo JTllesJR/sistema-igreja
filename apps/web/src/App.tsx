@@ -4,10 +4,12 @@ import { AgendaPage } from './pages/AgendaPage';
 import { AndamentoPage } from './pages/AndamentoPage';
 import { AprovacoesPage } from './pages/AprovacoesPage';
 import { AuditoriaPage } from './pages/AuditoriaPage';
+import { EbdCaixaPage } from './pages/EbdCaixaPage';
 import { EbdCargosPage } from './pages/EbdCargosPage';
 import { EbdClassePage } from './pages/EbdClassePage';
 import { EbdDomingoPage } from './pages/EbdDomingoPage';
 import { EbdRelatorioPage } from './pages/EbdRelatorioPage';
+import { EbdRevistasPage } from './pages/EbdRevistasPage';
 import { EbdPage } from './pages/EbdPage';
 import { EventoFormPage } from './pages/EventoFormPage';
 import { EventoPage } from './pages/EventoPage';
@@ -99,6 +101,8 @@ export function App() {
             <Route path="ebd" element={<EbdPage />} />
             <Route path="ebd/classes/:id" element={<EbdClassePage />} />
             <Route path="ebd/cargos" element={<EbdCargosPage />} />
+            <Route path="ebd/caixa" element={<EbdCaixaPage />} />
+            <Route path="ebd/revistas" element={<EbdRevistasPage />} />
             <Route path="ebd/domingos/:date" element={<EbdDomingoPage />} />
             <Route
               path="ebd/domingos/:date/relatorio"

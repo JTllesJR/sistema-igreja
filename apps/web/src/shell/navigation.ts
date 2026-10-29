@@ -107,6 +107,14 @@ export function navigationFor(
       icon: 'book',
       description: 'Classes, alunos, professores e cargos da Escola Dominical.',
     });
+  } else if (hasPermissionAnywhere(user, 'sunday-school:cash-read')) {
+    // O Tesoureiro vê só o caixa da EBD, sem alunos nem frequência (ADR 0025, item 7).
+    items.push({
+      to: '/ebd/caixa',
+      label: 'Caixa da EBD',
+      icon: 'book',
+      description: 'Saldo e extrato do caixa da Escola Dominical.',
+    });
   }
   if (hasPermissionAnywhere(user, 'organization:read')) {
     items.push({

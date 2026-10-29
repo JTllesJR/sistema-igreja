@@ -15,6 +15,8 @@ export interface SundaySchoolAccess {
   canWrite(congregationId: CongregationId): boolean;
   /** Pode fechar e reabrir o domingo desta congregação? */
   canClose(congregationId: CongregationId): boolean;
+  /** Vê o caixa da EBD desta congregação? (`cash-read`: quem cuida da EBD e o Tesoureiro.) */
+  canReadCash(congregationId: CongregationId): boolean;
 }
 
 /** Porta para o módulo `organization` (ADR 0001). `null` = não existe NESTA igreja. */

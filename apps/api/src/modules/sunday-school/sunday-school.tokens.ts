@@ -9,3 +9,5 @@ export const MEMBER_DIRECTORY = Symbol('SundaySchoolMemberDirectory');
 export const ID_GENERATOR = Symbol('SundaySchoolIdGenerator');
 export const LESSON_REPOSITORY = Symbol('SundaySchoolLessonRepository');
 export const CLOCK = Symbol('SundaySchoolClock');
+export const CASH_REPOSITORY = Symbol('SundaySchoolCashRepository');
+export const MAGAZINE_REPOSITORY = Symbol('SundaySchoolMagazineRepository');

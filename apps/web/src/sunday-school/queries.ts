@@ -3,7 +3,10 @@ import type {
   CreateClassRequest,
   CreateStudentRequest,
   MoveStudentRequest,
+  RecordCashRequest,
   RecordClassRequest,
+  RecordMagazineRequest,
+  ReverseCashRequest,
   StartTermRequest,
   UpdateClassRequest,
   UpdateGuestRequest,
@@ -102,6 +105,24 @@ export function useReport(congregationId: string | null, date: string) {
   });
 }
 
+export function useCash(congregationId: string | null) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'cash', congregationId],
+    queryFn: () => sundaySchool.cash(congregationId!),
+    enabled: congregationId !== null,
+  });
+}
+
+export function useMagazines(congregationId: string | null, quarter: string) {
+  const { sundaySchool } = useApis();
+  return useQuery({
+    queryKey: [...SUNDAY_SCHOOL_KEY, 'magazines', congregationId, quarter],
+    queryFn: () => sundaySchool.magazines(congregationId!, quarter),
+    enabled: congregationId !== null,
+  });
+}
+
 /** Mutações; cada uma invalida toda a EBD (classes, alunos e mandatos se cruzam nas telas). */
 export function useSundaySchoolMutations() {
   const { sundaySchool } = useApis();
@@ -161,6 +182,23 @@ export function useSundaySchoolMutations() {
         date: string;
         reason: string;
       }) => sundaySchool.reopenLesson(i.congregationId, i.date, i.reason),
+      ...on,
+    }),
+    recordCash: useMutation({
+      mutationFn: (r: RecordCashRequest) => sundaySchool.recordCash(r),
+      ...on,
+    }),
+    reverseCash: useMutation({
+      mutationFn: (i: { id: string; request: ReverseCashRequest }) =>
+        sundaySchool.reverseCash(i.id, i.request),
+      ...on,
+    }),
+    recordMagazine: useMutation({
+      mutationFn: (r: RecordMagazineRequest) => sundaySchool.recordMagazine(r),
+      ...on,
+    }),
+    removeMagazine: useMutation({
+      mutationFn: (id: string) => sundaySchool.removeMagazine(id),
       ...on,
     }),
     endTerm: useMutation({

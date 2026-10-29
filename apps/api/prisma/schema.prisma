@@ -35,17 +35,19 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  congregations        Congregation[]
-  users                UserAccount[]
-  roles                Role[]
-  members              Member[]
-  financialAccounts    FinancialAccount[]
-  financeCategories    FinanceCategory[]
-  calendarEvents       CalendarEvent[]
-  sundaySchoolClasses  SundaySchoolClass[]
-  sundaySchoolLessons  SundaySchoolLesson[]
-  sundaySchoolStudents SundaySchoolStudent[]
-  sundaySchoolTerms    SundaySchoolTerm[]
+  congregations         Congregation[]
+  users                 UserAccount[]
+  roles                 Role[]
+  members               Member[]
+  financialAccounts     FinancialAccount[]
+  financeCategories     FinanceCategory[]
+  calendarEvents        CalendarEvent[]
+  sundaySchoolClasses   SundaySchoolClass[]
+  sundaySchoolLessons   SundaySchoolLesson[]
+  sundaySchoolCash      SundaySchoolCashEntry[]
+  sundaySchoolMagazines SundaySchoolMagazineMovement[]
+  sundaySchoolStudents  SundaySchoolStudent[]
+  sundaySchoolTerms     SundaySchoolTerm[]
 
   @@map("organization")
 }
@@ -64,17 +66,19 @@ model Congregation {
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  assignments          UserRoleAssignment[]
-  members              Member[]
-  financialAccounts    FinancialAccount[]
-  calendarEvents       CalendarEvent[]
-  sundaySchoolClasses  SundaySchoolClass[]
-  sundaySchoolLessons  SundaySchoolLesson[]
-  sundaySchoolStudents SundaySchoolStudent[]
-  sundaySchoolTerms    SundaySchoolTerm[]
-  eventsFrom           MemberHistoryEvent[]  @relation("EventFromCongregation")
-  eventsTo             MemberHistoryEvent[]  @relation("EventToCongregation")
+  organization          Organization                   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignments           UserRoleAssignment[]
+  members               Member[]
+  financialAccounts     FinancialAccount[]
+  calendarEvents        CalendarEvent[]
+  sundaySchoolClasses   SundaySchoolClass[]
+  sundaySchoolLessons   SundaySchoolLesson[]
+  sundaySchoolCash      SundaySchoolCashEntry[]
+  sundaySchoolMagazines SundaySchoolMagazineMovement[]
+  sundaySchoolStudents  SundaySchoolStudent[]
+  sundaySchoolTerms     SundaySchoolTerm[]
+  eventsFrom            MemberHistoryEvent[]           @relation("EventFromCongregation")
+  eventsTo              MemberHistoryEvent[]           @relation("EventToCongregation")
 
   // Permite que outras tabelas usem FK composta (organization_id, congregation_id), impedindo que um
   // registro aponte para uma congregação de outra organização (ver docs/diagramas/modelo-er.md).
@@ -554,11 +558,12 @@ model SundaySchoolClass {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  congregation Congregation              @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  organization Organization                   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation                   @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
   enrollments  SundaySchoolEnrollment[]
   terms        SundaySchoolTerm[]
   lessons      SundaySchoolLessonClass[]
+  magazines    SundaySchoolMagazineMovement[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, congregationId, nameKey])
@@ -699,4 +704,66 @@ model SundaySchoolAttendance {
 
   @@id([lessonId, studentId])
   @@map("sunday_school_attendance")
+}
+
+enum SundaySchoolCashDirection {
+  IN
+  OUT
+
+  @@map("sunday_school_cash_direction")
+}
+
+/// Lançamento avulso do caixa da EBD (oferta avulsa ou despesa). Imutável: correção por estorno (ADR 0025, item 5).
+/// As ofertas dos domingos NÃO ficam aqui: são calculadas dos domingos fechados.
+model SundaySchoolCashEntry {
+  id             String                    @id @db.Uuid
+  organizationId String                    @map("organization_id") @db.Uuid
+  congregationId String                    @map("congregation_id") @db.Uuid
+  date           DateTime                  @db.Date
+  direction      SundaySchoolCashDirection
+  amountCents    Int                       @map("amount_cents")
+  description    String
+  /// O lançamento que este estorna. Único: um estorno por lançamento.
+  reversesId     String?                   @unique @map("reverses_id") @db.Uuid
+  createdBy      String                    @map("created_by") @db.Uuid
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation            @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  reverses     SundaySchoolCashEntry?  @relation("CashReversal", fields: [organizationId, reversesId], references: [organizationId, id], onDelete: Restrict)
+  reversedBy   SundaySchoolCashEntry[] @relation("CashReversal")
+
+  @@unique([organizationId, id])
+  @@index([organizationId, congregationId, date])
+  @@map("sunday_school_cash_entry")
+}
+
+enum SundaySchoolMagazineKind {
+  RECEIVED
+  DISTRIBUTED
+
+  @@map("sunday_school_magazine_kind")
+}
+
+/// Movimento de revistas do trimestre (chegada ou entrega a uma classe). Sem dinheiro (ADR 0025, item 6).
+model SundaySchoolMagazineMovement {
+  id             String                   @id @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  congregationId String                   @map("congregation_id") @db.Uuid
+  /// "2026-T4".
+  quarter        String
+  title          String
+  kind           SundaySchoolMagazineKind
+  /// Só na entrega.
+  classId        String?                  @map("class_id") @db.Uuid
+  quantity       Int
+  date           DateTime                 @db.Date
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation       @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  schoolClass  SundaySchoolClass? @relation(fields: [organizationId, classId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, congregationId, quarter])
+  @@map("sunday_school_magazine_movement")
 }

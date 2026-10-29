@@ -68,6 +68,11 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'sunday_school.term_overlap': 422,
   'sunday_school.lesson_not_found': 404,
   'sunday_school.lesson_closed': 422,
+  'sunday_school.cash_entry_not_found': 404,
+  'sunday_school.magazine_movement_not_found': 404,
+  'sunday_school.insufficient_cash': 422,
+  'sunday_school.not_reversible': 422,
+  'sunday_school.insufficient_magazines': 422,
 
   // 403: o usuário está autenticado, mas a trilha exige `audit:read` para a igreja toda.
   'audit.access_denied': 403,

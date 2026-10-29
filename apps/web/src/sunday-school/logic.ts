@@ -90,3 +90,18 @@ export function delta(current: number, previous: number | undefined): string {
   if (diff === 0) return '=';
   return diff > 0 ? `+${diff}` : `−${-diff}`;
 }
+
+/** O trimestre das revistas de um dia: "2026-10-28" → "2026-T4". */
+export const quarterOf = (day: string) =>
+  `${day.slice(0, 4)}-T${Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1}`;
+
+/** O trimestre vizinho: `-1` o anterior, `1` o seguinte (a virada de ano incluída). */
+export function shiftQuarter(quarter: string, step: -1 | 1): string {
+  const index =
+    Number(quarter.slice(0, 4)) * 4 + Number(quarter.slice(6)) - 1 + step;
+  return `${Math.floor(index / 4)}-T${(index % 4) + 1}`;
+}
+
+/** "2026-T4" → "4º trimestre de 2026". */
+export const quarterLabel = (quarter: string) =>
+  `${quarter.slice(6)}º trimestre de ${quarter.slice(0, 4)}`;

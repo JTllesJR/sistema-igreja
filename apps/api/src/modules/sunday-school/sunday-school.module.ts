@@ -40,9 +40,19 @@ import {
   RecordClassUseCase,
   ReopenLessonUseCase,
 } from './application/lessons.use-cases.js';
+import {
+  GetCashUseCase,
+  GetMagazinesUseCase,
+  RecordCashEntryUseCase,
+  RecordMagazineUseCase,
+  RemoveMagazineUseCase,
+  ReverseCashEntryUseCase,
+} from './application/cash-magazines.use-cases.js';
 import type {
+  CashRepository,
   ClassRepository,
   LessonRepository,
+  MagazineRepository,
   StudentRepository,
   TermRepository,
 } from './domain/sunday-school.repositories.js';
@@ -51,19 +61,24 @@ import {
   OrganizationQueriesCongregationDirectory,
 } from './infrastructure/directories.js';
 import {
+  PrismaCashRepository,
   PrismaClassRepository,
   PrismaLessonRepository,
+  PrismaMagazineRepository,
   PrismaStudentRepository,
   PrismaTermRepository,
 } from './infrastructure/prisma-sunday-school.repositories.js';
+import { CashMagazinesController } from './presentation/http/cash-magazines.controller.js';
 import { LessonsController } from './presentation/http/lessons.controller.js';
 import { SundaySchoolController } from './presentation/http/sunday-school.controller.js';
 import {
+  CASH_REPOSITORY,
   CLASS_REPOSITORY,
   CLOCK,
   CONGREGATION_DIRECTORY,
   ID_GENERATOR,
   LESSON_REPOSITORY,
+  MAGAZINE_REPOSITORY,
   MEMBER_DIRECTORY,
   STUDENT_REPOSITORY,
   TERM_REPOSITORY,
@@ -74,6 +89,8 @@ type Deps = {
   students: StudentRepository;
   terms: TermRepository;
   lessons: LessonRepository;
+  cash: CashRepository;
+  magazines: MagazineRepository;
   clock: Clock;
   congregations: CongregationDirectory;
   members: MemberDirectory;
@@ -85,6 +102,8 @@ const ALL = [
   STUDENT_REPOSITORY,
   TERM_REPOSITORY,
   LESSON_REPOSITORY,
+  CASH_REPOSITORY,
+  MAGAZINE_REPOSITORY,
   CLOCK,
   CONGREGATION_DIRECTORY,
   MEMBER_DIRECTORY,
@@ -103,6 +122,8 @@ const useCase = <T>(
     students: StudentRepository,
     terms: TermRepository,
     lessons: LessonRepository,
+    cash: CashRepository,
+    magazines: MagazineRepository,
     clock: Clock,
     congregations: CongregationDirectory,
     members: MemberDirectory,
@@ -114,6 +135,8 @@ const useCase = <T>(
       students,
       terms,
       lessons,
+      cash,
+      magazines,
       clock,
       congregations,
       members,
@@ -126,7 +149,11 @@ const useCase = <T>(
 // à sua implementação.
 @Module({
   imports: [DatabaseModule, OrganizationModule, MembersModule, AuditModule],
-  controllers: [SundaySchoolController, LessonsController],
+  controllers: [
+    SundaySchoolController,
+    LessonsController,
+    CashMagazinesController,
+  ],
   providers: [
     {
       provide: CLASS_REPOSITORY,
@@ -159,6 +186,17 @@ const useCase = <T>(
     {
       provide: LESSON_REPOSITORY,
       useFactory: (prisma: PrismaService) => new PrismaLessonRepository(prisma),
+      inject: [PrismaService],
+    },
+    {
+      provide: CASH_REPOSITORY,
+      useFactory: (prisma: PrismaService) => new PrismaCashRepository(prisma),
+      inject: [PrismaService],
+    },
+    {
+      provide: MAGAZINE_REPOSITORY,
+      useFactory: (prisma: PrismaService) =>
+        new PrismaMagazineRepository(prisma),
       inject: [PrismaService],
     },
     { provide: CLOCK, useFactory: () => new SystemClock() },
@@ -221,6 +259,31 @@ const useCase = <T>(
         ),
     ),
     useCase(EndTermUseCase, (d) => new EndTermUseCase(d.terms, d.audit)),
+    useCase(GetCashUseCase, (d) => new GetCashUseCase(d.cash, d.lessons)),
+    useCase(
+      RecordCashEntryUseCase,
+      (d) =>
+        new RecordCashEntryUseCase(
+          d.cash,
+          d.lessons,
+          d.congregations,
+          d.ids,
+          d.audit,
+        ),
+    ),
+    useCase(
+      ReverseCashEntryUseCase,
+      (d) => new ReverseCashEntryUseCase(d.cash, d.lessons, d.ids, d.audit),
+    ),
+    useCase(GetMagazinesUseCase, (d) => new GetMagazinesUseCase(d.magazines)),
+    useCase(
+      RecordMagazineUseCase,
+      (d) => new RecordMagazineUseCase(d.magazines, d.classes, d.ids, d.audit),
+    ),
+    useCase(
+      RemoveMagazineUseCase,
+      (d) => new RemoveMagazineUseCase(d.magazines, d.audit),
+    ),
     useCase(ListLessonsUseCase, (d) => new ListLessonsUseCase(d.lessons)),
     useCase(
       GetLessonUseCase,

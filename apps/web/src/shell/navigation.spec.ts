@@ -69,6 +69,16 @@ describe('navigationFor', () => {
     expect(ebd).toEqual(['Início', 'EBD', 'Congregações']);
   });
 
+  it('quem só vê o caixa da EBD (o Tesoureiro) tem o Caixa da EBD, não a EBD', () => {
+    const items = labels(
+      user(
+        role('Tesoureiro', ['finance:read', 'sunday-school:cash-read'], 'c1'),
+      ),
+    );
+    expect(items).toContain('Caixa da EBD');
+    expect(items).not.toContain('EBD');
+  });
+
   it('a trilha só aparece para quem a lê na igreja toda (a API exige assim)', () => {
     expect(labels(user(role('Diretoria', ['audit:read'])))).toContain(
       'Trilha de auditoria',

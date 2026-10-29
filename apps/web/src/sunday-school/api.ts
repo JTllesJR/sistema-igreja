@@ -1,5 +1,7 @@
 import {
+  cashSchema,
   lessonReportSchema,
+  magazinesSchema,
   lessonSchema,
   lessonSummaryListSchema,
   memberPickListSchema,
@@ -10,7 +12,12 @@ import {
   termListSchema,
   type CreateClassRequest,
   type CreateStudentRequest,
+  type CashView,
   type EndTermRequest,
+  type MagazinesView,
+  type RecordCashRequest,
+  type RecordMagazineRequest,
+  type ReverseCashRequest,
   type LessonReport,
   type LessonSummary,
   type LessonView,
@@ -61,6 +68,12 @@ export interface SundaySchoolApi {
     reason: string,
   ): Promise<void>;
   report(congregationId: string, date: string): Promise<LessonReport>;
+  cash(congregationId: string): Promise<CashView>;
+  recordCash(request: RecordCashRequest): Promise<{ id: string }>;
+  reverseCash(id: string, request: ReverseCashRequest): Promise<{ id: string }>;
+  magazines(congregationId: string, quarter: string): Promise<MagazinesView>;
+  recordMagazine(request: RecordMagazineRequest): Promise<{ id: string }>;
+  removeMagazine(id: string): Promise<void>;
 }
 
 export function createSundaySchoolApi(api: AuthorizedApi): SundaySchoolApi {
@@ -158,5 +171,36 @@ export function createSundaySchoolApi(api: AuthorizedApi): SundaySchoolApi {
         { method: 'GET' },
         lessonReportSchema,
       ),
+    cash: (congregationId) =>
+      api.request(
+        `${base}/cash${toQueryString({ congregationId })}`,
+        { method: 'GET' },
+        cashSchema,
+      ),
+    recordCash: (request) =>
+      api.request(
+        `${base}/cash/entries`,
+        { method: 'POST', body: request },
+        sundaySchoolCreatedSchema,
+      ),
+    reverseCash: (id, request) =>
+      api.request(
+        one('cash/entries', id, '/reverse'),
+        { method: 'POST', body: request },
+        sundaySchoolCreatedSchema,
+      ),
+    magazines: (congregationId, quarter) =>
+      api.request(
+        `${base}/magazines${toQueryString({ congregationId, quarter })}`,
+        { method: 'GET' },
+        magazinesSchema,
+      ),
+    recordMagazine: (request) =>
+      api.request(
+        `${base}/magazines`,
+        { method: 'POST', body: request },
+        sundaySchoolCreatedSchema,
+      ),
+    removeMagazine: (id) => send(one('magazines', id), 'DELETE'),
   };
 }

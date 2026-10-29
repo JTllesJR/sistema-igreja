@@ -168,13 +168,17 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   (semanal, mensal, anual) com exceção por data, aviso de conflito de local e horário, visões de semana, mês e ano com filtros e
   a versão para imprimir como relatório do período. Teste de contrato, de integração e de ponta a ponta (`--project agenda`).
   Ficam para depois: notificações (AGE-06), agenda pública (AGE-07) e exportação em Excel.
-- 🟡 **EBD, fatia 2 de 3: o domingo** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)): chamada por nome em cada classe (só
+- ✅ **EBD, fatia 3 de 3: caixa e revistas** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md), revisto): o caixa da EBD soma
+  os lançamentos avulsos (imutáveis no banco, com estorno) e as ofertas dos domingos **fechados**, calculadas e não gravadas;
+  o Tesoureiro o consulta pela permissão `sunday-school:cash-read`, sem ver alunos. Revistas com estoque por trimestre.
+  **O módulo EBD está completo** (fatias 1 a 3).
+- ✅ **EBD, fatia 2 de 3: o domingo** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)): chamada por nome em cada classe (só
   quem estava matriculado na data), visitantes e oferta; fechamento pelo secretário (`sunday-school:close`) e reabertura com
   motivo; Relatório Dominical com o título exato, os cargos vigentes na data e a comparação com o domingo anterior.
-- 🟡 **EBD, fatia 1 de 3: cadastros** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)): classes (arquivar em vez de apagar),
+- ✅ **EBD, fatia 1 de 3: cadastros** ([ADR 0025](adr/0025-modulo-sunday-school-ebd.md)): classes (arquivar em vez de apagar),
   alunos membros (só o id; o nome vem do cadastro de membros, com a leitura auditada) e não membros (nome e telefone, anonimizáveis),
   matrícula com histórico, professores por classe e mandatos dos cargos sem sobreposição. Papel padrão novo **Secretário da EBD**,
-  sem nada do financeiro. Falta a fatia 3 (caixa e revistas).
+  sem nada do financeiro.
 - ✅ **Usuário ligado ao membro** ([ADR 0026](adr/0026-usuario-ligado-ao-membro.md)): a conta pode apontar para a ficha da
   pessoa (opcional; um membro, no máximo uma conta). "Dar acesso ao sistema" na ficha, "Ligar a um membro" na lista de usuários,
   e `memberId` no `/auth/me` para as próximas telas de "meus dados".
@@ -192,7 +196,8 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
 
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).
-   **A Agenda está entregue**; a EBD está em andamento (respostas da igreja no ADR 0025), a Cantina vem depois.
+   **A Agenda e a EBD estão entregues**; a próxima é a Cantina, que depende da mesma pergunta do dinheiro (caixa próprio ou
+   Tesouraria) e das perguntas 2 e 5.
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

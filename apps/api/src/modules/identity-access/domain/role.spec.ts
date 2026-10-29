@@ -19,6 +19,7 @@ import {
 } from '../../calendar/calendar.permissions.js';
 import { ORGANIZATION_READ } from '../../organization/organization.permissions.js';
 import {
+  SUNDAY_SCHOOL_CASH_READ,
   SUNDAY_SCHOOL_CLOSE,
   SUNDAY_SCHOOL_READ,
   SUNDAY_SCHOOL_WRITE,
@@ -129,6 +130,7 @@ describe('Role', () => {
         'members:read',
         'members:write',
         'organization:read',
+        'sunday-school:cash-read',
         'sunday-school:close',
         'sunday-school:read',
         'sunday-school:write',
@@ -147,6 +149,7 @@ describe('Role', () => {
         'finance:read-individual',
         'finance:write',
         'organization:read',
+        'sunday-school:cash-read',
       ]);
       expect(treasurer.grants(Permission.of('finance:approve'))).toBe(false);
       expect(treasurer.grants(Permission.of('members:read'))).toBe(false);
@@ -165,6 +168,7 @@ describe('Role', () => {
         'finance:read-individual',
         'members:read',
         'organization:read',
+        'sunday-school:cash-read',
         'sunday-school:read',
       ]);
       expect(board.grants(Permission.of('finance:write'))).toBe(false);
@@ -177,6 +181,7 @@ describe('Role', () => {
       expect(role.isSystem).toBe(true);
       expect(permissionsOf(role)).toEqual([
         'organization:read',
+        'sunday-school:cash-read',
         'sunday-school:close',
         'sunday-school:read',
         'sunday-school:write',
@@ -229,6 +234,7 @@ describe('Role', () => {
           SUNDAY_SCHOOL_READ,
           SUNDAY_SCHOOL_WRITE,
           SUNDAY_SCHOOL_CLOSE,
+          SUNDAY_SCHOOL_CASH_READ,
         ]),
       );
     });

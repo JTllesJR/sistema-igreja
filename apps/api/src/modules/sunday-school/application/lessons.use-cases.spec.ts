@@ -55,6 +55,7 @@ const access = (
   canRead: (c) => read === null || read.includes(c),
   canWrite: (c) => write === null || write.includes(c),
   canClose: (c) => close === null || close.includes(c),
+  canReadCash: (c) => read === null || read.includes(c),
 });
 const everything = access(null);
 /** Lança, mas não fecha (um professor, por exemplo). */

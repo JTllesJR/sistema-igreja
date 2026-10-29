@@ -136,6 +136,7 @@ test('B · Tesoureiro da Sede: contas, entrada, saída e cancelamento', async ({
       'Contas e categorias',
       'Contribuições',
       'Agenda',
+      'Caixa da EBD',
       'Congregações',
     ]);
     await expect(page.getByText('Tesoureiro · Sede')).toBeVisible();
