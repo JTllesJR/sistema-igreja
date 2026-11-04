@@ -1,14 +1,26 @@
 import {
   canteenCongregationListSchema,
   canteenCreatedSchema,
+  canteenMemberListSchema,
+  debtorsSchema,
+  memberCreditSchema,
   productListSchema,
   productSchema,
+  registerSchema,
+  saleCreatedSchema,
   stockSchema,
   type CanteenCongregation,
   type CreateProductRequest,
   type CreateSupplyRequest,
+  type CreditLimitRequest,
+  type DebtorsView,
+  type MemberCreditView,
+  type OpenRegisterRequest,
   type ProductView,
+  type ReceivePaymentRequest,
   type RecordMovementRequest,
+  type RegisterView,
+  type SellRequest,
   type StockView,
   type UpdateProductRequest,
   type UpdateSupplyRequest,
@@ -29,6 +41,22 @@ export interface CanteenApi {
   updateSupply(id: string, request: UpdateSupplyRequest): Promise<void>;
   recordMovement(request: RecordMovementRequest): Promise<{ id: string }>;
   removeMovement(id: string): Promise<void>;
+  register(congregationId: string, date: string): Promise<RegisterView>;
+  openRegister(request: OpenRegisterRequest): Promise<{ id: string }>;
+  sell(request: SellRequest): Promise<{ id: string; totalCents: number }>;
+  cancelSale(id: string, reason: string): Promise<void>;
+  searchMembers(
+    congregationId: string,
+    search: string,
+  ): Promise<{ id: string; fullName: string }[]>;
+  debtors(congregationId: string): Promise<DebtorsView>;
+  memberCredit(
+    congregationId: string,
+    memberId: string,
+  ): Promise<MemberCreditView>;
+  receivePayment(request: ReceivePaymentRequest): Promise<{ id: string }>;
+  cancelPayment(id: string, reason: string): Promise<void>;
+  setCreditLimit(request: CreditLimitRequest): Promise<void>;
 }
 
 export function createCanteenApi(api: AuthorizedApi): CanteenApi {
@@ -86,5 +114,52 @@ export function createCanteenApi(api: AuthorizedApi): CanteenApi {
         canteenCreatedSchema,
       ),
     removeMovement: (id) => send(one('stock/movements', id), 'DELETE'),
+    register: (congregationId, date) =>
+      api.request(
+        `/canteen/register${toQueryString({ congregationId, date })}`,
+        { method: 'GET' },
+        registerSchema,
+      ),
+    openRegister: (request) =>
+      api.request(
+        '/canteen/register',
+        { method: 'POST', body: request },
+        canteenCreatedSchema,
+      ),
+    sell: (request) =>
+      api.request(
+        '/canteen/sales',
+        { method: 'POST', body: request },
+        saleCreatedSchema,
+      ),
+    cancelSale: (id, reason) =>
+      send(`${one('sales', id)}/cancel`, 'POST', { reason }),
+    searchMembers: (congregationId, search) =>
+      api.request(
+        `/canteen/members${toQueryString({ congregationId, search })}`,
+        { method: 'GET' },
+        canteenMemberListSchema,
+      ),
+    debtors: (congregationId) =>
+      api.request(
+        `/canteen/credit${toQueryString({ congregationId })}`,
+        { method: 'GET' },
+        debtorsSchema,
+      ),
+    memberCredit: (congregationId, memberId) =>
+      api.request(
+        `/canteen/credit/member${toQueryString({ congregationId, memberId })}`,
+        { method: 'GET' },
+        memberCreditSchema,
+      ),
+    receivePayment: (request) =>
+      api.request(
+        '/canteen/credit/payments',
+        { method: 'POST', body: request },
+        canteenCreatedSchema,
+      ),
+    cancelPayment: (id, reason) =>
+      send(`${one('credit/payments', id)}/cancel`, 'POST', { reason }),
+    setCreditLimit: (request) => send('/canteen/credit/limit', 'PUT', request),
   };
 }

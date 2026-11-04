@@ -11,7 +11,22 @@ import {
   Supply,
   type Unit,
 } from '../catalog.js';
-import { ProductId, StockMovementId, SupplyId } from '../ids.js';
+import {
+  CashSessionId,
+  CreditPaymentId,
+  ProductId,
+  SaleId,
+  StockMovementId,
+  SupplyId,
+} from '../ids.js';
+import {
+  CashSession,
+  CreditPayment,
+  type PaymentMethod,
+  type ReceiptMethod,
+  Sale,
+} from '../sales.js';
+import { ActorId } from '../../../../shared/domain/identifiers.js';
 
 export const orgId = (n = 1): OrganizationId => OrganizationId.of(uuidFor(n));
 export const congId = (n: number): CongregationId =>
@@ -22,6 +37,13 @@ export const supplyId = (n: number): SupplyId =>
   SupplyId.of(uuidFor(12_000 + n));
 export const movementId = (n: number): StockMovementId =>
   StockMovementId.of(uuidFor(13_000 + n));
+export const sessionId = (n: number): CashSessionId =>
+  CashSessionId.of(uuidFor(14_000 + n));
+export const saleId = (n: number): SaleId => SaleId.of(uuidFor(15_000 + n));
+export const paymentId = (n: number): CreditPaymentId =>
+  CreditPaymentId.of(uuidFor(16_000 + n));
+export const memberId = (n: number): string => uuidFor(17_000 + n);
+export const actor = (n = 1): ActorId => ActorId.of(uuidFor(18_000 + n));
 export const day = (value: string): CalendarDate =>
   CalendarDate.parse(value, 'date');
 
@@ -80,4 +102,61 @@ export const aMovement = (
     quantityMilli: options.quantityMilli ?? 10_000,
     note: options.note ?? null,
     date: day('2026-10-29'),
+  });
+
+/** O caixa `n` do dia `date` (aberto com R$ 50 de troco). */
+export const aSession = (n: number, date = '2026-11-01', where: Where = {}) =>
+  CashSession.restore({
+    id: sessionId(n),
+    organizationId: orgId(where.organization ?? 1),
+    congregationId: congId(where.congregation ?? 1),
+    date: day(date),
+    openingCents: 5000,
+    openedBy: actor(),
+  });
+
+/** Uma venda de `quantity` do produto 1 a R$ 5,00, no caixa dado. Fiado leva o membro 1, salvo pedido. */
+export const aSale = (
+  n: number,
+  session: CashSession,
+  options: {
+    method?: PaymentMethod;
+    member?: number;
+    quantity?: number;
+    unitPriceCents?: number;
+    soldAt?: Date;
+  } = {},
+) => {
+  const method = options.method ?? 'CASH';
+  return Sale.create({
+    id: saleId(n),
+    session,
+    items: [
+      {
+        productId: productId(1),
+        quantity: options.quantity ?? 1,
+        unitPriceCents: options.unitPriceCents ?? 500,
+      },
+    ],
+    method,
+    memberId: method === 'CREDIT' ? memberId(options.member ?? 1) : null,
+    soldBy: actor(),
+    soldAt: options.soldAt ?? new Date(`${session.date.value}T22:00:00.000Z`),
+  });
+};
+
+export const aPayment = (
+  n: number,
+  session: CashSession,
+  amountCents: number,
+  options: { member?: number; method?: ReceiptMethod } = {},
+) =>
+  CreditPayment.receive({
+    id: paymentId(n),
+    session,
+    memberId: memberId(options.member ?? 1),
+    amountCents,
+    method: options.method ?? 'PIX',
+    receivedBy: actor(),
+    receivedAt: new Date(`${session.date.value}T22:30:00.000Z`),
   });

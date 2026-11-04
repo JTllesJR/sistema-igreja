@@ -142,7 +142,7 @@ export const casosDeUso: readonly CasoDeUso[] = [
   {
     id: 'CAN-01',
     titulo:
-      'Cantina: cardápio, insumos e estoque no celular (faltam o caixa, o fiado, o fechamento e os relatórios)',
+      'Cantina: cardápio, estoque, caixa rápido e fiado no celular (faltam o fechamento do dia e os relatórios)',
     modulo: 'Cantina',
     status: 'entregue',
   },

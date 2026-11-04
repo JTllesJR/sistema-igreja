@@ -1,9 +1,14 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  cartTotal,
+  changeCart,
+  changeFor,
+  daysBetween,
   formatAmount,
   formatQuantity,
   isCanteenOnly,
+  parseMoneyOrZero,
   parseQuantity,
 } from './logic';
 
@@ -43,4 +48,46 @@ describe('quantidades em milésimos', () => {
     expect(formatAmount(3000, 'un')).toBe('3 unidades');
     expect(formatAmount(1000, 'pct')).toBe('1 pacote');
   });
+});
+
+describe('carrinho do caixa', () => {
+  it('soma, tira e some ao chegar a zero; não passa de 99', () => {
+    let cart = changeCart({}, 'pastel', 1);
+    cart = changeCart(cart, 'pastel', 1);
+    cart = changeCart(cart, 'refri', 1);
+    expect(cart).toEqual({ pastel: 2, refri: 1 });
+    expect(changeCart(cart, 'refri', -1)).toEqual({ pastel: 2 });
+    expect(changeCart({ pastel: 98 }, 'pastel', 5)).toEqual({ pastel: 99 });
+  });
+
+  it('o total usa os preços do cardápio', () => {
+    const prices = new Map([
+      ['pastel', 700],
+      ['refri', 500],
+    ]);
+    expect(cartTotal({ pastel: 2, refri: 1 }, prices)).toBe(1900);
+    expect(cartTotal({}, prices)).toBe(0);
+  });
+
+  it('o troco: recebido menos o total; sem troco se faltar', () => {
+    expect(changeFor(2000, 1900)).toBe(100);
+    expect(changeFor(1900, 1900)).toBe(0);
+    expect(changeFor(1800, 1900)).toBeNull();
+  });
+});
+
+describe('valores onde zero vale', () => {
+  it('vazio e zero são zero; o resto segue o parseMoney', () => {
+    for (const zero of ['', '0', '0,00', 'R$ 0', ' ']) {
+      expect(parseMoneyOrZero(zero)).toBe(0);
+    }
+    expect(parseMoneyOrZero('50')).toBe(5000);
+    expect(parseMoneyOrZero('-5')).toBeNull();
+    expect(parseMoneyOrZero('abc')).toBeNull();
+  });
+});
+
+it('conta dias de calendário', () => {
+  expect(daysBetween('2026-10-02', '2026-11-01')).toBe(30);
+  expect(daysBetween('2026-11-01', '2026-11-01')).toBe(0);
 });

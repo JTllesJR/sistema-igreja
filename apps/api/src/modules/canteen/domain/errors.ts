@@ -56,3 +56,83 @@ export class InsufficientStockError extends DomainError {
     );
   }
 }
+
+export class CashSessionNotFoundError extends DomainError {
+  constructor() {
+    super('canteen.register_not_found', 'Caixa não encontrado.');
+  }
+}
+
+/** Um caixa por congregação e por dia. */
+export class CashSessionAlreadyOpenError extends DomainError {
+  constructor() {
+    super(
+      'canteen.register_already_open',
+      'O caixa deste dia já foi aberto nesta congregação.',
+    );
+  }
+}
+
+export class SaleNotFoundError extends DomainError {
+  constructor() {
+    super('canteen.sale_not_found', 'Venda não encontrada.');
+  }
+}
+
+export class CreditPaymentNotFoundError extends DomainError {
+  constructor() {
+    super('canteen.payment_not_found', 'Recebimento não encontrado.');
+  }
+}
+
+export class AlreadyCancelledError extends DomainError {
+  constructor() {
+    super('canteen.already_cancelled', 'Isto já foi cancelado.');
+  }
+}
+
+/** Produto inativo ou de outra congregação: a venda não usa preço de fora do cardápio. */
+export class ProductUnavailableError extends DomainError {
+  constructor() {
+    super(
+      'canteen.product_unavailable',
+      'Um dos produtos não está à venda nesta congregação.',
+    );
+  }
+}
+
+/** Fiado para quem não é membro desta igreja (ou foi anonimizado). */
+export class MemberUnavailableError extends DomainError {
+  constructor() {
+    super(
+      'canteen.member_unavailable',
+      'Escolha um membro desta igreja para o fiado.',
+    );
+  }
+}
+
+/** A regra da igreja (dívida com mais de um mês) ou o limite em valor recusaram o fiado. A mensagem diz o porquê. */
+export class CreditRefusedError extends DomainError {
+  constructor(message: string) {
+    super('canteen.credit_refused', message);
+  }
+}
+
+export class PaymentExceedsDebtError extends DomainError {
+  constructor() {
+    super(
+      'canteen.payment_exceeds_debt',
+      'O valor recebido é maior do que a dívida do membro.',
+    );
+  }
+}
+
+/** Cancelar este fiado deixaria a dívida negativa: ele já foi pago. */
+export class CreditAlreadyPaidError extends DomainError {
+  constructor() {
+    super(
+      'canteen.credit_already_paid',
+      'Este fiado já foi pago. Cancele o recebimento antes de cancelar a venda.',
+    );
+  }
+}

@@ -64,10 +64,13 @@ export const ROLE_GUIDE: Record<string, { pode: string[]; naoPode: string[] }> =
       pode: [
         'No celular: o menu tem só a Cantina, e entrar leva direto a ela.',
         'Cardápio (produto, preço, tirar do caixa) e estoque (insumo, entrada, consumo, perda com motivo, desfazer).',
+        'Caixa: abrir com troco, vender tocando nos produtos, cobrar em dinheiro (com troco), PIX, cartão ou fiado.',
+        'Fiado: só para membro; ver quem deve, receber parte, definir o limite; cancelar venda ou recebimento com motivo.',
         'Ver o aviso de insumo abaixo do mínimo.',
       ],
       naoPode: [
         'Ver membros, congregações, financeiro, EBD ou agenda; tirar do estoque mais do que tem.',
+        'Vender fiado para quem deve há mais de um mês ou passaria do limite; cancelar fiado já pago.',
       ],
     },
   };

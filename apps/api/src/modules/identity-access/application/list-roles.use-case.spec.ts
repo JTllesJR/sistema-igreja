@@ -53,6 +53,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
       'calendar:write',
       'canteen:manage',
       'canteen:read',
+      'canteen:sell',
       'finance:approve',
       'finance:read',
       'finance:read-individual',

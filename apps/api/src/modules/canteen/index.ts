@@ -9,4 +9,5 @@ export {
   CANTEEN_MANAGE,
   CANTEEN_PERMISSIONS,
   CANTEEN_READ,
+  CANTEEN_SELL,
 } from './canteen.permissions.js';

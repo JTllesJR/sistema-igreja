@@ -133,3 +133,151 @@ test('C1 · Cantina no celular: só a Cantina, cardápio e estoque', async ({
     await expect(oil).toContainText('1,5 litros');
   });
 });
+
+/*
+ * Fatia 2 (ADR 0027, item 9): o caixa rápido e o fiado, ainda no celular. A Clara abre o caixa com troco, vende à vista
+ * com troco calculado, vende fiado para a Ana Teste, cancela uma venda com motivo, define o limite do fiado, recebe
+ * parte da dívida e vê o fiado novo ser recusado por passar do limite.
+ */
+const grid = (page: Page) =>
+  page.getByRole('list', { name: 'Produtos à venda' });
+const bar = (page: Page) => page.locator('div.fixed.bottom-0');
+const sales = (page: Page) =>
+  page.getByRole('list', { name: 'Vendas de hoje' });
+
+test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limite', async ({
+  page,
+}) => {
+  await loginAs(page, run, 'CAN');
+
+  await test.step('C2.1 cardápio do dia: coxinha e suco', async () => {
+    await page.getByRole('link', { name: /Cardápio/ }).click();
+    for (const [name, price] of [
+      ['Coxinha', '6,00'],
+      ['Suco', '4,50'],
+    ] as const) {
+      await page.getByRole('button', { name: 'Novo produto' }).click();
+      await page.getByLabel('Nome').fill(name);
+      await page.getByLabel('Preço (R$)').fill(price);
+      await page.getByRole('button', { name: 'Salvar' }).click();
+      await expect(products(page)).toContainText(name);
+    }
+    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+  });
+
+  await test.step('C2.2 abre o caixa com R$ 50 de troco', async () => {
+    await page.getByRole('link', { name: /Caixa/ }).click();
+    await page.getByLabel('Troco na gaveta (R$)').fill('50');
+    await page.getByRole('button', { name: 'Abrir o caixa' }).click();
+    await expect(main(page)).toContainText('Caixa aberto');
+    // O produto fora do cardápio (o Pastel da C1) não aparece no caixa.
+    await expect(grid(page)).not.toContainText('Pastel');
+  });
+
+  await test.step('C2.3 vende à vista: o total no rodapé e o troco na hora', async () => {
+    await grid(page)
+      .getByRole('button', { name: /Coxinha/ })
+      .click();
+    await grid(page)
+      .getByRole('button', { name: /Coxinha/ })
+      .click();
+    await grid(page).getByRole('button', { name: /Suco/ }).click();
+    await expect(bar(page)).toContainText('3 itens');
+    await expect(bar(page)).toContainText(brl('16,50'));
+    // A barra fixa não pede rolagem para o lado.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+
+    await bar(page).getByRole('button', { name: 'Cobrar' }).click();
+    const pay = page.getByRole('dialog', { name: /Cobrar/ });
+    await pay.getByLabel('Valor recebido (R$)').fill('20');
+    await expect(pay).toContainText(brl('3,50'));
+    await pay.getByRole('button', { name: 'Confirmar venda' }).click();
+    await expect(main(page)).toContainText('Troco: R$');
+    await expect(bar(page)).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: 'Resumo do caixa' }),
+    ).toContainText(brl('66,50'));
+  });
+
+  await test.step('C2.4 vende fiado para a Ana Teste', async () => {
+    await grid(page)
+      .getByRole('button', { name: /Coxinha/ })
+      .click();
+    await bar(page).getByRole('button', { name: 'Cobrar' }).click();
+    const pay = page.getByRole('dialog', { name: /Cobrar/ });
+    await pay.getByLabel('Fiado').check();
+    await pay.getByLabel('Membro do fiado').fill('Ana');
+    await pay
+      .getByRole('list', { name: 'Membros encontrados' })
+      .getByRole('button', { name: 'Ana Teste' })
+      .click();
+    await expect(pay).toContainText('Não deve nada na Cantina.');
+    await pay.getByRole('button', { name: 'Confirmar venda' }).click();
+    await expect(main(page)).toContainText('(Fiado)');
+    await expect(sales(page)).toContainText('Ana Teste');
+  });
+
+  await test.step('C2.5 cancela a venda à vista, com motivo', async () => {
+    await sales(page)
+      .getByRole('listitem')
+      .filter({ hasText: 'Dinheiro' })
+      .getByRole('button', { name: 'Cancelar' })
+      .click();
+    const dialog = page.getByRole('dialog', { name: /Cancelar a venda/ });
+    await dialog.getByLabel('Motivo').fill('lançada errado');
+    await dialog.getByRole('button', { name: 'Cancelar venda' }).click();
+    await expect(
+      sales(page).getByRole('listitem').filter({ hasText: 'Dinheiro' }),
+    ).toContainText('Cancelada');
+    await expect(
+      page.getByRole('region', { name: 'Resumo do caixa' }),
+    ).toContainText(brl('50,00'));
+  });
+
+  await test.step('C2.6 fiado: limite de R$ 5, recebe R$ 2 da Ana por PIX', async () => {
+    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await page.getByRole('link', { name: /Fiado/ }).click();
+    await expect(main(page)).toContainText('Sem limite');
+    await page.getByRole('button', { name: 'Alterar' }).click();
+    await page.getByLabel('Novo limite (R$)').fill('5');
+    await page.getByRole('button', { name: 'Salvar limite' }).click();
+    await expect(main(page)).toContainText('Limite do fiado: R$');
+
+    const debtors = page.getByRole('list', { name: 'Quem deve' });
+    await expect(debtors).toContainText('Ana Teste');
+    await expect(debtors).toContainText(brl('6,00'));
+    await debtors.getByRole('button', { name: /Ana Teste/ }).click();
+    await page.getByRole('button', { name: 'Receber' }).click();
+    const receive = page.getByRole('dialog', { name: 'Receber de Ana Teste' });
+    await receive.getByLabel('Valor recebido (R$)').fill('2,00');
+    await receive.getByLabel('PIX').check();
+    await receive
+      .getByRole('button', { name: 'Registrar recebimento' })
+      .click();
+    await expect(main(page)).toContainText('Recebido R$');
+    await expect(debtors).toContainText(brl('4,00'));
+  });
+
+  await test.step('C2.7 o fiado que passaria do limite é recusado, com o motivo', async () => {
+    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await page.getByRole('link', { name: /Caixa/ }).click();
+    await grid(page)
+      .getByRole('button', { name: /Coxinha/ })
+      .click();
+    await bar(page).getByRole('button', { name: 'Cobrar' }).click();
+    const pay = page.getByRole('dialog', { name: /Cobrar/ });
+    await pay.getByLabel('Fiado').check();
+    await pay.getByLabel('Membro do fiado').fill('Ana');
+    await pay
+      .getByRole('list', { name: 'Membros encontrados' })
+      .getByRole('button', { name: 'Ana Teste' })
+      .click();
+    await pay.getByRole('button', { name: 'Confirmar venda' }).click();
+    await expect(pay.getByRole('alert')).toContainText('limite de R$ 5,00');
+    await pay.getByRole('button', { name: 'Voltar' }).click();
+    // O carrinho continua: dá para cobrar de outro jeito.
+    await expect(bar(page)).toContainText('1 item');
+  });
+});

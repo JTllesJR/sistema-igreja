@@ -88,6 +88,8 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
     '/cantina',
     '/cantina/cardapio',
     '/cantina/estoque',
+    '/cantina/caixa',
+    '/cantina/fiado',
     `/membros/${run.members.ana}`,
     `/membros/${run.members.ana}/editar`,
     '/congregacoes',

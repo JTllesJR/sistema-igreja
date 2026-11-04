@@ -87,6 +87,7 @@ export class Role {
       // Cantina (ADR 0027): cuida da Cantina da congregação.
       'canteen:read',
       'canteen:manage',
+      'canteen:sell',
     ]);
   }
 
@@ -169,6 +170,7 @@ export class Role {
     return Role.system(input, CANTEEN_ROLE_NAME, [
       'canteen:read',
       'canteen:manage',
+      'canteen:sell',
     ]);
   }
 

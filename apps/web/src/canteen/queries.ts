@@ -2,7 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   CreateProductRequest,
   CreateSupplyRequest,
+  CreditLimitRequest,
+  OpenRegisterRequest,
+  ReceivePaymentRequest,
   RecordMovementRequest,
+  SellRequest,
   UpdateProductRequest,
   UpdateSupplyRequest,
 } from '@igreja/contracts';
@@ -10,6 +14,14 @@ import { useSearchParams } from 'react-router';
 import { useApis } from '../api/context';
 
 export const CANTEEN_KEY = ['canteen'] as const;
+
+/** Nomes de membros (fiado): não guardar em cache nem buscar de novo sozinho; cada leitura vai para a trilha. */
+const SENSITIVE = {
+  staleTime: 0,
+  gcTime: 60_000,
+  retry: false,
+  refetchOnWindowFocus: false,
+} as const;
 
 /**
  * Em qual congregação a pessoa está na Cantina: a da URL (`?congregacao=`), senão a sede, senão a primeira. A lista vem
@@ -53,6 +65,56 @@ export function useStock(congregationId: string | null) {
   });
 }
 
+/** O caixa do dia `date` (a data do celular). Traz nomes do fiado: sem cache longo. */
+export function useRegister(congregationId: string | null, date: string) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'register', congregationId, date],
+    queryFn: () => canteen.register(congregationId!, date),
+    enabled: congregationId !== null,
+    ...SENSITIVE,
+  });
+}
+
+/** Busca do cliente do fiado: mesma forma do `useMemberSearch` da EBD, para servir no `MemberSearch`. */
+export function useCanteenMemberSearch(
+  congregationId: string,
+  term: string,
+  enabled: boolean,
+) {
+  const { canteen } = useApis();
+  const search = term.trim();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'members', congregationId, search],
+    queryFn: () => canteen.searchMembers(congregationId, search),
+    enabled: enabled && search.length >= 2,
+    ...SENSITIVE,
+  });
+}
+
+export function useDebtors(congregationId: string | null) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'debtors', congregationId],
+    queryFn: () => canteen.debtors(congregationId!),
+    enabled: congregationId !== null,
+    ...SENSITIVE,
+  });
+}
+
+export function useMemberCredit(
+  congregationId: string | null,
+  memberId: string | null,
+) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'credit', congregationId, memberId],
+    queryFn: () => canteen.memberCredit(congregationId!, memberId!),
+    enabled: congregationId !== null && memberId !== null,
+    ...SENSITIVE,
+  });
+}
+
 /** Mutações; cada uma invalida toda a Cantina. */
 export function useCanteenMutations() {
   const { canteen } = useApis();
@@ -85,6 +147,32 @@ export function useCanteenMutations() {
     }),
     removeMovement: useMutation({
       mutationFn: (id: string) => canteen.removeMovement(id),
+      ...on,
+    }),
+    openRegister: useMutation({
+      mutationFn: (r: OpenRegisterRequest) => canteen.openRegister(r),
+      ...on,
+    }),
+    sell: useMutation({
+      mutationFn: (r: SellRequest) => canteen.sell(r),
+      ...on,
+    }),
+    cancelSale: useMutation({
+      mutationFn: (i: { id: string; reason: string }) =>
+        canteen.cancelSale(i.id, i.reason),
+      ...on,
+    }),
+    receivePayment: useMutation({
+      mutationFn: (r: ReceivePaymentRequest) => canteen.receivePayment(r),
+      ...on,
+    }),
+    cancelPayment: useMutation({
+      mutationFn: (i: { id: string; reason: string }) =>
+        canteen.cancelPayment(i.id, i.reason),
+      ...on,
+    }),
+    setCreditLimit: useMutation({
+      mutationFn: (r: CreditLimitRequest) => canteen.setCreditLimit(r),
       ...on,
     }),
   };

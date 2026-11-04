@@ -40,6 +40,19 @@ export function CantinaPage() {
           aria-label="Partes da Cantina"
           className="grid gap-3 sm:grid-cols-2"
         >
+          {/* Texto fixo de propósito: ler o caixa ou o fiado aqui leria nomes de membros só por abrir a tela. */}
+          <Link to={`/cantina/caixa${suffix}`} className={tileClass}>
+            <span className="text-lg font-semibold">Caixa</span>
+            <span className="text-sm text-muted">
+              Vender, abrir o caixa e ver as vendas do dia
+            </span>
+          </Link>
+          <Link to={`/cantina/fiado${suffix}`} className={tileClass}>
+            <span className="text-lg font-semibold">Fiado</span>
+            <span className="text-sm text-muted">
+              Quem deve, receber e o limite
+            </span>
+          </Link>
           <Link to={`/cantina/cardapio${suffix}`} className={tileClass}>
             <span className="text-lg font-semibold">Cardápio</span>
             <span className="text-sm text-muted">

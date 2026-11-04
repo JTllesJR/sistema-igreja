@@ -2,9 +2,13 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../platform/database/database.module.js';
 import { PrismaService } from '../../platform/database/prisma.service.js';
 import type { AuditLog } from '../../shared/application/audit-log.js';
+import type { Clock } from '../../shared/application/clock.js';
 import type { IdGenerator } from '../../shared/application/id-generator.js';
+import { SystemClock } from '../../shared/infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from '../../shared/infrastructure/uuid-v7-id-generator.js';
 import { AUDIT_LOG, AuditModule } from '../audit/index.js';
+import { MEMBER_QUERIES, MembersModule } from '../members/index.js';
+import type { MemberQueries } from '../members/index.js';
 import {
   ORGANIZATION_QUERIES,
   OrganizationModule,
@@ -21,9 +25,28 @@ import {
   UpdateProductUseCase,
   UpdateSupplyUseCase,
 } from './application/catalog.use-cases.js';
-import type { CongregationDirectory } from './application/ports.js';
 import type {
+  CongregationDirectory,
+  MemberDirectory,
+} from './application/ports.js';
+import {
+  CancelPaymentUseCase,
+  CancelSaleUseCase,
+  GetMemberCreditUseCase,
+  GetRegisterUseCase,
+  ListDebtorsUseCase,
+  OpenRegisterUseCase,
+  ReceivePaymentUseCase,
+  SearchCanteenMembersUseCase,
+  SellUseCase,
+  SetCreditLimitUseCase,
+} from './application/sales.use-cases.js';
+import type {
+  CashSessionRepository,
+  CreditLimitRepository,
+  CreditPaymentRepository,
   ProductRepository,
+  SaleRepository,
   StockMovementRepository,
   SupplyRepository,
 } from './domain/canteen.repositories.js';
@@ -32,23 +55,55 @@ import {
   PrismaStockMovementRepository,
   PrismaSupplyRepository,
 } from './infrastructure/prisma-canteen.repositories.js';
+import {
+  PrismaCashSessionRepository,
+  PrismaCreditLimitRepository,
+  PrismaCreditPaymentRepository,
+  PrismaSaleRepository,
+} from './infrastructure/prisma-sales.repositories.js';
+import { CanteenSalesController } from './presentation/http/canteen-sales.controller.js';
 import { CanteenController } from './presentation/http/canteen.controller.js';
 
 const PRODUCTS = Symbol('CanteenProductRepository');
 const SUPPLIES = Symbol('CanteenSupplyRepository');
 const MOVEMENTS = Symbol('CanteenStockMovementRepository');
+const SESSIONS = Symbol('CanteenCashSessionRepository');
+const SALES = Symbol('CanteenSaleRepository');
+const PAYMENTS = Symbol('CanteenCreditPaymentRepository');
+const LIMITS = Symbol('CanteenCreditLimitRepository');
 const DIRECTORY = Symbol('CanteenCongregationDirectory');
+const MEMBERS = Symbol('CanteenMemberDirectory');
 const IDS = Symbol('CanteenIdGenerator');
+const CLOCK = Symbol('CanteenClock');
 
 type Deps = {
   products: ProductRepository;
   supplies: SupplyRepository;
   movements: StockMovementRepository;
+  sessions: CashSessionRepository;
+  sales: SaleRepository;
+  payments: CreditPaymentRepository;
+  limits: CreditLimitRepository;
   directory: CongregationDirectory;
+  members: MemberDirectory;
   ids: IdGenerator;
+  clock: Clock;
   audit: AuditLog;
 };
-const ALL = [PRODUCTS, SUPPLIES, MOVEMENTS, DIRECTORY, IDS, AUDIT_LOG];
+const ALL = [
+  PRODUCTS,
+  SUPPLIES,
+  MOVEMENTS,
+  SESSIONS,
+  SALES,
+  PAYMENTS,
+  LIMITS,
+  DIRECTORY,
+  MEMBERS,
+  IDS,
+  CLOCK,
+  AUDIT_LOG,
+];
 /** Cada caso de uso recebe as dependências na ordem de `ALL` e pega as que usa (menos repetição que um provider por porta). */
 const useCase = <T>(
   provide: abstract new (...args: never[]) => T,
@@ -60,10 +115,30 @@ const useCase = <T>(
     products: ProductRepository,
     supplies: SupplyRepository,
     movements: StockMovementRepository,
+    sessions: CashSessionRepository,
+    sales: SaleRepository,
+    payments: CreditPaymentRepository,
+    limits: CreditLimitRepository,
     directory: CongregationDirectory,
+    members: MemberDirectory,
     ids: IdGenerator,
+    clock: Clock,
     audit: AuditLog,
-  ) => build({ products, supplies, movements, directory, ids, audit }),
+  ) =>
+    build({
+      products,
+      supplies,
+      movements,
+      sessions,
+      sales,
+      payments,
+      limits,
+      directory,
+      members,
+      ids,
+      clock,
+      audit,
+    }),
 });
 const prismaRepository = <T>(
   provide: symbol,
@@ -76,12 +151,16 @@ const prismaRepository = <T>(
 
 // Raiz de composição: os casos de uso não têm decorators do Nest (a camada application é pura).
 @Module({
-  imports: [DatabaseModule, OrganizationModule, AuditModule],
-  controllers: [CanteenController],
+  imports: [DatabaseModule, OrganizationModule, MembersModule, AuditModule],
+  controllers: [CanteenController, CanteenSalesController],
   providers: [
     prismaRepository(PRODUCTS, PrismaProductRepository),
     prismaRepository(SUPPLIES, PrismaSupplyRepository),
     prismaRepository(MOVEMENTS, PrismaStockMovementRepository),
+    prismaRepository(SESSIONS, PrismaCashSessionRepository),
+    prismaRepository(SALES, PrismaSaleRepository),
+    prismaRepository(PAYMENTS, PrismaCreditPaymentRepository),
+    prismaRepository(LIMITS, PrismaCreditLimitRepository),
     {
       provide: DIRECTORY,
       // Adaptador para a API pública do `organization` (ADR 0001).
@@ -93,7 +172,19 @@ const prismaRepository = <T>(
       }),
       inject: [ORGANIZATION_QUERIES],
     },
+    {
+      provide: MEMBERS,
+      // A consulta mínima do `members` (a mesma do `finance` e da EBD, ADR 0015).
+      useFactory: (queries: MemberQueries): MemberDirectory => ({
+        findMany: (organizationId, ids) =>
+          queries.findMany(organizationId, ids),
+        search: (organizationId, criteria) =>
+          queries.search(organizationId, criteria),
+      }),
+      inject: [MEMBER_QUERIES],
+    },
     { provide: IDS, useFactory: () => new UuidV7IdGenerator() },
+    { provide: CLOCK, useFactory: () => new SystemClock() },
     useCase(
       ListCanteenCongregationsUseCase,
       (d) => new ListCanteenCongregationsUseCase(d.directory),
@@ -126,6 +217,93 @@ const prismaRepository = <T>(
     useCase(
       RemoveMovementUseCase,
       (d) => new RemoveMovementUseCase(d.movements, d.audit),
+    ),
+    useCase(
+      GetRegisterUseCase,
+      (d) =>
+        new GetRegisterUseCase(
+          d.sessions,
+          d.sales,
+          d.payments,
+          d.members,
+          d.audit,
+        ),
+    ),
+    useCase(
+      OpenRegisterUseCase,
+      (d) =>
+        new OpenRegisterUseCase(
+          d.sessions,
+          d.directory,
+          d.ids,
+          d.clock,
+          d.audit,
+        ),
+    ),
+    useCase(
+      SellUseCase,
+      (d) =>
+        new SellUseCase(
+          d.sessions,
+          d.sales,
+          d.payments,
+          d.products,
+          d.limits,
+          d.members,
+          d.ids,
+          d.clock,
+          d.audit,
+        ),
+    ),
+    useCase(
+      CancelSaleUseCase,
+      (d) => new CancelSaleUseCase(d.sales, d.payments, d.clock, d.audit),
+    ),
+    useCase(
+      SearchCanteenMembersUseCase,
+      (d) => new SearchCanteenMembersUseCase(d.members, d.audit),
+    ),
+    useCase(
+      ListDebtorsUseCase,
+      (d) =>
+        new ListDebtorsUseCase(
+          d.sales,
+          d.payments,
+          d.limits,
+          d.members,
+          d.audit,
+        ),
+    ),
+    useCase(
+      GetMemberCreditUseCase,
+      (d) =>
+        new GetMemberCreditUseCase(
+          d.sales,
+          d.payments,
+          d.limits,
+          d.members,
+          d.audit,
+        ),
+    ),
+    useCase(
+      ReceivePaymentUseCase,
+      (d) =>
+        new ReceivePaymentUseCase(
+          d.sessions,
+          d.sales,
+          d.payments,
+          d.ids,
+          d.clock,
+          d.audit,
+        ),
+    ),
+    useCase(
+      CancelPaymentUseCase,
+      (d) => new CancelPaymentUseCase(d.payments, d.clock, d.audit),
+    ),
+    useCase(
+      SetCreditLimitUseCase,
+      (d) => new SetCreditLimitUseCase(d.limits, d.directory, d.audit),
     ),
   ],
 })

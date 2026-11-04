@@ -16,3 +16,19 @@ export const StockMovementId = {
   of: (value: string): StockMovementId =>
     parseIdentifier<'StockMovementId'>(value),
 };
+
+export type CashSessionId = Brand<string, 'CashSessionId'>;
+export const CashSessionId = {
+  of: (value: string): CashSessionId => parseIdentifier<'CashSessionId'>(value),
+};
+
+export type SaleId = Brand<string, 'SaleId'>;
+export const SaleId = {
+  of: (value: string): SaleId => parseIdentifier<'SaleId'>(value),
+};
+
+export type CreditPaymentId = Brand<string, 'CreditPaymentId'>;
+export const CreditPaymentId = {
+  of: (value: string): CreditPaymentId =>
+    parseIdentifier<'CreditPaymentId'>(value),
+};

@@ -11,7 +11,9 @@ import { EbdDomingoPage } from './pages/EbdDomingoPage';
 import { EbdRelatorioPage } from './pages/EbdRelatorioPage';
 import { EbdRevistasPage } from './pages/EbdRevistasPage';
 import { CantinaCardapioPage } from './pages/CantinaCardapioPage';
+import { CantinaCaixaPage } from './pages/CantinaCaixaPage';
 import { CantinaEstoquePage } from './pages/CantinaEstoquePage';
+import { CantinaFiadoPage } from './pages/CantinaFiadoPage';
 import { CantinaPage } from './pages/CantinaPage';
 import { EbdPage } from './pages/EbdPage';
 import { EventoFormPage } from './pages/EventoFormPage';
@@ -105,6 +107,8 @@ export function App() {
             <Route path="cantina" element={<CantinaPage />} />
             <Route path="cantina/cardapio" element={<CantinaCardapioPage />} />
             <Route path="cantina/estoque" element={<CantinaEstoquePage />} />
+            <Route path="cantina/caixa" element={<CantinaCaixaPage />} />
+            <Route path="cantina/fiado" element={<CantinaFiadoPage />} />
             <Route path="ebd/classes/:id" element={<EbdClassePage />} />
             <Route path="ebd/cargos" element={<EbdCargosPage />} />
             <Route path="ebd/caixa" element={<EbdCaixaPage />} />

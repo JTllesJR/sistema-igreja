@@ -28,7 +28,7 @@ import {
 import { ProductId, StockMovementId, SupplyId } from '../domain/ids.js';
 import type { CanteenAccess, CongregationDirectory } from './ports.js';
 
-const audited = (
+export const audited = (
   audit: AuditLog,
   context: RequestContext,
   action: string,
@@ -53,7 +53,7 @@ function readable(access: CanteenAccess, raw: string): CongregationId {
 }
 
 /** A congregação existe, está ativa e o usuário cuida da Cantina dela. */
-async function manageable(
+export async function manageable(
   directory: CongregationDirectory,
   context: RequestContext,
   access: CanteenAccess,

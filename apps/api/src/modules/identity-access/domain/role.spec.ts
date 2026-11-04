@@ -21,6 +21,7 @@ import { ORGANIZATION_READ } from '../../organization/organization.permissions.j
 import {
   CANTEEN_MANAGE,
   CANTEEN_READ,
+  CANTEEN_SELL,
 } from '../../canteen/canteen.permissions.js';
 import {
   SUNDAY_SCHOOL_CASH_READ,
@@ -129,6 +130,7 @@ describe('Role', () => {
         'calendar:write',
         'canteen:manage',
         'canteen:read',
+        'canteen:sell',
         'finance:approve',
         'finance:read',
         'finance:read-individual',
@@ -202,7 +204,11 @@ describe('Role', () => {
 
       expect(role.name.value).toBe('Cantina');
       expect(role.isSystem).toBe(true);
-      expect(permissionsOf(role)).toEqual(['canteen:manage', 'canteen:read']);
+      expect(permissionsOf(role)).toEqual([
+        'canteen:manage',
+        'canteen:read',
+        'canteen:sell',
+      ]);
       expect(role.grants(Permission.of('organization:read'))).toBe(false);
       expect(role.grants(Permission.of('finance:read'))).toBe(false);
     });
@@ -256,6 +262,7 @@ describe('Role', () => {
           SUNDAY_SCHOOL_CASH_READ,
           CANTEEN_READ,
           CANTEEN_MANAGE,
+          CANTEEN_SELL,
         ]),
       );
     });

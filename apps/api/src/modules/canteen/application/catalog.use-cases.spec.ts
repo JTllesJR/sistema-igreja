@@ -45,6 +45,7 @@ const access = (
   readableCongregations: () => read,
   canRead: (c) => read === null || read.includes(c),
   canManage: (c) => manage === null || manage.includes(c),
+  canSell: (c) => manage === null || manage.includes(c),
 });
 const sede = access([congId(1)]);
 const readOnly = access([congId(1)], []);

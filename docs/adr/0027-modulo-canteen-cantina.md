@@ -107,6 +107,32 @@ conferência, sangria e reforço, formas de pagamento com troco, relatório por 
 fora, por não fazerem sentido numa cantina de igreja: nota fiscal (NF-e e NFC-e), leitor de código de barras e programa de
 fidelidade.
 
+### 9. Desenho da fatia 2 (caixa rápido e fiado), decidido em 2026-11-03
+
+- **O dia do caixa vem do celular.** O servidor só sabe a data em UTC, e depois das 21h no Brasil o UTC já está no dia
+  seguinte (justo no horário de culto). Por isso a **abertura** recebe a data local do aparelho, e o servidor só confere que
+  ela é o dia de hoje ou o de ontem em UTC (o Brasil está atrás do UTC). Um caixa por congregação e por dia (único no banco).
+  A venda e o recebimento apontam para o **caixa** (o id), não para "hoje": quem vende às 22h continua no caixa do dia.
+- **Venda imutável, cancelamento no próprio registro.** A venda e os itens nunca mudam; o cancelamento preenche três colunas
+  (quando, quem, motivo) uma única vez. Um gatilho no banco recusa apagar e recusa qualquer outra alteração, como o caixa da
+  EBD. Alternativa considerada: uma tabela separada de cancelamentos (a venda ficaria 100% imutável), mas toda consulta
+  teria de juntar as duas para saber se a venda vale; com o gatilho, a garantia é a mesma e a leitura é simples.
+- **O preço vem do cardápio, não do celular.** A tela manda produto e quantidade; o servidor busca o preço atual (e recusa
+  produto fora do cardápio ou de outra congregação) e grava o preço do momento em cada item.
+- **Formas de pagamento:** dinheiro, PIX, cartão e fiado. Só o fiado exige o membro; à vista é "cliente geral".
+- **A dívida é calculada, não guardada.** Dívida = fiados válidos − recebimentos válidos, por membro e congregação. A
+  pendência mais antiga em aberto sai de quitar os fiados **do mais antigo para o mais novo** com o total recebido. A regra
+  do mês compara a data dela com a data do caixa da venda nova (sem relógio: dá o mesmo resultado em qualquer horário).
+- **Limite em valor:** um por congregação, em tabela própria; **sem limite até alguém definir** (o "zero desliga o fiado"
+  continua valendo quando definido). Recusa a venda fiada que deixaria a dívida acima do limite.
+- **Recebimento de fiado:** valor (até a dívida), forma (dinheiro, PIX ou cartão), num caixa aberto. Errou: cancela com
+  motivo, como a venda. Cancelar uma venda fiada que já foi paga é recusado (cancele o recebimento antes), para a dívida
+  nunca ficar negativa.
+- **Membro:** escolhido pela busca mínima do `members` restrita à congregação, com a leitura auditada antes de devolver; a
+  lista de devedores (nome e valor) também é auditada. A trilha guarda só ids e contagens.
+- Permissão nova **`canteen:sell`** (vender, cancelar venda, receber e cancelar recebimento): papel Cantina e Dirigente.
+  Abrir o caixa e definir o limite são `canteen:manage`.
+
 ## Ordem de entrega (fatias verticais)
 
 1. **Cardápio, insumos e estoque**, e o papel "Cantina".
@@ -119,6 +145,8 @@ fidelidade.
 
 - O `members` ganha o terceiro cliente da consulta mínima (`finance`, `sunday-school` e `canteen`), sem mudar a interface.
 - Um papel padrão novo aparece nas igrejas existentes na próxima vez que a lista de papéis for aberta.
+- Sincronização dos papéis: o papel Cantina das igrejas que já existiam ganha `canteen:sell` na próxima vez que alguém
+  abrir a lista de papéis ou cadastrar um usuário (ADR 0015, item 8), não sozinho na atualização do sistema.
 - Fora desta versão: ficha técnica, limite de fiado por pessoa (o da congregação entrou), integração com a Tesouraria,
   exportação para Excel, nota fiscal, código de barras, fidelidade, foto de
   produto (depende do armazenamento de arquivos, a mesma decisão pendente do UC-08).

@@ -111,3 +111,155 @@ export const recordMovementRequestSchema = z.object({
   date: isoDate,
 });
 export type RecordMovementRequest = z.infer<typeof recordMovementRequestSchema>;
+
+// --- Fatia 2: caixa rápido e fiado (ADR 0027, item 9) ----------------------------------------------------------------
+
+export const PAYMENT_METHODS = ['CASH', 'PIX', 'CARD', 'CREDIT'] as const;
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+export const RECEIPT_METHODS = ['CASH', 'PIX', 'CARD'] as const;
+export const receiptMethodSchema = z.enum(RECEIPT_METHODS);
+export type ReceiptMethod = z.infer<typeof receiptMethodSchema>;
+
+/** O caixa de um dia: a data é a do celular (o servidor só confere se é hoje ou ontem em UTC). */
+export const registerQuerySchema = z.object({
+  congregationId: z.uuid(),
+  date: isoDate,
+});
+export type RegisterQuery = z.infer<typeof registerQuerySchema>;
+
+export const openRegisterRequestSchema = z.object({
+  congregationId: z.uuid(),
+  date: isoDate,
+  openingCents: z.number().int(),
+});
+export type OpenRegisterRequest = z.infer<typeof openRegisterRequestSchema>;
+
+const cancelledSchema = z
+  .object({ reason: z.string(), at: z.string() })
+  .nullable();
+
+export const saleViewSchema = z.object({
+  id: z.uuid(),
+  soldAt: z.string(),
+  method: paymentMethodSchema,
+  totalCents: z.number().int(),
+  memberId: z.uuid().nullable(),
+  memberName: z.string().nullable(),
+  items: z.array(
+    z.object({
+      productId: z.uuid(),
+      quantity: z.number().int(),
+      unitPriceCents: z.number().int(),
+    }),
+  ),
+  cancelled: cancelledSchema,
+});
+export type SaleView = z.infer<typeof saleViewSchema>;
+
+export const paymentViewSchema = z.object({
+  id: z.uuid(),
+  receivedAt: z.string(),
+  memberId: z.uuid(),
+  memberName: z.string().nullable(),
+  amountCents: z.number().int(),
+  method: receiptMethodSchema,
+  cancelled: cancelledSchema,
+});
+export type PaymentView = z.infer<typeof paymentViewSchema>;
+
+export const registerSchema = z.object({
+  session: z
+    .object({ id: z.uuid(), date: isoDate, openingCents: z.number().int() })
+    .nullable(),
+  sales: z.array(saleViewSchema),
+  payments: z.array(paymentViewSchema),
+  totals: z.object({
+    salesCents: z.record(paymentMethodSchema, z.number().int()),
+    receivedCents: z.record(receiptMethodSchema, z.number().int()),
+    cashInDrawerCents: z.number().int(),
+  }),
+});
+export type RegisterView = z.infer<typeof registerSchema>;
+
+/** A tela manda produto e quantidade; o preço vem do cardápio, no servidor. */
+export const sellRequestSchema = z.object({
+  sessionId: z.uuid(),
+  items: z
+    .array(z.object({ productId: z.uuid(), quantity: z.number().int() }))
+    .max(50),
+  method: paymentMethodSchema,
+  memberId: z.uuid().nullable(),
+});
+export type SellRequest = z.infer<typeof sellRequestSchema>;
+
+export const saleCreatedSchema = z.object({
+  id: z.uuid(),
+  totalCents: z.number().int(),
+});
+
+export const cancelRequestSchema = z.object({ reason: text(200) });
+export type CancelRequest = z.infer<typeof cancelRequestSchema>;
+
+export const canteenMemberSearchSchema = z.object({
+  congregationId: z.uuid(),
+  search: text(100),
+});
+export type CanteenMemberSearch = z.infer<typeof canteenMemberSearchSchema>;
+export const canteenMemberListSchema = z.array(
+  z.object({ id: z.uuid(), fullName: z.string() }),
+);
+
+export const debtorsSchema = z.object({
+  limitCents: z.number().int().nullable(),
+  debtors: z.array(
+    z.object({
+      memberId: z.uuid(),
+      fullName: z.string(),
+      debtCents: z.number().int(),
+      oldestOpenDate: isoDate,
+    }),
+  ),
+});
+export type DebtorsView = z.infer<typeof debtorsSchema>;
+
+export const memberCreditQuerySchema = z.object({
+  congregationId: z.uuid(),
+  memberId: z.uuid(),
+});
+export type MemberCreditQuery = z.infer<typeof memberCreditQuerySchema>;
+
+export const memberCreditSchema = z.object({
+  memberId: z.uuid(),
+  fullName: z.string(),
+  debtCents: z.number().int(),
+  oldestOpenDate: isoDate.nullable(),
+  limitCents: z.number().int().nullable(),
+  entries: z.array(
+    z.object({
+      kind: z.enum(['SALE', 'PAYMENT']),
+      id: z.uuid(),
+      date: isoDate,
+      at: z.string(),
+      amountCents: z.number().int(),
+      method: paymentMethodSchema,
+      cancelled: cancelledSchema,
+    }),
+  ),
+});
+export type MemberCreditView = z.infer<typeof memberCreditSchema>;
+
+export const receivePaymentRequestSchema = z.object({
+  sessionId: z.uuid(),
+  memberId: z.uuid(),
+  amountCents: z.number().int(),
+  method: receiptMethodSchema,
+});
+export type ReceivePaymentRequest = z.infer<typeof receivePaymentRequestSchema>;
+
+/** `null` tira o limite; zero desliga o fiado na congregação. */
+export const creditLimitRequestSchema = z.object({
+  congregationId: z.uuid(),
+  limitCents: z.number().int().nullable(),
+});
+export type CreditLimitRequest = z.infer<typeof creditLimitRequestSchema>;

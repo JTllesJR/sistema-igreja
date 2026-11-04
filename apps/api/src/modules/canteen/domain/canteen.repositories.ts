@@ -2,8 +2,17 @@ import type {
   CongregationId,
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
+import type { CalendarDate } from '../../../shared/domain/calendar-date.js';
 import type { Product, StockMovement, Supply } from './catalog.js';
-import type { ProductId, StockMovementId, SupplyId } from './ids.js';
+import type {
+  CashSessionId,
+  CreditPaymentId,
+  ProductId,
+  SaleId,
+  StockMovementId,
+  SupplyId,
+} from './ids.js';
+import type { CashSession, CreditPayment, Sale } from './sales.js';
 
 /** `null` = todas as congregações da igreja; lista vazia = nenhuma. */
 export type CongregationScope = readonly CongregationId[] | null;
@@ -55,4 +64,75 @@ export interface StockMovementRepository {
     organizationId: OrganizationId,
     congregationId: CongregationId,
   ): Promise<StockMovement[]>;
+}
+
+export interface CashSessionRepository {
+  /** Um caixa por congregação e por dia: repetido = `CashSessionAlreadyOpenError`. */
+  add(session: CashSession): Promise<void>;
+  findById(
+    organizationId: OrganizationId,
+    id: CashSessionId,
+  ): Promise<CashSession | null>;
+  findByDate(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: CalendarDate,
+  ): Promise<CashSession | null>;
+}
+
+/**
+ * Vendas: imutáveis, menos o cancelamento (ADR 0027, item 9). `saveCancellation` grava o cancelamento de quem foi
+ * cancelado em memória; se no banco ela já estava cancelada = `AlreadyCancelledError`; inexistente = `SaleNotFoundError`.
+ */
+export interface SaleRepository {
+  add(sale: Sale): Promise<void>;
+  saveCancellation(sale: Sale): Promise<void>;
+  findById(organizationId: OrganizationId, id: SaleId): Promise<Sale | null>;
+  /** As vendas do caixa (válidas e canceladas), na ordem em que foram feitas. */
+  listBySession(
+    organizationId: OrganizationId,
+    sessionId: CashSessionId,
+  ): Promise<Sale[]>;
+  /**
+   * Os fiados (válidos e cancelados) da congregação; `memberId` restringe a um membro. Na ordem em que foram feitos.
+   * shortcut: a dívida é somada a partir de TODOS os fiados; guardar o saldo por membro se passar de alguns milhares.
+   */
+  listCredit(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    memberId: string | null,
+  ): Promise<Sale[]>;
+}
+
+/** Recebimentos de fiado: as mesmas regras da venda. */
+export interface CreditPaymentRepository {
+  add(payment: CreditPayment): Promise<void>;
+  saveCancellation(payment: CreditPayment): Promise<void>;
+  findById(
+    organizationId: OrganizationId,
+    id: CreditPaymentId,
+  ): Promise<CreditPayment | null>;
+  listBySession(
+    organizationId: OrganizationId,
+    sessionId: CashSessionId,
+  ): Promise<CreditPayment[]>;
+  /** Na ordem em que foram recebidos; `memberId` restringe a um membro. */
+  list(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    memberId: string | null,
+  ): Promise<CreditPayment[]>;
+}
+
+/** O limite do fiado de cada congregação, em centavos. `null` = sem limite (o padrão até alguém definir). */
+export interface CreditLimitRepository {
+  find(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ): Promise<number | null>;
+  set(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    limitCents: number | null,
+  ): Promise<void>;
 }

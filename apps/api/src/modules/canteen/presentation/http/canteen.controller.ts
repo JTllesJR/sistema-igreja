@@ -58,11 +58,16 @@ import {
   UpdateSupplyUseCase,
 } from '../../application/catalog.use-cases.js';
 import type { CanteenAccess } from '../../application/ports.js';
-import { CANTEEN_MANAGE, CANTEEN_READ } from '../../canteen.permissions.js';
+import {
+  CANTEEN_MANAGE,
+  CANTEEN_READ,
+  CANTEEN_SELL,
+} from '../../canteen.permissions.js';
 
 const idPipe = new ZodValidationPipe(z.uuid());
 const read = Permission.of(CANTEEN_READ);
 const manage = Permission.of(CANTEEN_MANAGE);
+const sell = Permission.of(CANTEEN_SELL);
 
 /** Traduz a política do usuário (do `identity-access`) para o que os casos de uso da Cantina precisam saber. */
 export function canteenAccessFrom(policy: AccessPolicy): CanteenAccess {
@@ -77,6 +82,7 @@ export function canteenAccessFrom(policy: AccessPolicy): CanteenAccess {
     },
     canRead: (congregationId) => policy.can(read, congregationId),
     canManage: (congregationId) => policy.can(manage, congregationId),
+    canSell: (congregationId) => policy.can(sell, congregationId),
   };
 }
 

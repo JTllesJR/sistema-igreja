@@ -9,8 +9,9 @@ export interface PickedMember {
 }
 
 /**
- * Escolher um membro DESTA congregação (aluno, professor, cargo). A busca é a mínima da EBD (id e nome) e cada uma é uma
- * leitura registrada na trilha, por isso só pergunta a partir de 2 letras.
+ * Escolher um membro DESTA congregação (aluno, professor, cargo; na Cantina, o cliente do fiado). A busca é a mínima do
+ * módulo (id e nome) e cada uma é uma leitura registrada na trilha, por isso só pergunta a partir de 2 letras.
+ * `useSearch`: o hook de busca do módulo que usa (cada um tem a sua rota, auditada); o padrão é o da EBD.
  */
 export function MemberSearch({
   id,
@@ -19,6 +20,7 @@ export function MemberSearch({
   member,
   error,
   onChange,
+  useSearch = useMemberSearch,
 }: {
   id: string;
   label: string;
@@ -26,9 +28,10 @@ export function MemberSearch({
   member: PickedMember | null;
   error?: string | undefined;
   onChange: (member: PickedMember | null) => void;
+  useSearch?: typeof useMemberSearch;
 }) {
   const [term, setTerm] = useState('');
-  const results = useMemberSearch(congregationId, term, member === null);
+  const results = useSearch(congregationId, term, member === null);
 
   if (member) {
     return (

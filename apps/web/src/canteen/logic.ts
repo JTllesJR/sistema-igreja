@@ -2,7 +2,9 @@ import type {
   CanteenUnit,
   CurrentUser,
   MovementReason,
+  PaymentMethod,
 } from '@igreja/contracts';
+import { parseMoney } from '../ui/money';
 
 export const UNIT_LABELS: Readonly<Record<CanteenUnit, string>> = {
   un: 'unidade',
@@ -63,4 +65,50 @@ export function formatAmount(milli: number, unit: CanteenUnit): string {
       ? `${label}s`
       : label;
   return `${formatQuantity(milli)} ${plural}`;
+}
+
+export const METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
+  CASH: 'Dinheiro',
+  PIX: 'PIX',
+  CARD: 'Cartão',
+  CREDIT: 'Fiado',
+};
+
+/** O carrinho do caixa: produto -> quantidade. Só objetos novos (o React percebe a mudança). */
+export type Cart = Readonly<Record<string, number>>;
+
+/** Soma `delta` à quantidade do produto (de 1 a 99); chegando a zero, o produto sai do carrinho. */
+export function changeCart(cart: Cart, productId: string, delta: number): Cart {
+  const quantity = Math.min(99, (cart[productId] ?? 0) + delta);
+  const next = { ...cart };
+  if (quantity <= 0) delete next[productId];
+  else next[productId] = quantity;
+  return next;
+}
+
+/** O total do carrinho pelos preços do cardápio (o servidor recalcula; isto é só para a tela). */
+export function cartTotal(
+  cart: Cart,
+  prices: ReadonlyMap<string, number>,
+): number {
+  return Object.entries(cart).reduce(
+    (sum, [id, quantity]) => sum + quantity * (prices.get(id) ?? 0),
+    0,
+  );
+}
+
+/** Troco a devolver; `null` se o recebido não cobre o total. */
+export function changeFor(receivedCents: number, totalCents: number) {
+  return receivedCents >= totalCents ? receivedCents - totalCents : null;
+}
+
+/** Valor em reais onde zero vale (troco inicial, limite do fiado): vazio ou "0" é zero; o resto, como `parseMoney`. */
+export function parseMoneyOrZero(text: string): number | null {
+  return /^\s*(?:R\$\s*)?0*(?:,0*)?\s*$/.test(text) ? 0 : parseMoney(text);
+}
+
+/** Dias de `from` até `to` ("AAAA-MM-DD"), contando no calendário. */
+export function daysBetween(from: string, to: string): number {
+  const day = (value: string) => Date.parse(`${value}T00:00:00Z`);
+  return Math.round((day(to) - day(from)) / 86_400_000);
 }
