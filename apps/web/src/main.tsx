@@ -12,6 +12,7 @@ import { SessionManager } from './auth/session';
 import { createAccountApi } from './account/api';
 import { createAuditApi } from './audit/api';
 import { createCalendarApi } from './calendar/api';
+import { createCanteenApi } from './canteen/api';
 import { createCongregationsApi } from './congregations/api';
 import { createFinanceApi } from './finance/api';
 import { createMembersApi } from './members/api';
@@ -57,6 +58,7 @@ const apis = {
   audit: createAuditApi(authorized),
   calendar: createCalendarApi(authorized),
   sundaySchool: createSundaySchoolApi(authorized),
+  canteen: createCanteenApi(authorized),
 };
 
 createRoot(root).render(

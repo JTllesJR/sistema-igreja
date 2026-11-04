@@ -46,6 +46,9 @@ model Organization {
   sundaySchoolLessons   SundaySchoolLesson[]
   sundaySchoolCash      SundaySchoolCashEntry[]
   sundaySchoolMagazines SundaySchoolMagazineMovement[]
+  canteenProducts       CanteenProduct[]
+  canteenSupplies       CanteenSupply[]
+  canteenMovements      CanteenStockMovement[]
   sundaySchoolStudents  SundaySchoolStudent[]
   sundaySchoolTerms     SundaySchoolTerm[]
 
@@ -75,6 +78,9 @@ model Congregation {
   sundaySchoolLessons   SundaySchoolLesson[]
   sundaySchoolCash      SundaySchoolCashEntry[]
   sundaySchoolMagazines SundaySchoolMagazineMovement[]
+  canteenProducts       CanteenProduct[]
+  canteenSupplies       CanteenSupply[]
+  canteenMovements      CanteenStockMovement[]
   sundaySchoolStudents  SundaySchoolStudent[]
   sundaySchoolTerms     SundaySchoolTerm[]
   eventsFrom            MemberHistoryEvent[]           @relation("EventFromCongregation")
@@ -766,4 +772,80 @@ model SundaySchoolMagazineMovement {
 
   @@index([organizationId, congregationId, quarter])
   @@map("sunday_school_magazine_movement")
+}
+
+// --- Cantina (módulo canteen, ADR 0027) --------------------------------------------------------------------------------
+
+/// Produto do cardápio de uma congregação. Não se apaga: inativo some do caixa.
+model CanteenProduct {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  congregationId String   @map("congregation_id") @db.Uuid
+  name           String
+  /// `comparisonKey(name)`: o nome é único na congregação sem caixa nem acento.
+  nameKey        String   @map("name_key")
+  priceCents     Int      @map("price_cents")
+  active         Boolean  @default(true)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, congregationId, nameKey])
+  @@map("canteen_product")
+}
+
+/// Insumo do estoque. Quantidades em MILÉSIMOS da unidade (1,5 kg = 1500).
+model CanteenSupply {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  congregationId String   @map("congregation_id") @db.Uuid
+  name           String
+  nameKey        String   @map("name_key")
+  unit           String
+  costCents      Int      @map("cost_cents")
+  minimumMilli   Int      @map("minimum_milli")
+  active         Boolean  @default(true)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation           @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  movements    CanteenStockMovement[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, congregationId, nameKey])
+  @@map("canteen_supply")
+}
+
+enum CanteenMovementReason {
+  PURCHASE
+  CONSUMPTION
+  LOSS
+
+  @@map("canteen_movement_reason")
+}
+
+/// Movimento do estoque de um insumo: compra (soma), consumo ou perda (subtraem).
+model CanteenStockMovement {
+  id             String                @id @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  congregationId String                @map("congregation_id") @db.Uuid
+  supplyId       String                @map("supply_id") @db.Uuid
+  reason         CanteenMovementReason
+  quantityMilli  Int                   @map("quantity_milli")
+  note           String?
+  date           DateTime              @db.Date
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation  @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  supply       CanteenSupply @relation(fields: [organizationId, supplyId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, congregationId])
+  @@map("canteen_stock_movement")
 }

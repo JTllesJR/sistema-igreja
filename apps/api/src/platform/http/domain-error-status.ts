@@ -74,6 +74,15 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'sunday_school.not_reversible': 422,
   'sunday_school.insufficient_magazines': 422,
 
+  // Cantina (ADR 0027).
+  'canteen.product_not_found': 404,
+  'canteen.supply_not_found': 404,
+  'canteen.movement_not_found': 404,
+  'canteen.access_denied': 403,
+  'canteen.name_in_use': 409,
+  'canteen.congregation_unavailable': 422,
+  'canteen.insufficient_stock': 422,
+
   // 403: o usuário está autenticado, mas a trilha exige `audit:read` para a igreja toda.
   'audit.access_denied': 403,
 

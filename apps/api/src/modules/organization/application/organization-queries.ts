@@ -25,6 +25,21 @@ export interface OrganizationQueries {
   findHeadquarters(
     organizationId: OrganizationId,
   ): Promise<CongregationSummary | null>;
+
+  listCongregations(
+    organizationId: OrganizationId,
+  ): Promise<CongregationListing[]>;
+}
+
+/**
+ * As congregações DESTA igreja com o nome, em ordem de nome: para um módulo mostrar ao usuário em quais ele atua sem
+ * exigir `organization:read` (a Cantina, ADR 0027). Quem chama filtra pelo escopo do usuário.
+ */
+export interface CongregationListing {
+  id: CongregationId;
+  name: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  isHeadquarters: boolean;
 }
 
 /** O mínimo que outros módulos precisam saber de uma congregação. */

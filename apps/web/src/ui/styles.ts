@@ -23,4 +23,8 @@ export const dangerOutlineButtonClass = `${buttonBase} border border-alert-line 
 export const smallButtonClass =
   'inline-flex h-10 items-center justify-center rounded-lg border border-control bg-surface px-3 text-sm font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60';
 
+/** O "voltar" do topo da tela: seta e texto, alvo de 44 px, sem sublinhado; o recuo à esquerda alinha a seta ao título. */
+export const backLinkClass =
+  '-ml-2 inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-soft-ink hover:bg-hairline/50 hover:text-ink active:bg-hairline';
+
 export const cardClass = 'rounded-xl border border-hairline bg-surface p-5';

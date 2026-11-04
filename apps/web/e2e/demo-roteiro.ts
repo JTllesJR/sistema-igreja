@@ -60,6 +60,16 @@ export const ROLE_GUIDE: Record<string, { pode: string[]; naoPode: string[] }> =
         'Ver o financeiro ou as fichas dos membros (só a busca mínima da EBD).',
       ],
     },
+    Cantina: {
+      pode: [
+        'No celular: o menu tem só a Cantina, e entrar leva direto a ela.',
+        'Cardápio (produto, preço, tirar do caixa) e estoque (insumo, entrada, consumo, perda com motivo, desfazer).',
+        'Ver o aviso de insumo abaixo do mínimo.',
+      ],
+      naoPode: [
+        'Ver membros, congregações, financeiro, EBD ou agenda; tirar do estoque mais do que tem.',
+      ],
+    },
   };
 
 /** Os logins criados nas igrejas que já existiam (demo-existentes.e2e.ts escreve; demo-anotacoes.e2e.ts lê). */

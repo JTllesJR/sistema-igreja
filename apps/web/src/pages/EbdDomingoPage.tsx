@@ -11,12 +11,14 @@ import { ErrorAlert, Field } from '../ui/Field';
 import { formatMoney, parseMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
+  backLinkClass,
   cardClass,
   dangerOutlineButtonClass,
   fieldClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError
@@ -55,7 +57,8 @@ function LessonScreen({ user }: { user: CurrentUser }) {
       <section className={`${cardClass} space-y-3`}>
         <h1 className="text-xl font-semibold">Domingo não encontrado</h1>
         {lesson.isError && <ErrorAlert>{errorText(lesson.error)}</ErrorAlert>}
-        <Link to={back} className="inline-block text-sm font-medium underline">
+        <Link to={back} className={backLinkClass}>
+          <Icon name="back" />
           Voltar para a EBD
         </Link>
       </section>
@@ -67,7 +70,8 @@ function LessonScreen({ user }: { user: CurrentUser }) {
 
   return (
     <div className="space-y-5">
-      <Link to={back} className="inline-block text-sm font-medium underline">
+      <Link to={back} className={backLinkClass}>
+        <Icon name="back" />
         Voltar para a EBD
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-3">

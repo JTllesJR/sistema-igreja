@@ -11,6 +11,9 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "financial_entry"');
   // O caixa da EBD também é imutável (gatilho recusa DELETE).
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "sunday_school_cash_entry"');
+  await prisma.canteenStockMovement.deleteMany();
+  await prisma.canteenSupply.deleteMany();
+  await prisma.canteenProduct.deleteMany();
   await prisma.sundaySchoolMagazineMovement.deleteMany();
   await prisma.calendarEventOverride.deleteMany();
   await prisma.calendarEvent.deleteMany();

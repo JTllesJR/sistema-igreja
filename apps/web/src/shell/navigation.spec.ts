@@ -40,6 +40,7 @@ describe('navigationFor', () => {
       'Membros',
       'Agenda',
       'EBD',
+      'Cantina',
       'Congregações',
       'Usuários',
       'Papéis',
@@ -77,6 +78,21 @@ describe('navigationFor', () => {
     );
     expect(items).toContain('Caixa da EBD');
     expect(items).not.toContain('EBD');
+  });
+
+  it('quem tem só a Cantina vê só a Cantina, nem o Início (ADR 0027)', () => {
+    expect(
+      labels(user(role('Cantina', ['canteen:read', 'canteen:manage'], 'c1'))),
+    ).toEqual(['Cantina']);
+    // Com outro papel junto, o menu volta ao normal e a Cantina entra nele.
+    expect(
+      labels(
+        user(
+          role('Cantina', ['canteen:read', 'canteen:manage'], 'c1'),
+          role('Secretário', ['members:read'], 'c1'),
+        ),
+      ),
+    ).toEqual(['Início', 'Membros', 'Cantina']);
   });
 
   it('a trilha só aparece para quem a lê na igreja toda (a API exige assim)', () => {

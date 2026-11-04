@@ -1,9 +1,10 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { ApiError } from '../auth/http';
 import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
+import { isCanteenOnly } from '../canteen/logic';
 import { useCongregations, useHeadquartersId } from '../congregations/queries';
 import { groupApprovals, requestLabel } from '../finance/logic';
 import {
@@ -39,6 +40,8 @@ export function InicioPage() {
     user !== null && hasPermissionAnywhere(user, 'organization:read'),
   );
   if (user === null) return null;
+  // Quem tem só a Cantina não tem o que ver aqui: a tela inicial dela é a Cantina (ADR 0027).
+  if (isCanteenOnly(user)) return <Navigate to="/cantina" replace />;
 
   const blocks = homeBlocksFor(user, headquartersId);
   const actions = quickActionsFor(user, headquartersId);

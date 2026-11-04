@@ -19,6 +19,7 @@ const SEED_ROLES: Record<Person, { role: string; scope: string }> = {
   DN: { role: 'Dirigente', scope: 'Congregação Norte' },
   SEC: { role: 'Secretário', scope: 'igreja toda' },
   EBD: { role: 'Secretário da EBD', scope: 'Sede' },
+  CAN: { role: 'Cantina', scope: 'Sede' },
 };
 
 const person = (p: {

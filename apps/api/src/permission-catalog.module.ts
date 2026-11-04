@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { AUDIT_PERMISSIONS } from './modules/audit/index.js';
 import { CALENDAR_PERMISSIONS } from './modules/calendar/index.js';
+import { CANTEEN_PERMISSIONS } from './modules/canteen/index.js';
 import { SUNDAY_SCHOOL_PERMISSIONS } from './modules/sunday-school/index.js';
 import { FINANCE_PERMISSIONS } from './modules/finance/index.js';
 import {
@@ -22,6 +23,7 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   ...FINANCE_PERMISSIONS,
   ...CALENDAR_PERMISSIONS,
   ...SUNDAY_SCHOOL_PERMISSIONS,
+  ...CANTEEN_PERMISSIONS,
   ...AUDIT_PERMISSIONS,
   ...ACCESS_PERMISSIONS,
 ];

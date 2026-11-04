@@ -40,6 +40,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0024](adr/0024-modulo-calendar-agenda.md) | Módulo `calendar` (Agenda): hora de parede, repetição por regra com exceções, conflito que avisa | aceita |
 | [0025](adr/0025-modulo-sunday-school-ebd.md) | Módulo `sunday-school` (EBD): caixa próprio, chamada por nome, mandatos com histórico, papel "Secretário da EBD" | aceita |
 | [0026](adr/0026-usuario-ligado-ao-membro.md) | Usuário ligado ao membro: opcional, garantido pelo banco, sem dependência entre os módulos | aceita |
+| [0027](adr/0027-modulo-canteen-cantina.md) | Módulo Cantina: caixa próprio, baixa manual de estoque, fiado com prazo de um mês e papel só da Cantina, celular primeiro | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,
@@ -182,6 +183,10 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
 - ✅ **Usuário ligado ao membro** ([ADR 0026](adr/0026-usuario-ligado-ao-membro.md)): a conta pode apontar para a ficha da
   pessoa (opcional; um membro, no máximo uma conta). "Dar acesso ao sistema" na ficha, "Ligar a um membro" na lista de usuários,
   e `memberId` no `/auth/me` para as próximas telas de "meus dados".
+- ✅ **Cantina, fatia 1 de 3: cardápio e estoque** ([ADR 0027](adr/0027-modulo-canteen-cantina.md)): produtos com preço,
+  insumos com unidade, custo e estoque mínimo (alerta), e movimentos de compra, consumo e perda (com motivo), sem deixar o saldo
+  negativo. Papel padrão novo **Cantina**, que só enxerga a Cantina (o menu tem só ela e o Início leva direto a ela). Telas
+  pensadas para o celular, com o e2e rodando a 375×812.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -196,8 +201,9 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
 
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).
-   **A Agenda e a EBD estão entregues**; a próxima é a Cantina, que depende da mesma pergunta do dinheiro (caixa próprio ou
-   Tesouraria) e das perguntas 2 e 5.
+   **A Agenda e a EBD estão entregues**; a Cantina está em andamento ([ADR 0027](adr/0027-modulo-canteen-cantina.md)): a fatia 1
+   (cardápio e estoque) está entregue; faltam a 2 (caixa rápido, fiado com a regra de um mês, recebimentos) e a 3 (despesas com
+   estorno, fechamento do dia, leitura do Tesoureiro e relatórios).
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

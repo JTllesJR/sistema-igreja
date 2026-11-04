@@ -19,6 +19,10 @@ import {
 } from '../../calendar/calendar.permissions.js';
 import { ORGANIZATION_READ } from '../../organization/organization.permissions.js';
 import {
+  CANTEEN_MANAGE,
+  CANTEEN_READ,
+} from '../../canteen/canteen.permissions.js';
+import {
   SUNDAY_SCHOOL_CASH_READ,
   SUNDAY_SCHOOL_CLOSE,
   SUNDAY_SCHOOL_READ,
@@ -123,6 +127,8 @@ describe('Role', () => {
       expect(permissionsOf(leader)).toEqual([
         'calendar:read',
         'calendar:write',
+        'canteen:manage',
+        'canteen:read',
         'finance:approve',
         'finance:read',
         'finance:read-individual',
@@ -163,6 +169,7 @@ describe('Role', () => {
       expect(permissionsOf(board)).toEqual([
         'audit:read',
         'calendar:read',
+        'canteen:read',
         'finance:approve',
         'finance:read',
         'finance:read-individual',
@@ -190,6 +197,16 @@ describe('Role', () => {
       expect(role.grants(Permission.of('members:read'))).toBe(false);
     });
 
+    it('Cantina: SÓ a Cantina (nem organization:read); nada do financeiro nem dos membros', () => {
+      const role = Role.canteen(input);
+
+      expect(role.name.value).toBe('Cantina');
+      expect(role.isSystem).toBe(true);
+      expect(permissionsOf(role)).toEqual(['canteen:manage', 'canteen:read']);
+      expect(role.grants(Permission.of('organization:read'))).toBe(false);
+      expect(role.grants(Permission.of('finance:read'))).toBe(false);
+    });
+
     it('quem lança nunca é quem aprova: nenhum papel padrão (fora o Administrador) junta as duas permissões', () => {
       for (const role of [
         Role.secretary(input),
@@ -197,6 +214,7 @@ describe('Role', () => {
         Role.treasurer(input),
         Role.board(input),
         Role.sundaySchoolSecretary(input),
+        Role.canteen(input),
       ]) {
         const both =
           role.grants(Permission.of('finance:write')) &&
@@ -215,6 +233,7 @@ describe('Role', () => {
           Role.treasurer(input),
           Role.board(input),
           Role.sundaySchoolSecretary(input),
+          Role.canteen(input),
         ].flatMap((role) => role.permissions.map((p) => p.value)),
       );
 
@@ -235,6 +254,8 @@ describe('Role', () => {
           SUNDAY_SCHOOL_WRITE,
           SUNDAY_SCHOOL_CLOSE,
           SUNDAY_SCHOOL_CASH_READ,
+          CANTEEN_READ,
+          CANTEEN_MANAGE,
         ]),
       );
     });

@@ -24,12 +24,14 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
 import { Badge, Notice } from '../ui/Notice';
 import {
+  backLinkClass,
   cardClass,
   dangerOutlineButtonClass,
   fieldClass,
   secondaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError
@@ -56,10 +58,8 @@ export function EventoPage() {
         {!(query.error instanceof ApiError && query.error.status === 404) && (
           <ErrorAlert>{errorText(query.error)}</ErrorAlert>
         )}
-        <Link
-          to="/agenda"
-          className="inline-block text-sm font-medium underline"
-        >
+        <Link to="/agenda" className={backLinkClass}>
+          <Icon name="back" />
           Voltar para a agenda
         </Link>
       </section>
@@ -125,7 +125,8 @@ function EventView({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link to={back} className="inline-block text-sm font-medium underline">
+      <Link to={back} className={backLinkClass}>
+        <Icon name="back" />
         Voltar para a agenda
       </Link>
 

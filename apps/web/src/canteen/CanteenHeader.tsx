@@ -1,0 +1,55 @@
+import { Link } from 'react-router';
+import { Field } from '../ui/Field';
+import { Icon } from '../ui/Icon';
+import { backLinkClass, fieldClass } from '../ui/styles';
+import type { useCanteenCongregation } from './queries';
+
+/**
+ * O topo das telas da Cantina: voltar, o título e, se a pessoa atua em mais de uma congregação, a escolha dela. Pensado
+ * para o celular (ADR 0027, item 6): uma coluna, alvos de 44 px.
+ */
+export function CanteenHeader({
+  title,
+  choice,
+  back = true,
+}: {
+  title: string;
+  choice: ReturnType<typeof useCanteenCongregation>;
+  back?: boolean;
+}) {
+  const suffix = choice.selected ? `?congregacao=${choice.selected.id}` : '';
+  return (
+    <div className="space-y-3">
+      {back && (
+        <Link to={`/cantina${suffix}`} className={backLinkClass}>
+          <Icon name="back" />
+          Voltar para a Cantina
+        </Link>
+      )}
+      <div>
+        <h1 className="text-xl font-semibold">{title}</h1>
+        {choice.selected && choice.options.length < 2 && (
+          <p className="text-sm text-muted">{choice.selected.name}</p>
+        )}
+      </div>
+      {choice.options.length > 1 && (
+        <Field id="cantina-congregacao" label="Congregação">
+          {(props) => (
+            <select
+              {...props}
+              value={choice.selected?.id ?? ''}
+              onChange={(e) => choice.select(e.target.value)}
+              className={fieldClass}
+            >
+              {choice.options.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
+    </div>
+  );
+}

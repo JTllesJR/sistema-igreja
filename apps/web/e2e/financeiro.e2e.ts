@@ -78,6 +78,7 @@ test('A · Administrador: foto inicial e categorias', async ({ page }) => {
       'Membros',
       'Agenda',
       'EBD',
+      'Cantina',
       'Congregações',
       'Usuários',
       'Papéis',
@@ -423,6 +424,7 @@ test('D · Diretoria: a fila da sede', async ({ page }) => {
       'Membros',
       'Agenda',
       'EBD',
+      'Cantina',
       'Congregações',
       'Trilha de auditoria',
     ]);
@@ -707,6 +709,7 @@ test('G · Dirigente da Norte e Secretário: o que não devem ver', async ({
       'Membros',
       'Agenda',
       'EBD',
+      'Cantina',
       'Congregações',
     ]);
   });

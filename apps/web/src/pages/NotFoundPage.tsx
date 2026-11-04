@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { cardClass } from '../ui/styles';
+import { backLinkClass, cardClass } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 export function NotFoundPage() {
   return (
@@ -8,10 +9,8 @@ export function NotFoundPage() {
       <p className="mt-2 text-sm text-soft-ink">
         O endereço que você abriu não existe.
       </p>
-      <Link
-        to="/"
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
-      >
+      <Link to="/" className={`${backLinkClass} mt-2`}>
+        <Icon name="back" />
         Voltar ao início
       </Link>
     </section>

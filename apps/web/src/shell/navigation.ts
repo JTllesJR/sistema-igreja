@@ -1,5 +1,6 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { hasPermission, hasPermissionAnywhere } from '../auth/permissions';
+import { isCanteenOnly } from '../canteen/logic';
 
 export type IconName =
   | 'home'
@@ -13,7 +14,8 @@ export type IconName =
   | 'shield'
   | 'clock'
   | 'calendar'
-  | 'book';
+  | 'book'
+  | 'cup';
 
 export interface NavItem {
   to: string;
@@ -33,6 +35,14 @@ export function navigationFor(
   user: CurrentUser,
   headquartersId: string | null = null,
 ): NavItem[] {
+  const canteen: NavItem = {
+    to: '/cantina',
+    label: 'Cantina',
+    icon: 'cup',
+    description: 'Cardápio, estoque e insumos da cantina.',
+  };
+  // Quem tem só a Cantina vê só ela, nem o Início (ADR 0027, item 5): o celular dela abre direto no que usa.
+  if (isCanteenOnly(user)) return [canteen];
   const items: NavItem[] = [
     {
       to: '/',
@@ -116,6 +126,7 @@ export function navigationFor(
       description: 'Saldo e extrato do caixa da Escola Dominical.',
     });
   }
+  if (hasPermissionAnywhere(user, 'canteen:read')) items.push(canteen);
   if (hasPermissionAnywhere(user, 'organization:read')) {
     items.push({
       to: '/congregacoes',

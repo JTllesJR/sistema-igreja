@@ -6,6 +6,7 @@ import type { Permission } from '../domain/permission.js';
 import {
   ADMINISTRATOR_ROLE_NAME,
   BOARD_ROLE_NAME,
+  CANTEEN_ROLE_NAME,
   LEADER_ROLE_NAME,
   Role,
   SECRETARY_ROLE_NAME,
@@ -21,6 +22,7 @@ export interface DefaultRoles {
   treasurer: Role;
   board: Role;
   sundaySchoolSecretary: Role;
+  canteen: Role;
 }
 
 type Factory = (input: { id: RoleId; organizationId: OrganizationId }) => Role;
@@ -35,6 +37,7 @@ const DEFAULTS: readonly (readonly [name: string, create: Factory])[] = [
     SUNDAY_SCHOOL_SECRETARY_ROLE_NAME,
     (input) => Role.sundaySchoolSecretary(input),
   ],
+  [CANTEEN_ROLE_NAME, (input) => Role.canteen(input)],
 ];
 
 /**
@@ -93,6 +96,7 @@ export async function ensureDefaultRoles(
     treasurer: get(TREASURER_ROLE_NAME),
     board: get(BOARD_ROLE_NAME),
     sundaySchoolSecretary: get(SUNDAY_SCHOOL_SECRETARY_ROLE_NAME),
+    canteen: get(CANTEEN_ROLE_NAME),
   };
 }
 

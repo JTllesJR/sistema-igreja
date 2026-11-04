@@ -8,3 +8,4 @@ export * from './members.js';
 export * from './organization.js';
 export * from './problem.js';
 export * from './sunday-school.js';
+export * from './canteen.js';

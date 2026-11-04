@@ -152,6 +152,7 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
   await person('DN', 'Dirigente', norte.id, 'Davi Dirigente');
   await person('SEC', 'Secretário', null, 'Sara Secretária');
   await person('EBD', 'Secretário da EBD', sede, 'Eva da EBD');
+  await person('CAN', 'Cantina', sede, 'Clara da Cantina');
 
   const member = async (fullName: string, congregationId: string) =>
     (

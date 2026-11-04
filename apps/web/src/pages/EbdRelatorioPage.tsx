@@ -14,7 +14,8 @@ import { CHURCH_NAME } from '../ui/ChurchMark';
 import { ErrorAlert } from '../ui/Field';
 import { formatMoney } from '../ui/money';
 import { Notice } from '../ui/Notice';
-import { cardClass, secondaryButtonClass } from '../ui/styles';
+import { backLinkClass, cardClass, secondaryButtonClass } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 const COLUMNS: { key: keyof ClassNumbers; label: string }[] = [
   { key: 'enrolled', label: 'Matriculados' },
@@ -57,7 +58,8 @@ function ReportScreen({ user }: { user: CurrentUser }) {
             ? report.error.message
             : 'Não foi possível carregar o relatório.'}
         </ErrorAlert>
-        <Link to={back} className="inline-block text-sm font-medium underline">
+        <Link to={back} className={backLinkClass}>
+          <Icon name="back" />
           Voltar para o domingo
         </Link>
       </section>

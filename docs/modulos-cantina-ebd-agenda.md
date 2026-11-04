@@ -90,6 +90,8 @@ Sem quebrar a fase de front-end em andamento (fatias 3 a 6 do [plano](plano-fron
    uma resposta padrão segura (quem tem a permissão nova cria na sua congregação; sem aprovação) que pode ser trocada depois.
 2. **EBD** em seguida: é semanal e o Relatório Dominical tem valor imediato. Precisa das respostas 1 e 3.
 3. **Cantina** por último: é a maior (estoque, caixa, fiado, fechamento, seis relatórios) e a que mais depende da resposta 1.
+   Respondido pela igreja (ADR 0027): caixa próprio (o Tesoureiro consulta), baixa manual de estoque, fiado recusado para quem
+   deve há mais de um mês, e um papel "Cantina" que só enxerga a Cantina, usado quase sempre no celular.
 
 Cada módulo segue o caminho de sempre: ADR, domínio e testes, banco com teste de contrato, API com OpenAPI, telas (já com a
 fundação do front-end) e conferência contra a API real.

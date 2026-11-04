@@ -25,7 +25,7 @@ const namesOf = async (roles: RoleRepository, org: OrganizationId) =>
   (await roles.listByOrganization(org)).map((r) => r.name.value).sort();
 
 describe('ensureDefaultRoles (ADR 0014)', () => {
-  it('numa igreja sem papéis, cria os seis papéis padrão e os devolve', async () => {
+  it('numa igreja sem papéis, cria os sete papéis padrão e os devolve', async () => {
     const { roles, ids } = setup();
 
     const result = await ensureDefaultRoles(roles, ids, ORG_A);
@@ -37,6 +37,7 @@ describe('ensureDefaultRoles (ADR 0014)', () => {
     expect(result.board.name.value).toBe('Diretoria');
     expect(await namesOf(roles, ORG_A)).toEqual([
       'Administrador',
+      'Cantina',
       'Diretoria',
       'Dirigente',
       'Secretário',
@@ -65,7 +66,7 @@ describe('ensureDefaultRoles (ADR 0014)', () => {
     expect(second.administrator.id).toBe(first.administrator.id);
     expect(second.leader.id).toBe(first.leader.id);
     expect(second.secretary.id).toBe(first.secretary.id);
-    expect(await roles.listByOrganization(ORG_A)).toHaveLength(6);
+    expect(await roles.listByOrganization(ORG_A)).toHaveLength(7);
     expect(idsRequested).toBe(0);
   });
 
@@ -80,7 +81,7 @@ describe('ensureDefaultRoles (ADR 0014)', () => {
     const result = await ensureDefaultRoles(roles, ids, ORG_A);
 
     expect(result.administrator.id).toBe(admin.id);
-    expect(await roles.listByOrganization(ORG_A)).toHaveLength(6);
+    expect(await roles.listByOrganization(ORG_A)).toHaveLength(7);
   });
 
   it('não mexe em papéis personalizados da igreja', async () => {
@@ -100,6 +101,7 @@ describe('ensureDefaultRoles (ADR 0014)', () => {
     expect(await namesOf(roles, ORG_A)).toEqual([
       'Administrador',
       'Auxiliar financeiro',
+      'Cantina',
       'Diretoria',
       'Dirigente',
       'Secretário',
@@ -116,8 +118,8 @@ describe('ensureDefaultRoles (ADR 0014)', () => {
 
     expect(b.administrator.id).not.toBe(a.administrator.id);
     expect(b.administrator.organizationId).toBe(ORG_B);
-    expect(await roles.listByOrganization(ORG_A)).toHaveLength(6);
-    expect(await roles.listByOrganization(ORG_B)).toHaveLength(6);
+    expect(await roles.listByOrganization(ORG_A)).toHaveLength(7);
+    expect(await roles.listByOrganization(ORG_B)).toHaveLength(7);
   });
 
   it('se outra chamada criou o mesmo papel no meio do caminho, relê e usa o dela (corrida)', async () => {
@@ -146,7 +148,7 @@ describe('ensureDefaultRoles (ADR 0014)', () => {
     const result = await ensureDefaultRoles(racing, ids, ORG_A);
 
     expect(result.secretary.id).toBe(winner.id);
-    expect(await roles.listByOrganization(ORG_A)).toHaveLength(6);
+    expect(await roles.listByOrganization(ORG_A)).toHaveLength(7);
   });
 
   it('um erro que não é de nome repetido não é escondido', async () => {

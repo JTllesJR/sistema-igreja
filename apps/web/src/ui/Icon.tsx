@@ -2,7 +2,15 @@ import type { IconName } from '../shell/navigation';
 
 // Traços dos mockups (docs/mockups). Sem biblioteca de ícones: são poucos e não mudam.
 const PATHS: Record<
-  IconName | 'menu' | 'close' | 'logout' | 'user' | 'plus' | 'search' | 'arrow',
+  | IconName
+  | 'menu'
+  | 'close'
+  | 'logout'
+  | 'user'
+  | 'plus'
+  | 'search'
+  | 'arrow'
+  | 'back',
   string[]
 > = {
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
@@ -32,6 +40,8 @@ const PATHS: Record<
   clock: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'M12 7v5l3 2'],
   calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4'],
   book: ['M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5z', 'M4 19a2 2 0 012-2h13'],
+  // Um copo com tampa: a Cantina.
+  cup: ['M6 8h12l-1.5 12h-9L6 8z', 'M5 5h14v3H5z', 'M12 2v3'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   logout: [
     'M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3',
@@ -42,6 +52,7 @@ const PATHS: Record<
   plus: ['M12 5v14', 'M5 12h14'],
   search: ['M17 11a6 6 0 11-12 0 6 6 0 0112 0z', 'M21 21l-5.2-5.2'],
   arrow: ['M5 12h14', 'M13 6l6 6-6 6'],
+  back: ['M19 12H5', 'M11 6l-6 6 6 6'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
 };
 

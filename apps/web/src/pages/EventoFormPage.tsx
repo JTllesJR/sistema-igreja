@@ -37,11 +37,13 @@ import { today } from '../finance/logic';
 import { ErrorAlert, Field } from '../ui/Field';
 import { Notice } from '../ui/Notice';
 import {
+  backLinkClass,
   cardClass,
   fieldClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 /** Cadastro (`/agenda/novo?dia=`) e edição da série (`/agenda/eventos/:id/editar`), com o aviso de conflito (AGE-04). */
 export function EventoFormPage() {
@@ -81,10 +83,8 @@ function EditEvent({ user, id }: { user: CurrentUser; id: string }) {
     return (
       <section className={cardClass}>
         <h1 className="text-xl font-semibold">Evento não encontrado</h1>
-        <Link
-          to="/agenda"
-          className="mt-3 inline-block text-sm font-medium underline"
-        >
+        <Link to="/agenda" className={`${backLinkClass} mt-3`}>
+          <Icon name="back" />
           Voltar para a agenda
         </Link>
       </section>

@@ -108,11 +108,18 @@ export default defineConfig({
       testMatch: /usuario-membro\.e2e\.ts/,
       dependencies: ['ebd'],
     },
+    // A Cantina é usada quase toda no celular (ADR 0027, item 6): esta fatia roda numa tela de celular.
+    {
+      name: 'cantina',
+      testMatch: /cantina\.e2e\.ts/,
+      dependencies: ['usuario-membro'],
+      use: { viewport: { width: 375, height: 812 }, hasTouch: true },
+    },
     // Por último: audita todas as telas já com os dados das fatias.
     {
       name: 'acessibilidade',
       testMatch: /acessibilidade\.e2e\.ts/,
-      dependencies: ['usuario-membro'],
+      dependencies: ['cantina'],
     },
     // Só na demonstração: pessoas e dados nas igrejas que já existem, e a anotação dos logins para testar à mão.
     ...(demo

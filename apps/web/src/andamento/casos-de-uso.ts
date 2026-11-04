@@ -139,6 +139,13 @@ export const casosDeUso: readonly CasoDeUso[] = [
     modulo: 'EBD',
     status: 'concluido',
   },
+  {
+    id: 'CAN-01',
+    titulo:
+      'Cantina: cardápio, insumos e estoque no celular (faltam o caixa, o fiado, o fechamento e os relatórios)',
+    modulo: 'Cantina',
+    status: 'entregue',
+  },
 ];
 
 export interface Resumo {

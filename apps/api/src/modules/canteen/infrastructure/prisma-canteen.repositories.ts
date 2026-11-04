@@ -1,0 +1,270 @@
+import { Prisma } from '../../../generated/prisma/client.js';
+import type { PrismaService } from '../../../platform/database/prisma.service.js';
+import { CalendarDate } from '../../../shared/domain/calendar-date.js';
+import { ConcurrencyConflictError } from '../../../shared/domain/concurrency-conflict.error.js';
+import {
+  CongregationId,
+  OrganizationId,
+} from '../../../shared/domain/identifiers.js';
+import { comparisonKey } from '../../../shared/domain/text.js';
+import {
+  Product,
+  StockMovement,
+  Supply,
+  type Unit,
+} from '../domain/catalog.js';
+import type {
+  CongregationScope,
+  ProductRepository,
+  StockMovementRepository,
+  SupplyRepository,
+} from '../domain/canteen.repositories.js';
+import {
+  NameInUseError,
+  ProductNotFoundError,
+  SupplyNotFoundError,
+} from '../domain/errors.js';
+import { ProductId, StockMovementId, SupplyId } from '../domain/ids.js';
+
+const isUniqueViolation = (error: unknown): boolean =>
+  error instanceof Prisma.PrismaClientKnownRequestError &&
+  error.code === 'P2002';
+
+/** Lista vazia = `IN ()` = nenhuma linha; `null` = a igreja toda. */
+const inScope = (scope: CongregationScope) =>
+  scope === null ? {} : { congregationId: { in: [...scope] } };
+
+/** Nome único: a violação do índice vira o erro do domínio, no `add` e no `save`. */
+async function namedWrite(write: () => Promise<unknown>): Promise<void> {
+  try {
+    await write();
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new NameInUseError();
+    throw error;
+  }
+}
+
+/** `UPDATE ... WHERE version = ?` não pegou nada: inexistente ou versão velha. */
+async function failedSave(
+  exists: Promise<unknown>,
+  notFound: () => Error,
+): Promise<never> {
+  throw (await exists) ? new ConcurrencyConflictError() : notFound();
+}
+
+const byName = <T extends { name: string }>(items: T[]) =>
+  items.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+function toProduct(row: Prisma.CanteenProductGetPayload<object>): Product {
+  return Product.restore({
+    id: ProductId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    name: row.name,
+    priceCents: row.priceCents,
+    active: row.active,
+    version: row.version,
+  });
+}
+
+export class PrismaProductRepository implements ProductRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  add(p: Product): Promise<void> {
+    return namedWrite(() =>
+      this.prisma.canteenProduct.create({
+        data: {
+          id: p.id,
+          organizationId: p.organizationId,
+          congregationId: p.congregationId,
+          name: p.name,
+          nameKey: comparisonKey(p.name),
+          priceCents: p.priceCents,
+          active: p.active,
+          version: 0,
+        },
+      }),
+    );
+  }
+
+  async save(p: Product): Promise<void> {
+    let count = 0;
+    await namedWrite(async () => {
+      ({ count } = await this.prisma.canteenProduct.updateMany({
+        where: {
+          id: p.id,
+          organizationId: p.organizationId,
+          version: p.version,
+        },
+        data: {
+          name: p.name,
+          nameKey: comparisonKey(p.name),
+          priceCents: p.priceCents,
+          active: p.active,
+          version: { increment: 1 },
+        },
+      }));
+    });
+    if (count === 0) {
+      await failedSave(
+        this.prisma.canteenProduct.findFirst({
+          where: { id: p.id, organizationId: p.organizationId },
+          select: { id: true },
+        }),
+        () => new ProductNotFoundError(),
+      );
+    }
+  }
+
+  async findById(organizationId: OrganizationId, id: ProductId) {
+    const row = await this.prisma.canteenProduct.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toProduct(row) : null;
+  }
+
+  async list(organizationId: OrganizationId, scope: CongregationScope) {
+    const rows = await this.prisma.canteenProduct.findMany({
+      where: { organizationId, ...inScope(scope) },
+    });
+    // Ordem em português (a do banco depende da collation instalada).
+    return byName(rows.map(toProduct));
+  }
+}
+
+function toSupply(row: Prisma.CanteenSupplyGetPayload<object>): Supply {
+  return Supply.restore({
+    id: SupplyId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    name: row.name,
+    unit: row.unit as Unit,
+    costCents: row.costCents,
+    minimumMilli: row.minimumMilli,
+    active: row.active,
+    version: row.version,
+  });
+}
+
+export class PrismaSupplyRepository implements SupplyRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  add(s: Supply): Promise<void> {
+    return namedWrite(() =>
+      this.prisma.canteenSupply.create({
+        data: {
+          id: s.id,
+          organizationId: s.organizationId,
+          congregationId: s.congregationId,
+          name: s.name,
+          nameKey: comparisonKey(s.name),
+          unit: s.unit,
+          costCents: s.costCents,
+          minimumMilli: s.minimumMilli,
+          active: s.active,
+          version: 0,
+        },
+      }),
+    );
+  }
+
+  async save(s: Supply): Promise<void> {
+    let count = 0;
+    await namedWrite(async () => {
+      ({ count } = await this.prisma.canteenSupply.updateMany({
+        where: {
+          id: s.id,
+          organizationId: s.organizationId,
+          version: s.version,
+        },
+        data: {
+          name: s.name,
+          nameKey: comparisonKey(s.name),
+          unit: s.unit,
+          costCents: s.costCents,
+          minimumMilli: s.minimumMilli,
+          active: s.active,
+          version: { increment: 1 },
+        },
+      }));
+    });
+    if (count === 0) {
+      await failedSave(
+        this.prisma.canteenSupply.findFirst({
+          where: { id: s.id, organizationId: s.organizationId },
+          select: { id: true },
+        }),
+        () => new SupplyNotFoundError(),
+      );
+    }
+  }
+
+  async findById(organizationId: OrganizationId, id: SupplyId) {
+    const row = await this.prisma.canteenSupply.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toSupply(row) : null;
+  }
+
+  async list(organizationId: OrganizationId, scope: CongregationScope) {
+    const rows = await this.prisma.canteenSupply.findMany({
+      where: { organizationId, ...inScope(scope) },
+    });
+    return byName(rows.map(toSupply));
+  }
+}
+
+function toMovement(
+  row: Prisma.CanteenStockMovementGetPayload<object>,
+): StockMovement {
+  return StockMovement.restore({
+    id: StockMovementId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    supplyId: SupplyId.of(row.supplyId),
+    reason: row.reason,
+    quantityMilli: row.quantityMilli,
+    note: row.note,
+    date: CalendarDate.fromStoredDate(row.date),
+  });
+}
+
+export class PrismaStockMovementRepository implements StockMovementRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async add(m: StockMovement): Promise<void> {
+    await this.prisma.canteenStockMovement.create({
+      data: {
+        id: m.id,
+        organizationId: m.organizationId,
+        congregationId: m.congregationId,
+        supplyId: m.supplyId,
+        reason: m.reason,
+        quantityMilli: m.quantityMilli,
+        note: m.note,
+        date: m.date.toDate(),
+      },
+    });
+  }
+
+  async remove(organizationId: OrganizationId, id: StockMovementId) {
+    await this.prisma.canteenStockMovement.deleteMany({
+      where: { id, organizationId },
+    });
+  }
+
+  async findById(organizationId: OrganizationId, id: StockMovementId) {
+    const row = await this.prisma.canteenStockMovement.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toMovement(row) : null;
+  }
+
+  async list(organizationId: OrganizationId, congregationId: CongregationId) {
+    const rows = await this.prisma.canteenStockMovement.findMany({
+      where: { organizationId, congregationId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toMovement);
+  }
+}

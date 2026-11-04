@@ -180,6 +180,7 @@ test('D · igrejas que já existem: uma pessoa de cada papel e dados de todos os
       await person('sec', 'Secretário', null, 'Demo Secretária');
       await person('dir', 'Diretoria', null, 'Demo Diretora');
       await person('ebd', 'Secretário da EBD', sede, 'Demo Secretário EBD');
+      await person('cantina', 'Cantina', sede, 'Demo Cantina');
 
       await test.step('membros', async () => {
         for (const [fullName, where] of [

@@ -16,11 +16,13 @@ import { useSundaySchoolMutations, useTerms } from '../sunday-school/queries';
 import { ErrorAlert, Field } from '../ui/Field';
 import { Notice } from '../ui/Notice';
 import {
+  backLinkClass,
   cardClass,
   fieldClass,
   primaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError
@@ -50,8 +52,9 @@ function OfficesScreen({ user }: { user: CurrentUser }) {
     <div className="space-y-5">
       <Link
         to={congregationId ? `/ebd?congregacao=${congregationId}` : '/ebd'}
-        className="inline-block text-sm font-medium underline"
+        className={backLinkClass}
       >
+        <Icon name="back" />
         Voltar para a EBD
       </Link>
       <div>

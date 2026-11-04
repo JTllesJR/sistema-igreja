@@ -16,6 +16,7 @@ import {
 
 const DEFAULT_NAMES = [
   'Administrador',
+  'Cantina',
   'Diretoria',
   'Dirigente',
   'Secretário',

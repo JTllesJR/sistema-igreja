@@ -12,6 +12,7 @@ export const SECRETARY_ROLE_NAME = 'Secretário';
 export const TREASURER_ROLE_NAME = 'Tesoureiro';
 export const BOARD_ROLE_NAME = 'Diretoria';
 export const SUNDAY_SCHOOL_SECRETARY_ROLE_NAME = 'Secretário da EBD';
+export const CANTEEN_ROLE_NAME = 'Cantina';
 
 const SYSTEM_ROLE_NAMES = [
   ADMINISTRATOR_ROLE_NAME,
@@ -20,6 +21,7 @@ const SYSTEM_ROLE_NAMES = [
   TREASURER_ROLE_NAME,
   BOARD_ROLE_NAME,
   SUNDAY_SCHOOL_SECRETARY_ROLE_NAME,
+  CANTEEN_ROLE_NAME,
 ];
 
 /** Permissões que nenhum papel personalizado recebe (ADR 0019). */
@@ -30,7 +32,7 @@ export const RESERVED_PERMISSIONS: readonly string[] = [
 
 /**
  * Papel: um conjunto de permissões, por igreja (ADR 0004). Papéis de sistema não são editáveis pelo usuário.
- * Papéis padrão (Administrador, Dirigente, Secretário, Tesoureiro, Diretoria, Secretário da EBD) são de sistema e fixos no código (ADR 0014); papéis
+ * Papéis padrão (Administrador, Dirigente, Secretário, Tesoureiro, Diretoria, Secretário da EBD, Cantina) são de sistema e fixos no código (ADR 0014); papéis
  * personalizados (UC-02 completo) usarão a mesma estrutura.
  */
 export class Role {
@@ -82,6 +84,9 @@ export class Role {
       'sunday-school:write',
       'sunday-school:close',
       'sunday-school:cash-read',
+      // Cantina (ADR 0027): cuida da Cantina da congregação.
+      'canteen:read',
+      'canteen:manage',
     ]);
   }
 
@@ -135,6 +140,7 @@ export class Role {
       'calendar:read',
       'sunday-school:read',
       'sunday-school:cash-read',
+      'canteen:read',
     ]);
   }
 
@@ -152,6 +158,17 @@ export class Role {
       'sunday-school:close',
       'sunday-school:cash-read',
       'organization:read',
+    ]);
+  }
+
+  /**
+   * Cantina (ADR 0027, item 5): SÓ a Cantina, por pedido do dono do projeto. Nem `organization:read`: a Cantina diz em
+   * quais congregações a pessoa atua pela própria rota. Nada do financeiro nem das fichas de membros.
+   */
+  static canteen(input: { id: RoleId; organizationId: OrganizationId }): Role {
+    return Role.system(input, CANTEEN_ROLE_NAME, [
+      'canteen:read',
+      'canteen:manage',
     ]);
   }
 

@@ -4,6 +4,7 @@ import {
   type OrganizationId,
 } from '../../../shared/domain/identifiers.js';
 import type {
+  CongregationListing,
   CongregationSummary,
   OrganizationQueries,
 } from '../application/organization-queries.js';
@@ -41,5 +42,17 @@ export class PrismaOrganizationQueries implements OrganizationQueries {
       select: { id: true, status: true },
     });
     return row ? { id: CongregationId.of(row.id), status: row.status } : null;
+  }
+
+  async listCongregations(
+    organizationId: OrganizationId,
+  ): Promise<CongregationListing[]> {
+    const rows = await this.prisma.congregation.findMany({
+      where: { organizationId },
+      select: { id: true, name: true, status: true, isHeadquarters: true },
+    });
+    return rows
+      .map((r) => ({ ...r, id: CongregationId.of(r.id) }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   }
 }

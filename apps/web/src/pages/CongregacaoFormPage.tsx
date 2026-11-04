@@ -22,12 +22,14 @@ import {
 import { AddressFields } from '../ui/AddressFields';
 import { ErrorAlert, Field } from '../ui/Field';
 import {
+  backLinkClass,
   cardClass,
   fieldClass,
   primaryButtonClass,
   secondaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 /** Cadastro (`/congregacoes/nova`) e edição (`/congregacoes/:id/editar`) usam o mesmo formulário. */
 export function CongregacaoFormPage() {
@@ -48,10 +50,8 @@ export function CongregacaoFormPage() {
     return (
       <section className={cardClass}>
         <h1 className="text-xl font-semibold">Congregação não encontrada</h1>
-        <Link
-          to="/congregacoes"
-          className="mt-3 inline-block text-sm font-medium underline"
-        >
+        <Link to="/congregacoes" className={`${backLinkClass} mt-3`}>
+          <Icon name="back" />
           Voltar para a lista
         </Link>
       </section>

@@ -21,6 +21,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
 
     expect(roles.map((r) => r.name)).toEqual([
       'Administrador',
+      'Cantina',
       'Diretoria',
       'Dirigente',
       'Secretário',
@@ -50,6 +51,8 @@ describe('ListRolesUseCase (GET /roles)', () => {
     expect(leader?.permissions).toEqual([
       'calendar:read',
       'calendar:write',
+      'canteen:manage',
+      'canteen:read',
       'finance:approve',
       'finance:read',
       'finance:read-individual',
@@ -80,6 +83,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
 
     expect(names).toEqual([
       'Administrador',
+      'Cantina',
       'Diretoria',
       'Dirigente',
       'Ótimo papel',
@@ -99,8 +103,8 @@ describe('ListRolesUseCase (GET /roles)', () => {
       organizationId: other,
     });
 
-    expect(roles).toHaveLength(6);
-    expect(await bed.roles.listByOrganization(other)).toHaveLength(6);
+    expect(roles).toHaveLength(7);
+    expect(await bed.roles.listByOrganization(other)).toHaveLength(7);
   });
 
   it('não mostra papéis de outra igreja', async () => {
@@ -110,7 +114,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
 
     const mine = await useCase.execute(bed.adminContext);
 
-    expect(mine).toHaveLength(6);
+    expect(mine).toHaveLength(7);
     const otherIds = (await bed.roles.listByOrganization(other)).map(
       (r) => r.id,
     );

@@ -89,4 +89,27 @@ describe('OrganizationQueries (API pública do módulo organization para os outr
       queries().organizationExists(OrganizationId.of(uuidFor(404))),
     ).resolves.toBe(false);
   });
+
+  it('lista as congregações da PRÓPRIA igreja com o nome, em ordem de nome', async () => {
+    const create = moduleRef.get(CreateOrganizationUseCase, { strict: false });
+    const mine = await create.execute({
+      name: 'Igreja Central',
+      headquarters: { name: 'Sede' },
+    });
+    await create.execute({
+      name: 'Igreja B',
+      headquarters: { name: 'Sede B' },
+    });
+
+    await expect(
+      queries().listCongregations(mine.organizationId),
+    ).resolves.toEqual([
+      {
+        id: mine.headquartersId,
+        name: 'Sede',
+        status: 'ACTIVE',
+        isHeadquarters: true,
+      },
+    ]);
+  });
 });

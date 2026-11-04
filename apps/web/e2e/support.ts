@@ -9,7 +9,7 @@ export const RUN_FILE = new URL(
 export const API_URL = process.env['E2E_API_URL'] ?? 'http://localhost:3100';
 
 /** Siglas do roteiro (docs/roteiro-teste-navegador-financeiro.md). */
-export type Person = 'ADM' | 'TS' | 'TN' | 'DIR' | 'DN' | 'SEC' | 'EBD';
+export type Person = 'ADM' | 'TS' | 'TN' | 'DIR' | 'DN' | 'SEC' | 'EBD' | 'CAN';
 
 export interface RunData {
   churchName: string;

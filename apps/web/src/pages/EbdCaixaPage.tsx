@@ -17,12 +17,14 @@ import { MoneyField } from '../ui/MoneyField';
 import { formatMoney, parseMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
+  backLinkClass,
   cardClass,
   fieldClass,
   primaryButtonClass,
   secondaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError
@@ -60,8 +62,9 @@ function CashScreen({ user }: { user: CurrentUser }) {
       {seesEbd && (
         <Link
           to={`/ebd${congregationId ? `?congregacao=${congregationId}` : ''}`}
-          className="inline-block text-sm font-medium underline"
+          className={backLinkClass}
         >
+          <Icon name="back" />
           Voltar para a EBD
         </Link>
       )}

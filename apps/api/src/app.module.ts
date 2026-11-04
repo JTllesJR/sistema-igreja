@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from './modules/audit/index.js';
 import { AuditTrailModule } from './modules/audit/trail.js';
 import { CalendarModule } from './modules/calendar/index.js';
+import { CanteenModule } from './modules/canteen/index.js';
 import { SundaySchoolModule } from './modules/sunday-school/index.js';
 import { FinanceModule } from './modules/finance/index.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -28,6 +29,7 @@ import { PermissionCatalogModule } from './permission-catalog.module.js';
     FinanceModule,
     CalendarModule,
     SundaySchoolModule,
+    CanteenModule,
   ],
 })
 export class AppModule {}

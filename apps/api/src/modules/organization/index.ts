@@ -8,6 +8,7 @@
  *   Hoje só `organizationExists`, usada pelo `identity-access`; o resto entra com os próximos consumidores.
  */
 export type {
+  CongregationListing,
   CongregationSummary,
   OrganizationQueries,
 } from './application/organization-queries.js';

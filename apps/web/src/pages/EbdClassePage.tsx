@@ -22,11 +22,13 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
 import { Badge, Notice } from '../ui/Notice';
 import {
+  backLinkClass,
   cardClass,
   fieldClass,
   primaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
+import { Icon } from '../ui/Icon';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError
@@ -51,7 +53,8 @@ export function EbdClassePage() {
       <section className={`${cardClass} space-y-3`}>
         <h1 className="text-xl font-semibold">Classe não encontrada</h1>
         {classes.isError && <ErrorAlert>{errorText(classes.error)}</ErrorAlert>}
-        <Link to="/ebd" className="inline-block text-sm font-medium underline">
+        <Link to="/ebd" className={backLinkClass}>
+          <Icon name="back" />
           Voltar para a EBD
         </Link>
       </section>
@@ -95,10 +98,8 @@ function ClassView({
 
   return (
     <div className="space-y-5">
-      <Link
-        to={`/ebd?congregacao=${congregationId}`}
-        className="inline-block text-sm font-medium underline"
-      >
+      <Link to={`/ebd?congregacao=${congregationId}`} className={backLinkClass}>
+        <Icon name="back" />
         Voltar para a EBD
       </Link>
 
