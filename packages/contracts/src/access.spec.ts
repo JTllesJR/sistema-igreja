@@ -43,6 +43,7 @@ const validUser = {
   name: 'Maria da Silva',
   status: 'ACTIVE',
   lastLoginAt: '2026-10-21T12:00:00.000Z',
+  memberId: null,
   roles: [
     {
       roleId: '0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c',
