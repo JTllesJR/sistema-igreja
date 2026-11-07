@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  CanteenPeriod,
+  CashEntryRequest,
+  CloseRegisterRequest,
   CreateProductRequest,
   CreateSupplyRequest,
   CreditLimitRequest,
@@ -27,12 +30,12 @@ const SENSITIVE = {
  * Em qual congregação a pessoa está na Cantina: a da URL (`?congregacao=`), senão a sede, senão a primeira. A lista vem
  * da própria Cantina (quem só tem a Cantina não lê congregações, ADR 0027).
  */
-export function useCanteenCongregation() {
+export function useCanteenCongregation(which: 'read' | 'cash' = 'read') {
   const { canteen } = useApis();
   const [params, setParams] = useSearchParams();
   const query = useQuery({
-    queryKey: [...CANTEEN_KEY, 'congregations'],
-    queryFn: () => canteen.congregations(),
+    queryKey: [...CANTEEN_KEY, 'congregations', which],
+    queryFn: () => canteen.congregations(which),
   });
   const options = [...(query.data ?? [])].sort(
     (a, b) => Number(b.isHeadquarters) - Number(a.isHeadquarters),
@@ -115,6 +118,25 @@ export function useMemberCredit(
   });
 }
 
+/** O histórico dos caixas do período (a consulta do Tesoureiro): sem nomes de membros. */
+export function useRegisters(period: CanteenPeriod | null) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'registers', period],
+    queryFn: () => canteen.registers(period!),
+    enabled: period !== null,
+  });
+}
+
+export function useSalesReport(period: CanteenPeriod | null) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'report', period],
+    queryFn: () => canteen.salesReport(period!),
+    enabled: period !== null,
+  });
+}
+
 /** Mutações; cada uma invalida toda a Cantina. */
 export function useCanteenMutations() {
   const { canteen } = useApis();
@@ -173,6 +195,20 @@ export function useCanteenMutations() {
     }),
     setCreditLimit: useMutation({
       mutationFn: (r: CreditLimitRequest) => canteen.setCreditLimit(r),
+      ...on,
+    }),
+    recordCashEntry: useMutation({
+      mutationFn: (r: CashEntryRequest) => canteen.recordCashEntry(r),
+      ...on,
+    }),
+    reverseCashEntry: useMutation({
+      mutationFn: (i: { id: string; reason: string }) =>
+        canteen.reverseCashEntry(i.id, i.reason),
+      ...on,
+    }),
+    closeRegister: useMutation({
+      mutationFn: (i: { sessionId: string; request: CloseRegisterRequest }) =>
+        canteen.closeRegister(i.sessionId, i.request),
       ...on,
     }),
   };

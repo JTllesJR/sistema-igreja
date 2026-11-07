@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { Field } from '../ui/Field';
 import { Icon } from '../ui/Icon';
+import { Notice } from '../ui/Notice';
 import { backLinkClass, fieldClass } from '../ui/styles';
 import type { useCanteenCongregation } from './queries';
 
@@ -32,6 +33,12 @@ export function CanteenHeader({
           <p className="text-sm text-muted">{choice.selected.name}</p>
         )}
       </div>
+      {/* Sem congregação (a API respondeu "sem acesso" ou a pessoa não atua em nenhuma): diz o porquê, não deixa a tela vazia. */}
+      {!choice.loading && choice.options.length === 0 && (
+        <Notice tone="danger">
+          Você não tem acesso a esta parte da Cantina em nenhuma congregação.
+        </Notice>
+      )}
       {choice.options.length > 1 && (
         <Field id="cantina-congregacao" label="Congregação">
           {(props) => (

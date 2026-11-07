@@ -11,11 +11,11 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "financial_entry"');
   // O caixa da EBD também é imutável (gatilho recusa DELETE).
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "sunday_school_cash_entry"');
-  // Vendas, itens e recebimentos da Cantina também são imutáveis (ADR 0027, item 9): juntos, por causa das chaves.
+  // Caixa, vendas, itens, recebimentos e movimentos da Cantina também recusam DELETE (ADR 0027, itens 9 e 10): juntos,
+  // por causa das chaves.
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "canteen_sale_item", "canteen_sale", "canteen_credit_payment"',
+    'TRUNCATE TABLE "canteen_sale_item", "canteen_sale", "canteen_credit_payment", "canteen_cash_entry", "canteen_cash_session"',
   );
-  await prisma.canteenCashSession.deleteMany();
   await prisma.canteenCreditLimit.deleteMany();
   await prisma.canteenStockMovement.deleteMany();
   await prisma.canteenSupply.deleteMany();

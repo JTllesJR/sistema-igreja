@@ -88,6 +88,7 @@ export class Role {
       'canteen:read',
       'canteen:manage',
       'canteen:sell',
+      'canteen:cash-read',
     ]);
   }
 
@@ -122,6 +123,8 @@ export class Role {
       'calendar:read',
       // EBD (ADR 0025): só o caixa da EBD, sem alunos nem frequência.
       'sunday-school:cash-read',
+      // Cantina (ADR 0027, item 10): só o histórico do caixa, sem quem deve.
+      'canteen:cash-read',
     ]);
   }
 
@@ -142,6 +145,7 @@ export class Role {
       'sunday-school:read',
       'sunday-school:cash-read',
       'canteen:read',
+      'canteen:cash-read',
     ]);
   }
 
@@ -171,6 +175,7 @@ export class Role {
       'canteen:read',
       'canteen:manage',
       'canteen:sell',
+      'canteen:cash-read',
     ]);
   }
 

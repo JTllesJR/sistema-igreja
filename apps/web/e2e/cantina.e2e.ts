@@ -281,3 +281,118 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await expect(bar(page)).toContainText('1 item');
   });
 });
+
+/*
+ * Fatia 3 (ADR 0027, item 10): reforço (estornado), sangria e despesa; o fechamento com a gaveta contada; os fechamentos e o
+ * relatório; e a Tesoureira, que vê o caixa da Cantina sem ver quem deve.
+ */
+const movements = (page: Page) =>
+  page.getByRole('list', { name: 'Movimentos do caixa' });
+
+async function entry(page: Page, kind: string, amount: string, reason: string) {
+  await page
+    .getByRole('region', { name: 'Movimentos do caixa' })
+    .getByRole('button', { name: kind, exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', { name: kind });
+  await dialog.getByLabel('Valor (R$)').fill(amount);
+  if (kind === 'Despesa') {
+    await dialog.getByLabel('PIX').check();
+    await dialog.getByLabel('O que foi comprado').fill(reason);
+  } else {
+    await dialog.getByLabel('Motivo').fill(reason);
+  }
+  await dialog.getByRole('button', { name: /^Registrar/ }).click();
+  await expect(main(page)).toContainText(`${kind} de R$`);
+}
+
+test('C3 · Cantina no celular: movimentos, fechamento, relatório e a Tesoureira', async ({
+  page,
+}) => {
+  await loginAs(page, run, 'CAN');
+
+  await test.step('C3.1 reforço, sangria e despesa; o reforço é estornado', async () => {
+    await page.getByRole('link', { name: /^Caixa/ }).click();
+    // Se a C2 rodou antes da meia-noite e esta depois, o caixa de hoje ainda não existe.
+    const openForm = page.getByLabel('Troco na gaveta (R$)');
+    if (await openForm.isVisible()) {
+      await openForm.fill('50');
+      await page.getByRole('button', { name: 'Abrir o caixa' }).click();
+    }
+    await entry(page, 'Reforço', '20', 'troco da tesouraria');
+    await entry(page, 'Sangria', '30', 'levado à tesouraria');
+    await entry(page, 'Despesa', '8', 'gelo');
+    await movements(page)
+      .getByRole('listitem')
+      .filter({ hasText: 'Reforço' })
+      .first()
+      .getByRole('button', { name: 'Estornar' })
+      .click();
+    const dialog = page.getByRole('dialog', { name: /Estornar/ });
+    await dialog.getByLabel('Motivo').fill('não veio troco');
+    await dialog.getByRole('button', { name: 'Estornar' }).click();
+    await expect(movements(page)).toContainText('Estornado');
+    await expect(movements(page)).toContainText('Estorno: não veio troco');
+    // Gaveta: R$ 50,00 + 20 − 20 (estorno) − 30 = R$ 20,00; a despesa foi por PIX.
+    await expect(
+      page.getByRole('region', { name: 'Resumo do caixa' }),
+    ).toContainText(brl('20,00'));
+  });
+
+  await test.step('C3.2 fecha contando R$ 19: falta de R$ 1; o caixa para de vender', async () => {
+    await page.getByRole('button', { name: 'Fechar o caixa' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Fechar o caixa' });
+    await expect(dialog).toContainText(brl('20,00'));
+    await dialog.getByLabel('Dinheiro contado (R$)').fill('19');
+    await expect(dialog).toContainText(/Falta de R\$\s?1,00/);
+    await dialog.getByLabel('Observação (opcional)').fill('faltou uma moeda');
+    await dialog.getByRole('button', { name: 'Fechar o caixa' }).click();
+    await expect(
+      page.getByRole('region', { name: /Caixa fechado/ }),
+    ).toContainText(/Falta de R\$\s?1,00/);
+    await expect(
+      page.getByRole('list', { name: 'Produtos à venda' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Fechar o caixa' }),
+    ).toHaveCount(0);
+  });
+
+  await test.step('C3.3 os fechamentos e o relatório de vendas', async () => {
+    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await page.getByRole('link', { name: /Fechamentos/ }).click();
+    const days = page.getByRole('list', { name: 'Caixas do período' });
+    await expect(days).toContainText(/Falta de R\$\s?1,00/);
+    await expect(days).toContainText('faltou uma moeda');
+
+    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await page.getByRole('link', { name: /Relatórios/ }).click();
+    await expect(
+      page.getByRole('region', { name: 'Vendas por produto' }),
+    ).toContainText('Coxinha');
+    await expect(
+      page.getByRole('region', { name: 'Quem deve (fiado)' }),
+    ).toContainText('Ana Teste');
+    await expect(page.getByRole('button', { name: 'Imprimir' })).toBeVisible();
+  });
+
+  await test.step('C3.4 a Tesoureira vê o Caixa da Cantina, mas não quem deve', async () => {
+    await page.getByRole('button', { name: 'Abrir o menu' }).click();
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await loginAs(page, run, 'TS');
+    await page.getByRole('button', { name: 'Abrir o menu' }).click();
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    await expect(
+      nav.getByRole('link', { name: 'Caixa da Cantina' }),
+    ).toBeVisible();
+    await expect(
+      nav.getByRole('link', { name: 'Cantina', exact: true }),
+    ).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Caixa da Cantina' }).click();
+    const days = page.getByRole('list', { name: 'Caixas do período' });
+    await expect(days).toContainText(/Falta de R\$\s?1,00/);
+    await expect(main(page)).not.toContainText('Ana Teste');
+    await visit(page, '/cantina/fiado');
+    await expect(main(page).getByRole('alert')).toBeVisible();
+  });
+});

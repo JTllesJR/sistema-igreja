@@ -9,6 +9,7 @@ import { ApiError } from '../auth/http';
 import { hasPermission } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
 import { CanteenHeader } from '../canteen/CanteenHeader';
+import { CashMovements, ClosingCard } from '../canteen/CashPanel';
 import {
   METHOD_LABELS,
   cartTotal,
@@ -79,7 +80,9 @@ export function CantinaCaixaPage() {
   const total = cartTotal(cart, prices);
   const count = Object.values(cart).reduce((sum, q) => sum + q, 0);
   const open = register.data?.session ?? null;
-  const selling = open !== null && can('canteen:sell');
+  // Fechado, o caixa só mostra o resumo e o fechamento (ADR 0027, item 10).
+  const closed = open?.closing ?? null;
+  const selling = open !== null && closed === null && can('canteen:sell');
 
   return (
     // Espaço embaixo para a barra fixa não cobrir o fim da lista.
@@ -124,11 +127,20 @@ export function CantinaCaixaPage() {
               onChange={(id, delta) => setCart((c) => changeCart(c, id, delta))}
             />
           )}
+          {closed && <ClosingCard closing={closed} />}
           <Summary register={register.data!} />
+          {!closed && (
+            <CashMovements
+              register={register.data!}
+              canSell={can('canteen:sell')}
+              canManage={can('canteen:manage')}
+              onDone={setDone}
+            />
+          )}
           <SalesList
             sales={register.data!.sales}
             products={byId}
-            canCancel={can('canteen:sell')}
+            canCancel={closed === null && can('canteen:sell')}
             onCancel={setCancelling}
           />
         </>
@@ -385,7 +397,8 @@ function Summary({ register }: { register: RegisterView }) {
       </h2>
       <p className="text-xs text-muted">
         Troco inicial de {formatMoney(register.session?.openingCents ?? 0)};
-        recebimentos de fiado já somados.
+        recebimentos de fiado, reforços, sangrias e despesas em dinheiro já
+        contados na gaveta.
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-3">
         {rows.map(([label, cents]) => (

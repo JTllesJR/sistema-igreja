@@ -15,6 +15,8 @@ export interface CanteenAccess {
   canManage(congregationId: CongregationId): boolean;
   /** Vender, cancelar venda, receber fiado e cancelar recebimento nesta congregação (`canteen:sell`). */
   canSell(congregationId: CongregationId): boolean;
+  /** O histórico dos caixas (totais, movimentos, fechamento), sem nomes nem quem deve (`canteen:cash-read`). */
+  canReadCash(congregationId: CongregationId): boolean;
 }
 
 export interface MemberInfo {

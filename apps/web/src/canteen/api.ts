@@ -1,6 +1,9 @@
 import {
   canteenCongregationListSchema,
   canteenCreatedSchema,
+  closingSchema,
+  registerHistorySchema,
+  salesReportSchema,
   canteenMemberListSchema,
   debtorsSchema,
   memberCreditSchema,
@@ -10,6 +13,12 @@ import {
   saleCreatedSchema,
   stockSchema,
   type CanteenCongregation,
+  type CanteenPeriod,
+  type CashEntryRequest,
+  type CloseRegisterRequest,
+  type ClosingView,
+  type RegisterHistory,
+  type SalesReport,
   type CreateProductRequest,
   type CreateSupplyRequest,
   type CreditLimitRequest,
@@ -29,7 +38,8 @@ import type { AuthorizedApi } from '../auth/authorized-api';
 import { toQueryString } from '../members/api';
 
 export interface CanteenApi {
-  congregations(): Promise<CanteenCongregation[]>;
+  /** `cash`: as congregações cujo caixa a pessoa consulta (o Tesoureiro, sem ler a Cantina). */
+  congregations(which?: 'read' | 'cash'): Promise<CanteenCongregation[]>;
   products(congregationId: string): Promise<ProductView[]>;
   createProduct(request: CreateProductRequest): Promise<ProductView>;
   updateProduct(
@@ -57,6 +67,14 @@ export interface CanteenApi {
   receivePayment(request: ReceivePaymentRequest): Promise<{ id: string }>;
   cancelPayment(id: string, reason: string): Promise<void>;
   setCreditLimit(request: CreditLimitRequest): Promise<void>;
+  recordCashEntry(request: CashEntryRequest): Promise<{ id: string }>;
+  reverseCashEntry(id: string, reason: string): Promise<{ id: string }>;
+  closeRegister(
+    sessionId: string,
+    request: CloseRegisterRequest,
+  ): Promise<ClosingView>;
+  registers(period: CanteenPeriod): Promise<RegisterHistory>;
+  salesReport(period: CanteenPeriod): Promise<SalesReport>;
 }
 
 export function createCanteenApi(api: AuthorizedApi): CanteenApi {
@@ -70,9 +88,11 @@ export function createCanteenApi(api: AuthorizedApi): CanteenApi {
     );
 
   return {
-    congregations: () =>
+    congregations: (which = 'read') =>
       api.request(
-        '/canteen/congregations',
+        which === 'cash'
+          ? '/canteen/cash/congregations'
+          : '/canteen/congregations',
         { method: 'GET' },
         canteenCongregationListSchema,
       ),
@@ -161,5 +181,35 @@ export function createCanteenApi(api: AuthorizedApi): CanteenApi {
     cancelPayment: (id, reason) =>
       send(`${one('credit/payments', id)}/cancel`, 'POST', { reason }),
     setCreditLimit: (request) => send('/canteen/credit/limit', 'PUT', request),
+    recordCashEntry: (request) =>
+      api.request(
+        '/canteen/cash-entries',
+        { method: 'POST', body: request },
+        canteenCreatedSchema,
+      ),
+    reverseCashEntry: (id, reason) =>
+      api.request(
+        `${one('cash-entries', id)}/reverse`,
+        { method: 'POST', body: { reason } },
+        canteenCreatedSchema,
+      ),
+    closeRegister: (sessionId, request) =>
+      api.request(
+        `${one('register', sessionId)}/close`,
+        { method: 'POST', body: request },
+        closingSchema,
+      ),
+    registers: (period) =>
+      api.request(
+        `/canteen/registers${toQueryString(period)}`,
+        { method: 'GET' },
+        registerHistorySchema,
+      ),
+    salesReport: (period) =>
+      api.request(
+        `/canteen/reports/sales${toQueryString(period)}`,
+        { method: 'GET' },
+        salesReportSchema,
+      ),
   };
 }

@@ -5,7 +5,6 @@ import {
   useProducts,
   useStock,
 } from '../canteen/queries';
-import { Notice } from '../ui/Notice';
 
 const tileClass =
   'flex min-h-24 flex-col justify-center gap-1 rounded-xl border border-hairline bg-surface p-4 hover:bg-canvas';
@@ -33,9 +32,7 @@ export function CantinaPage() {
   return (
     <div className="space-y-5">
       <CanteenHeader title="Cantina" choice={choice} back={false} />
-      {congregationId === null ? (
-        <Notice>Você não atua na Cantina de nenhuma congregação.</Notice>
-      ) : (
+      {congregationId !== null && (
         <nav
           aria-label="Partes da Cantina"
           className="grid gap-3 sm:grid-cols-2"
@@ -51,6 +48,18 @@ export function CantinaPage() {
             <span className="text-lg font-semibold">Fiado</span>
             <span className="text-sm text-muted">
               Quem deve, receber e o limite
+            </span>
+          </Link>
+          <Link to={`/cantina/caixas${suffix}`} className={tileClass}>
+            <span className="text-lg font-semibold">Fechamentos</span>
+            <span className="text-sm text-muted">
+              Os caixas de cada dia: esperado, contado e diferença
+            </span>
+          </Link>
+          <Link to={`/cantina/relatorios${suffix}`} className={tileClass}>
+            <span className="text-lg font-semibold">Relatórios</span>
+            <span className="text-sm text-muted">
+              Vendas por forma, por dia e por produto; para imprimir
             </span>
           </Link>
           <Link to={`/cantina/cardapio${suffix}`} className={tileClass}>

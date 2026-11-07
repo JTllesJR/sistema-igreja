@@ -5,6 +5,8 @@ import {
   changeCart,
   changeFor,
   daysBetween,
+  differenceText,
+  monthToDate,
   formatAmount,
   formatQuantity,
   isCanteenOnly,
@@ -90,4 +92,19 @@ describe('valores onde zero vale', () => {
 it('conta dias de calendário', () => {
   expect(daysBetween('2026-10-02', '2026-11-01')).toBe(30);
   expect(daysBetween('2026-11-01', '2026-11-01')).toBe(0);
+});
+
+describe('fechamento', () => {
+  it('a diferença em palavras: confere, sobra ou falta', () => {
+    expect(differenceText(0)).toBe('Confere');
+    expect(differenceText(150)).toMatch(/^Sobra de R\$\s?1,50$/);
+    expect(differenceText(-100)).toMatch(/^Falta de R\$\s?1,00$/);
+  });
+
+  it('o período padrão vai do dia 1º do mês até hoje', () => {
+    expect(monthToDate('2026-11-04')).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-04',
+    });
+  });
 });

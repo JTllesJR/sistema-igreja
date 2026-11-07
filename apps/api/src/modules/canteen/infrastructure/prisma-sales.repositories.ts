@@ -6,7 +6,9 @@ import {
   CongregationId,
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
+import { CashEntry } from '../domain/cash.js';
 import type {
+  CashEntryRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
@@ -14,11 +16,15 @@ import type {
 } from '../domain/canteen.repositories.js';
 import {
   AlreadyCancelledError,
+  CashEntryNotReversibleError,
   CashSessionAlreadyOpenError,
+  CashSessionNotFoundError,
   CreditPaymentNotFoundError,
+  RegisterClosedError,
   SaleNotFoundError,
 } from '../domain/errors.js';
 import {
+  CashEntryId,
   CashSessionId,
   CreditPaymentId,
   ProductId,
@@ -77,6 +83,19 @@ function toSession(row: Prisma.CanteenCashSessionGetPayload<object>) {
     date: CalendarDate.fromStoredDate(row.date),
     openingCents: row.openingCents,
     openedBy: ActorId.of(row.openedBy),
+    closing:
+      row.closedAt &&
+      row.closedBy &&
+      row.expectedCents !== null &&
+      row.countedCents !== null
+        ? {
+            at: row.closedAt,
+            by: ActorId.of(row.closedBy),
+            expectedCents: row.expectedCents,
+            countedCents: row.countedCents,
+            note: row.closingNote,
+          }
+        : null,
   });
 }
 
@@ -117,6 +136,44 @@ export class PrismaCashSessionRepository implements CashSessionRepository {
       where: { organizationId, congregationId, date: date.toDate() },
     });
     return row ? toSession(row) : null;
+  }
+
+  /** Só fecha o que ainda está aberto (`WHERE closed_at IS NULL`): dois fechamentos ao mesmo tempo, um ganha. */
+  async saveClosing(session: CashSession): Promise<void> {
+    const closing = session.closing;
+    if (!closing) throw new Error('fechamento ausente');
+    const key = { id: session.id, organizationId: session.organizationId };
+    const { count } = await this.prisma.canteenCashSession.updateMany({
+      where: { ...key, closedAt: null },
+      data: {
+        closedAt: closing.at,
+        closedBy: closing.by,
+        expectedCents: closing.expectedCents,
+        countedCents: closing.countedCents,
+        closingNote: closing.note,
+      },
+    });
+    if (count === 1) return;
+    throw (await this.prisma.canteenCashSession.findFirst({ where: key }))
+      ? new RegisterClosedError()
+      : new CashSessionNotFoundError();
+  }
+
+  async listByPeriod(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    from: CalendarDate,
+    to: CalendarDate,
+  ) {
+    const rows = await this.prisma.canteenCashSession.findMany({
+      where: {
+        organizationId,
+        congregationId,
+        date: { gte: from.toDate(), lte: to.toDate() },
+      },
+      orderBy: { date: 'desc' },
+    });
+    return rows.map(toSession);
   }
 }
 
@@ -225,6 +282,24 @@ export class PrismaSaleRepository implements SaleRepository {
         congregationId,
         method: 'CREDIT',
         ...(memberId === null ? {} : { memberId }),
+      },
+      include: withItems,
+      orderBy: { soldAt: 'asc' },
+    });
+    return rows.map(toSale);
+  }
+
+  async listByPeriod(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    from: CalendarDate,
+    to: CalendarDate,
+  ) {
+    const rows = await this.prisma.canteenSale.findMany({
+      where: {
+        organizationId,
+        congregationId,
+        date: { gte: from.toDate(), lte: to.toDate() },
       },
       include: withItems,
       orderBy: { soldAt: 'asc' },
@@ -351,5 +426,76 @@ export class PrismaCreditLimitRepository implements CreditLimitRepository {
       create: { organizationId, congregationId, limitCents },
       update: { limitCents },
     });
+  }
+}
+
+function toEntry(row: Prisma.CanteenCashEntryGetPayload<object>): CashEntry {
+  return CashEntry.restore({
+    id: CashEntryId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    sessionId: CashSessionId.of(row.sessionId),
+    kind: row.kind,
+    // O CHECK do banco garante que movimento nunca é "fiado".
+    method: row.method as ReceiptMethod,
+    amountCents: row.amountCents,
+    description: row.description,
+    reversesId: row.reversesId === null ? null : CashEntryId.of(row.reversesId),
+    createdBy: ActorId.of(row.createdBy),
+    createdAt: row.createdAt,
+  });
+}
+
+export class PrismaCashEntryRepository implements CashEntryRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async add(entry: CashEntry): Promise<void> {
+    try {
+      await this.prisma.canteenCashEntry.create({
+        data: {
+          id: entry.id,
+          organizationId: entry.organizationId,
+          congregationId: entry.congregationId,
+          sessionId: entry.sessionId,
+          kind: entry.kind,
+          method: entry.method,
+          amountCents: entry.amountCents,
+          description: entry.description,
+          reversesId: entry.reversesId,
+          createdBy: entry.createdBy,
+          createdAt: entry.createdAt,
+        },
+      });
+    } catch (error) {
+      // O índice único de `reverses_id`: alguém estornou primeiro.
+      if (isUniqueViolation(error)) throw new CashEntryNotReversibleError();
+      throw error;
+    }
+  }
+
+  async findById(organizationId: OrganizationId, id: CashEntryId) {
+    const row = await this.prisma.canteenCashEntry.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toEntry(row) : null;
+  }
+
+  async isReversed(organizationId: OrganizationId, id: CashEntryId) {
+    return (
+      (await this.prisma.canteenCashEntry.count({
+        where: { organizationId, reversesId: id },
+      })) > 0
+    );
+  }
+
+  async listBySession(
+    organizationId: OrganizationId,
+    sessionId: CashSessionId,
+  ) {
+    const rows = await this.prisma.canteenCashEntry.findMany({
+      where: { organizationId, sessionId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toEntry);
   }
 }

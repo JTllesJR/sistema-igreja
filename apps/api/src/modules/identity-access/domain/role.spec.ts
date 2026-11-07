@@ -19,6 +19,7 @@ import {
 } from '../../calendar/calendar.permissions.js';
 import { ORGANIZATION_READ } from '../../organization/organization.permissions.js';
 import {
+  CANTEEN_CASH_READ,
   CANTEEN_MANAGE,
   CANTEEN_READ,
   CANTEEN_SELL,
@@ -128,6 +129,7 @@ describe('Role', () => {
       expect(permissionsOf(leader)).toEqual([
         'calendar:read',
         'calendar:write',
+        'canteen:cash-read',
         'canteen:manage',
         'canteen:read',
         'canteen:sell',
@@ -153,6 +155,7 @@ describe('Role', () => {
       expect(treasurer.isSystem).toBe(true);
       expect(permissionsOf(treasurer)).toEqual([
         'calendar:read',
+        'canteen:cash-read',
         'finance:read',
         'finance:read-individual',
         'finance:write',
@@ -171,6 +174,7 @@ describe('Role', () => {
       expect(permissionsOf(board)).toEqual([
         'audit:read',
         'calendar:read',
+        'canteen:cash-read',
         'canteen:read',
         'finance:approve',
         'finance:read',
@@ -205,6 +209,7 @@ describe('Role', () => {
       expect(role.name.value).toBe('Cantina');
       expect(role.isSystem).toBe(true);
       expect(permissionsOf(role)).toEqual([
+        'canteen:cash-read',
         'canteen:manage',
         'canteen:read',
         'canteen:sell',
@@ -263,6 +268,7 @@ describe('Role', () => {
           CANTEEN_READ,
           CANTEEN_MANAGE,
           CANTEEN_SELL,
+          CANTEEN_CASH_READ,
         ]),
       );
     });

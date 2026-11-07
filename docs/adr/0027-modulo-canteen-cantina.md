@@ -133,6 +133,24 @@ fidelidade.
 - Permissão nova **`canteen:sell`** (vender, cancelar venda, receber e cancelar recebimento): papel Cantina e Dirigente.
   Abrir o caixa e definir o limite são `canteen:manage`.
 
+### 10. Desenho da fatia 3 (fechamento, movimentos e relatórios), decidido em 2026-11-04
+
+- **Movimentos do caixa** num caixa aberto, imutáveis, corrigidos por **estorno** (um movimento novo, de efeito contrário, que
+  aponta para o original; um estorno por movimento, garantido por índice único), como o caixa da EBD:
+  - **reforço** (pôr troco) e **sangria** (tirar dinheiro da gaveta): sempre em dinheiro, com motivo; quem vende faz
+    (`canteen:sell`), porque acontecem no meio do evento;
+  - **despesa** (comprar gelo, gás): em dinheiro, PIX ou cartão, com descrição; só quem cuida da Cantina (`canteen:manage`).
+- **Fechamento** (`canteen:manage`): a pessoa conta o dinheiro da gaveta. O sistema grava o **esperado** naquele momento
+  (troco inicial + vendas e recebimentos em dinheiro + reforços − sangrias − despesas em dinheiro), o **contado**, a diferença
+  e uma observação. Fecha uma vez (gatilho no banco). Fechado, o caixa não aceita mais venda, cancelamento, recebimento nem
+  movimento. **Sem reabrir nesta versão:** um erro de contagem fica explicado na observação; reabrir com motivo (como o
+  domingo da EBD) entra se a igreja pedir.
+- **Consulta do Tesoureiro** (`canteen:cash-read`): o histórico dos caixas de um período (até 3 meses), com totais por forma,
+  movimentos e o fechamento. **Sem nomes de membros nem quem deve**: o fiado aparece só como valor total vendido a prazo.
+- **Relatório de vendas** (`canteen:read`): por forma de pagamento, por dia e por produto, com o **horário de mais venda** em
+  hora de Brasília (a igreja está num fuso só; fuso por igreja entra se houver congregação noutro fuso). Período de até
+  3 meses. Pendências e estoque reaproveitam as consultas que já existem. Para imprimir, como a Agenda e a EBD.
+
 ## Ordem de entrega (fatias verticais)
 
 1. **Cardápio, insumos e estoque**, e o papel "Cantina".

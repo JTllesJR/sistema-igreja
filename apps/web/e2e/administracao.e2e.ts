@@ -103,7 +103,8 @@ test('P2 · Administrador: papéis padrão e um papel personalizado', async ({
       page
         .getByRole('list', { name: 'Permissões do papel' })
         .getByRole('listitem'),
-    ).toHaveCount(6);
+      // Financeiro (3), Agenda, Congregações, Caixa da EBD e Caixa da Cantina.
+    ).toHaveCount(7);
     await expect(
       page.getByRole('button', { name: 'Salvar alterações' }),
     ).toHaveCount(0);

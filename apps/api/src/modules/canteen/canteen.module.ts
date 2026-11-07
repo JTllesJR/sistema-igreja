@@ -25,6 +25,13 @@ import {
   UpdateProductUseCase,
   UpdateSupplyUseCase,
 } from './application/catalog.use-cases.js';
+import {
+  CloseRegisterUseCase,
+  GetSalesReportUseCase,
+  ListRegistersUseCase,
+  RecordCashEntryUseCase,
+  ReverseCashEntryUseCase,
+} from './application/cash.use-cases.js';
 import type {
   CongregationDirectory,
   MemberDirectory,
@@ -42,6 +49,7 @@ import {
   SetCreditLimitUseCase,
 } from './application/sales.use-cases.js';
 import type {
+  CashEntryRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
@@ -56,11 +64,13 @@ import {
   PrismaSupplyRepository,
 } from './infrastructure/prisma-canteen.repositories.js';
 import {
+  PrismaCashEntryRepository,
   PrismaCashSessionRepository,
   PrismaCreditLimitRepository,
   PrismaCreditPaymentRepository,
   PrismaSaleRepository,
 } from './infrastructure/prisma-sales.repositories.js';
+import { CanteenCashController } from './presentation/http/canteen-cash.controller.js';
 import { CanteenSalesController } from './presentation/http/canteen-sales.controller.js';
 import { CanteenController } from './presentation/http/canteen.controller.js';
 
@@ -71,6 +81,7 @@ const SESSIONS = Symbol('CanteenCashSessionRepository');
 const SALES = Symbol('CanteenSaleRepository');
 const PAYMENTS = Symbol('CanteenCreditPaymentRepository');
 const LIMITS = Symbol('CanteenCreditLimitRepository');
+const ENTRIES = Symbol('CanteenCashEntryRepository');
 const DIRECTORY = Symbol('CanteenCongregationDirectory');
 const MEMBERS = Symbol('CanteenMemberDirectory');
 const IDS = Symbol('CanteenIdGenerator');
@@ -84,6 +95,7 @@ type Deps = {
   sales: SaleRepository;
   payments: CreditPaymentRepository;
   limits: CreditLimitRepository;
+  entries: CashEntryRepository;
   directory: CongregationDirectory;
   members: MemberDirectory;
   ids: IdGenerator;
@@ -98,6 +110,7 @@ const ALL = [
   SALES,
   PAYMENTS,
   LIMITS,
+  ENTRIES,
   DIRECTORY,
   MEMBERS,
   IDS,
@@ -119,6 +132,7 @@ const useCase = <T>(
     sales: SaleRepository,
     payments: CreditPaymentRepository,
     limits: CreditLimitRepository,
+    entries: CashEntryRepository,
     directory: CongregationDirectory,
     members: MemberDirectory,
     ids: IdGenerator,
@@ -133,6 +147,7 @@ const useCase = <T>(
       sales,
       payments,
       limits,
+      entries,
       directory,
       members,
       ids,
@@ -152,7 +167,11 @@ const prismaRepository = <T>(
 // Raiz de composição: os casos de uso não têm decorators do Nest (a camada application é pura).
 @Module({
   imports: [DatabaseModule, OrganizationModule, MembersModule, AuditModule],
-  controllers: [CanteenController, CanteenSalesController],
+  controllers: [
+    CanteenController,
+    CanteenSalesController,
+    CanteenCashController,
+  ],
   providers: [
     prismaRepository(PRODUCTS, PrismaProductRepository),
     prismaRepository(SUPPLIES, PrismaSupplyRepository),
@@ -161,6 +180,7 @@ const prismaRepository = <T>(
     prismaRepository(SALES, PrismaSaleRepository),
     prismaRepository(PAYMENTS, PrismaCreditPaymentRepository),
     prismaRepository(LIMITS, PrismaCreditLimitRepository),
+    prismaRepository(ENTRIES, PrismaCashEntryRepository),
     {
       provide: DIRECTORY,
       // Adaptador para a API pública do `organization` (ADR 0001).
@@ -225,6 +245,7 @@ const prismaRepository = <T>(
           d.sessions,
           d.sales,
           d.payments,
+          d.entries,
           d.members,
           d.audit,
         ),
@@ -257,7 +278,14 @@ const prismaRepository = <T>(
     ),
     useCase(
       CancelSaleUseCase,
-      (d) => new CancelSaleUseCase(d.sales, d.payments, d.clock, d.audit),
+      (d) =>
+        new CancelSaleUseCase(
+          d.sessions,
+          d.sales,
+          d.payments,
+          d.clock,
+          d.audit,
+        ),
     ),
     useCase(
       SearchCanteenMembersUseCase,
@@ -299,11 +327,54 @@ const prismaRepository = <T>(
     ),
     useCase(
       CancelPaymentUseCase,
-      (d) => new CancelPaymentUseCase(d.payments, d.clock, d.audit),
+      (d) => new CancelPaymentUseCase(d.sessions, d.payments, d.clock, d.audit),
     ),
     useCase(
       SetCreditLimitUseCase,
       (d) => new SetCreditLimitUseCase(d.limits, d.directory, d.audit),
+    ),
+    useCase(
+      RecordCashEntryUseCase,
+      (d) =>
+        new RecordCashEntryUseCase(
+          d.sessions,
+          d.entries,
+          d.ids,
+          d.clock,
+          d.audit,
+        ),
+    ),
+    useCase(
+      ReverseCashEntryUseCase,
+      (d) =>
+        new ReverseCashEntryUseCase(
+          d.sessions,
+          d.entries,
+          d.ids,
+          d.clock,
+          d.audit,
+        ),
+    ),
+    useCase(
+      CloseRegisterUseCase,
+      (d) =>
+        new CloseRegisterUseCase(
+          d.sessions,
+          d.sales,
+          d.payments,
+          d.entries,
+          d.clock,
+          d.audit,
+        ),
+    ),
+    useCase(
+      ListRegistersUseCase,
+      (d) =>
+        new ListRegistersUseCase(d.sessions, d.sales, d.payments, d.entries),
+    ),
+    useCase(
+      GetSalesReportUseCase,
+      (d) => new GetSalesReportUseCase(d.sales, d.products),
     ),
   ],
 })

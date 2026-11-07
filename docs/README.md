@@ -191,6 +191,10 @@ o desenho visual mais consistente, porque será pensado sobre a API completa.
   caixa com troco (o dia vem do celular), venda à vista (dinheiro com troco, PIX, cartão) e fiado só para membro, com a
   regra do mês e o limite em valor da congregação; cancelamento com motivo (venda e recebimento imutáveis, gatilho no
   banco); recebimento de fiado e lista de quem deve, com leitura auditada. Permissão nova `canteen:sell`.
+- ✅ **Cantina, fatia 3 de 3: fechamento e relatórios** ([ADR 0027](adr/0027-modulo-canteen-cantina.md), item 10): reforço e
+  sangria (quem vende) e despesa (quem cuida), com estorno; fechamento do caixa com a gaveta contada (esperado, contado e
+  diferença gravados, uma vez só); histórico dos caixas para o Tesoureiro (`canteen:cash-read`, sem quem deve); relatório
+  de vendas por forma, por dia e por produto com o horário de mais venda, pendências e estoque, para imprimir.
 
 ## Próximos passos
 Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (cada fatia traz domínio, banco, API e testes):
@@ -206,8 +210,8 @@ Backend primeiro, em fatias verticais grossas e sem abrir mão da segurança (ca
 4. **Módulos complementares Cantina, EBD e Agenda** (documento da igreja de 2026-10-26): resumo, encaixe na arquitetura,
    perguntas para a igreja e ordem proposta (Agenda, EBD, Cantina) em [modulos-cantina-ebd-agenda.md](modulos-cantina-ebd-agenda.md).
    **A Agenda e a EBD estão entregues**; a Cantina está em andamento ([ADR 0027](adr/0027-modulo-canteen-cantina.md)): a fatia 1
-   (cardápio e estoque) e a 2 (caixa rápido e fiado) estão entregues; falta a 3 (sangria e reforço, despesas com estorno,
-   fechamento do dia com conferência, leitura do Tesoureiro e relatórios).
+   (cardápio e estoque), a 2 (caixa rápido e fiado) e a 3 (fechamento, movimentos e relatórios) estão entregues. **Os três
+   módulos complementares estão concluídos.**
 
 Em paralelo:
 - Validar com a igreja as perguntas ao final de [casos-de-uso-mvp.md](casos-de-uso-mvp.md).

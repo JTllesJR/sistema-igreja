@@ -3,8 +3,10 @@ import type {
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
 import type { CalendarDate } from '../../../shared/domain/calendar-date.js';
+import type { CashEntry } from './cash.js';
 import type { Product, StockMovement, Supply } from './catalog.js';
 import type {
+  CashEntryId,
   CashSessionId,
   CreditPaymentId,
   ProductId,
@@ -78,6 +80,15 @@ export interface CashSessionRepository {
     congregationId: CongregationId,
     date: CalendarDate,
   ): Promise<CashSession | null>;
+  /** Grava o fechamento (uma vez): se no banco ele já estava fechado = `RegisterClosedError`; inexistente = NotFound. */
+  saveClosing(session: CashSession): Promise<void>;
+  /** Os caixas da congregação entre as datas (inclusive), do mais recente para o mais antigo. */
+  listByPeriod(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    from: CalendarDate,
+    to: CalendarDate,
+  ): Promise<CashSession[]>;
 }
 
 /**
@@ -101,6 +112,13 @@ export interface SaleRepository {
     organizationId: OrganizationId,
     congregationId: CongregationId,
     memberId: string | null,
+  ): Promise<Sale[]>;
+  /** As vendas (válidas e canceladas) da congregação com o dia do caixa entre as datas, na ordem em que foram feitas. */
+  listByPeriod(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    from: CalendarDate,
+    to: CalendarDate,
   ): Promise<Sale[]>;
 }
 
@@ -135,4 +153,23 @@ export interface CreditLimitRepository {
     congregationId: CongregationId,
     limitCents: number | null,
   ): Promise<void>;
+}
+
+/**
+ * Movimentos do caixa (reforço, sangria, despesa): imutáveis, corrigidos por estorno. Um estorno por movimento: um
+ * segundo = `CashEntryNotReversibleError` (índice único no banco).
+ */
+export interface CashEntryRepository {
+  add(entry: CashEntry): Promise<void>;
+  findById(
+    organizationId: OrganizationId,
+    id: CashEntryId,
+  ): Promise<CashEntry | null>;
+  /** Algum estorno já aponta para este movimento? */
+  isReversed(organizationId: OrganizationId, id: CashEntryId): Promise<boolean>;
+  /** Do caixa, na ordem em que foram lançados. */
+  listBySession(
+    organizationId: OrganizationId,
+    sessionId: CashSessionId,
+  ): Promise<CashEntry[]>;
 }

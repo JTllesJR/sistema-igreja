@@ -51,6 +51,7 @@ describe('ListRolesUseCase (GET /roles)', () => {
     expect(leader?.permissions).toEqual([
       'calendar:read',
       'calendar:write',
+      'canteen:cash-read',
       'canteen:manage',
       'canteen:read',
       'canteen:sell',

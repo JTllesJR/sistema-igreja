@@ -92,6 +92,9 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'canteen.credit_refused': 422,
   'canteen.payment_exceeds_debt': 422,
   'canteen.credit_already_paid': 422,
+  'canteen.register_closed': 422,
+  'canteen.cash_entry_not_found': 404,
+  'canteen.cash_entry_not_reversible': 422,
 
   // 403: o usuário está autenticado, mas a trilha exige `audit:read` para a igreja toda.
   'audit.access_denied': 403,

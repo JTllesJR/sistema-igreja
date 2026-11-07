@@ -46,6 +46,7 @@ const access = (
   canRead: (c) => read === null || read.includes(c),
   canManage: (c) => manage === null || manage.includes(c),
   canSell: (c) => manage === null || manage.includes(c),
+  canReadCash: (c) => read === null || read.includes(c),
 });
 const sede = access([congId(1)]);
 const readOnly = access([congId(1)], []);
@@ -110,6 +111,18 @@ describe('onde a pessoa atua', () => {
     expect(
       (await b.congregations.execute(context, access(null))).map((c) => c.name),
     ).toEqual(['Sede', 'Norte']);
+  });
+
+  it('para o caixa, as congregações cujo caixa ela consulta, mesmo sem ler a Cantina (o Tesoureiro)', async () => {
+    const b = bed();
+    const treasurer: CanteenAccess = {
+      ...access([]),
+      canReadCash: (c) => c === congId(2),
+    };
+    expect(await b.congregations.execute(context, treasurer)).toEqual([]);
+    expect(await b.congregations.execute(context, treasurer, 'cash')).toEqual([
+      { id: congId(2), name: 'Norte', isHeadquarters: false },
+    ]);
   });
 });
 

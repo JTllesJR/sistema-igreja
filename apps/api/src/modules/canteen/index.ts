@@ -6,6 +6,7 @@
  */
 export { CanteenModule } from './canteen.module.js';
 export {
+  CANTEEN_CASH_READ,
   CANTEEN_MANAGE,
   CANTEEN_PERMISSIONS,
   CANTEEN_READ,

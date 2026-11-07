@@ -168,19 +168,114 @@ export const paymentViewSchema = z.object({
 });
 export type PaymentView = z.infer<typeof paymentViewSchema>;
 
+// --- Fatia 3: movimentos, fechamento e relatórios (ADR 0027, item 10) ------------------------------------------------
+
+export const CASH_ENTRY_KINDS = ['SUPPLY', 'WITHDRAWAL', 'EXPENSE'] as const;
+export const cashEntryKindSchema = z.enum(CASH_ENTRY_KINDS);
+export type CashEntryKind = z.infer<typeof cashEntryKindSchema>;
+
+export const cashEntryViewSchema = z.object({
+  id: z.uuid(),
+  kind: cashEntryKindSchema,
+  method: receiptMethodSchema,
+  amountCents: z.number().int(),
+  description: z.string(),
+  createdAt: z.string(),
+  reversesId: z.uuid().nullable(),
+  reversed: z.boolean(),
+});
+export type CashEntryView = z.infer<typeof cashEntryViewSchema>;
+
+export const closingSchema = z.object({
+  at: z.string(),
+  expectedCents: z.number().int(),
+  countedCents: z.number().int(),
+  /** Contado − esperado: negativo é falta; positivo, sobra. */
+  differenceCents: z.number().int(),
+  note: z.string().nullable(),
+});
+export type ClosingView = z.infer<typeof closingSchema>;
+
+const registerTotalsSchema = z.object({
+  salesCents: z.record(paymentMethodSchema, z.number().int()),
+  receivedCents: z.record(receiptMethodSchema, z.number().int()),
+  entriesCents: z.record(cashEntryKindSchema, z.number().int()),
+  /** O que deve haver na gaveta agora: troco + dinheiro que entrou − o que saiu em dinheiro. */
+  cashInDrawerCents: z.number().int(),
+});
+
 export const registerSchema = z.object({
   session: z
-    .object({ id: z.uuid(), date: isoDate, openingCents: z.number().int() })
+    .object({
+      id: z.uuid(),
+      date: isoDate,
+      openingCents: z.number().int(),
+      closing: closingSchema.nullable(),
+    })
     .nullable(),
   sales: z.array(saleViewSchema),
   payments: z.array(paymentViewSchema),
-  totals: z.object({
-    salesCents: z.record(paymentMethodSchema, z.number().int()),
-    receivedCents: z.record(receiptMethodSchema, z.number().int()),
-    cashInDrawerCents: z.number().int(),
-  }),
+  entries: z.array(cashEntryViewSchema),
+  totals: registerTotalsSchema,
 });
 export type RegisterView = z.infer<typeof registerSchema>;
+
+export const cashEntryRequestSchema = z.object({
+  sessionId: z.uuid(),
+  kind: cashEntryKindSchema,
+  method: receiptMethodSchema,
+  amountCents: z.number().int(),
+  description: text(200),
+});
+export type CashEntryRequest = z.infer<typeof cashEntryRequestSchema>;
+
+export const closeRegisterRequestSchema = z.object({
+  countedCents: z.number().int(),
+  note: text(300),
+});
+export type CloseRegisterRequest = z.infer<typeof closeRegisterRequestSchema>;
+
+/** Período do histórico e do relatório (até 3 meses, conferido no servidor). */
+export const canteenPeriodSchema = z.object({
+  congregationId: z.uuid(),
+  from: isoDate,
+  to: isoDate,
+});
+export type CanteenPeriod = z.infer<typeof canteenPeriodSchema>;
+
+/** O histórico dos caixas: a consulta do Tesoureiro. Sem nomes de membros. */
+export const registerHistorySchema = z.array(
+  z.object({
+    id: z.uuid(),
+    date: isoDate,
+    openingCents: z.number().int(),
+    totals: registerTotalsSchema,
+    closing: closingSchema.nullable(),
+  }),
+);
+export type RegisterHistory = z.infer<typeof registerHistorySchema>;
+
+const countAndTotal = z.object({
+  count: z.number().int(),
+  totalCents: z.number().int(),
+});
+
+export const salesReportSchema = z.object({
+  byMethod: z.record(paymentMethodSchema, countAndTotal),
+  byDay: z.array(countAndTotal.extend({ date: isoDate })),
+  byProduct: z.array(
+    z.object({
+      productId: z.uuid(),
+      name: z.string(),
+      quantity: z.number().int(),
+      totalCents: z.number().int(),
+      /** A hora cheia (0 a 23, em Brasília) em que mais vendeu. */
+      peakHour: z.number().int(),
+    }),
+  ),
+  cancelled: countAndTotal,
+});
+export type SalesReport = z.infer<typeof salesReportSchema>;
 
 /** A tela manda produto e quantidade; o preço vem do cardápio, no servidor. */
 export const sellRequestSchema = z.object({

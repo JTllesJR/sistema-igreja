@@ -1,10 +1,11 @@
 import type {
   CanteenUnit,
+  CashEntryKind,
   CurrentUser,
   MovementReason,
   PaymentMethod,
 } from '@igreja/contracts';
-import { parseMoney } from '../ui/money';
+import { formatMoney, parseMoney } from '../ui/money';
 
 export const UNIT_LABELS: Readonly<Record<CanteenUnit, string>> = {
   un: 'unidade',
@@ -111,4 +112,23 @@ export function parseMoneyOrZero(text: string): number | null {
 export function daysBetween(from: string, to: string): number {
   const day = (value: string) => Date.parse(`${value}T00:00:00Z`);
   return Math.round((day(to) - day(from)) / 86_400_000);
+}
+
+export const ENTRY_LABELS: Readonly<Record<CashEntryKind, string>> = {
+  SUPPLY: 'Reforço',
+  WITHDRAWAL: 'Sangria',
+  EXPENSE: 'Despesa',
+};
+
+/** A diferença do fechamento (contado − esperado) em palavras: a cor nunca informa sozinha. */
+export function differenceText(cents: number): string {
+  if (cents === 0) return 'Confere';
+  return cents > 0
+    ? `Sobra de ${formatMoney(cents)}`
+    : `Falta de ${formatMoney(-cents)}`;
+}
+
+/** O período padrão: do dia 1º do mês até hoje ("AAAA-MM-DD"). */
+export function monthToDate(today: string): { from: string; to: string } {
+  return { from: `${today.slice(0, 8)}01`, to: today };
 }

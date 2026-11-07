@@ -91,9 +91,16 @@ function writable<T extends { congregationId: CongregationId }>(
 export class ListCanteenCongregationsUseCase {
   constructor(private readonly directory: CongregationDirectory) {}
 
-  async execute(context: RequestContext, access: CanteenAccess) {
+  /** `cash`: as congregações cujo caixa a pessoa consulta (o Tesoureiro não lê a Cantina, só o caixa). */
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    which: 'read' | 'cash' = 'read',
+  ) {
+    const sees = (id: CongregationId) =>
+      which === 'cash' ? access.canReadCash(id) : access.canRead(id);
     return (await this.directory.list(context.organizationId))
-      .filter((c) => c.status === 'ACTIVE' && access.canRead(c.id))
+      .filter((c) => c.status === 'ACTIVE' && sees(c.id))
       .map((c) => ({
         id: c.id,
         name: c.name,

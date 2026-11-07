@@ -7,7 +7,11 @@ import type {
 } from '../../../shared/domain/identifiers.js';
 import { collapseWhitespace } from '../../../shared/domain/text.js';
 import { MAX_PRICE_CENTS } from './catalog.js';
-import { AlreadyCancelledError, CreditRefusedError } from './errors.js';
+import {
+  AlreadyCancelledError,
+  CreditRefusedError,
+  RegisterClosedError,
+} from './errors.js';
 import type {
   CashSessionId,
   CreditPaymentId,
@@ -68,6 +72,8 @@ function cancellation(input: Cancellation): Cancellation {
  * local); o servidor só aceita hoje ou ontem em UTC, porque o Brasil está atrás do UTC (ADR 0027, item 9).
  */
 export class CashSession {
+  #closing: Closing | null;
+
   private constructor(
     readonly id: CashSessionId,
     readonly organizationId: OrganizationId,
@@ -75,7 +81,53 @@ export class CashSession {
     readonly date: CalendarDate,
     readonly openingCents: number,
     readonly openedBy: ActorId,
-  ) {}
+    closing: Closing | null,
+  ) {
+    this.#closing = closing;
+  }
+
+  get closing(): Closing | null {
+    return this.#closing;
+  }
+
+  get isOpen(): boolean {
+    return this.#closing === null;
+  }
+
+  /** Fechado, nada mais entra nem sai deste caixa (ADR 0027, item 10). */
+  assertOpen(): void {
+    if (this.#closing !== null) throw new RegisterClosedError();
+  }
+
+  /**
+   * Fecha o caixa com o dinheiro contado na gaveta. O esperado é calculado por quem chama (`expectedCash`) e fica gravado:
+   * é o que o caixa dizia naquele momento. Uma vez só.
+   */
+  close(input: {
+    at: Date;
+    by: ActorId;
+    countedCents: number;
+    expectedCents: number;
+    note: string;
+  }): void {
+    this.assertOpen();
+    const note = collapseWhitespace(input.note);
+    if (note.length > 300) {
+      throw new ValidationError('note', 'Observação longa demais (até 300).');
+    }
+    this.#closing = {
+      at: input.at,
+      by: input.by,
+      countedCents: amount(
+        input.countedCents,
+        'countedCents',
+        0,
+        MAX_PRICE_CENTS * 10,
+      ),
+      expectedCents: input.expectedCents,
+      note: note === '' ? null : note,
+    };
+  }
 
   static open(input: {
     id: CashSessionId;
@@ -101,6 +153,7 @@ export class CashSession {
       input.date,
       amount(input.openingCents, 'openingCents', 0, MAX_PRICE_CENTS),
       input.openedBy,
+      null,
     );
   }
 
@@ -111,6 +164,7 @@ export class CashSession {
     date: CalendarDate;
     openingCents: number;
     openedBy: ActorId;
+    closing?: Closing | null;
   }): CashSession {
     return new CashSession(
       input.id,
@@ -119,8 +173,18 @@ export class CashSession {
       input.date,
       input.openingCents,
       input.openedBy,
+      input.closing ?? null,
     );
   }
+}
+
+/** O fechamento: quando, quem, o esperado na gaveta naquele momento, o contado e a observação. */
+export interface Closing {
+  at: Date;
+  by: ActorId;
+  expectedCents: number;
+  countedCents: number;
+  note: string | null;
 }
 
 export interface SaleItem {

@@ -127,6 +127,16 @@ export function navigationFor(
     });
   }
   if (hasPermissionAnywhere(user, 'canteen:read')) items.push(canteen);
+  else if (hasPermissionAnywhere(user, 'canteen:cash-read')) {
+    // O Tesoureiro vê só o histórico do caixa da Cantina, sem quem deve (ADR 0027, item 10).
+    items.push({
+      to: '/cantina/caixas',
+      label: 'Caixa da Cantina',
+      icon: 'cup',
+      description:
+        'Os caixas de cada dia: totais, sangrias, despesas e fechamento.',
+    });
+  }
   if (hasPermissionAnywhere(user, 'organization:read')) {
     items.push({
       to: '/congregacoes',

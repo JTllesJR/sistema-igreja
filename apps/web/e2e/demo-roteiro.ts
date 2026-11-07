@@ -20,6 +20,7 @@ export const ROLE_GUIDE: Record<string, { pode: string[]; naoPode: string[] }> =
         'Lançar entrada e pedir saída na sua congregação; ver contas, saldos e contribuições.',
         'Ver a Agenda.',
         'Ver o "Caixa da EBD" (saldo e extrato), sem lançar.',
+        'Ver o "Caixa da Cantina": os caixas de cada dia, sangrias, despesas e o fechamento (sem quem deve).',
       ],
       naoPode: [
         'Aprovar o próprio pedido (separação de funções).',
@@ -66,11 +67,13 @@ export const ROLE_GUIDE: Record<string, { pode: string[]; naoPode: string[] }> =
         'Cardápio (produto, preço, tirar do caixa) e estoque (insumo, entrada, consumo, perda com motivo, desfazer).',
         'Caixa: abrir com troco, vender tocando nos produtos, cobrar em dinheiro (com troco), PIX, cartão ou fiado.',
         'Fiado: só para membro; ver quem deve, receber parte, definir o limite; cancelar venda ou recebimento com motivo.',
+        'Reforço, sangria e despesa (com estorno); fechar o caixa contando a gaveta; ver fechamentos e relatórios (imprimir).',
         'Ver o aviso de insumo abaixo do mínimo.',
       ],
       naoPode: [
         'Ver membros, congregações, financeiro, EBD ou agenda; tirar do estoque mais do que tem.',
         'Vender fiado para quem deve há mais de um mês ou passaria do limite; cancelar fiado já pago.',
+        'Vender, cancelar ou lançar movimento num caixa já fechado.',
       ],
     },
   };

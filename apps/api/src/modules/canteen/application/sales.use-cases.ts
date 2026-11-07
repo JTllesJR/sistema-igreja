@@ -8,7 +8,14 @@ import {
   CongregationId,
   parseIdentifier,
 } from '../../../shared/domain/identifiers.js';
+import {
+  type CashEntry,
+  type CashEntryKind,
+  entryTotals,
+  expectedCash,
+} from '../domain/cash.js';
 import type {
+  CashEntryRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
@@ -78,7 +85,19 @@ async function sellingSession(
   if (!access.canSell(session.congregationId)) {
     throw new CanteenAccessDeniedError();
   }
+  session.assertOpen();
   return session;
+}
+
+/** Cancelar mexe nas contas do caixa da venda (ou do recebimento): só enquanto ele está aberto (ADR 0027, item 10). */
+async function assertSessionOpen(
+  sessions: CashSessionRepository,
+  context: RequestContext,
+  sessionId: CashSessionId,
+): Promise<void> {
+  const session = await sessions.findById(context.organizationId, sessionId);
+  if (!session) throw new CashSessionNotFoundError();
+  session.assertOpen();
 }
 
 /** Venda ou recebimento que a pessoa pode cancelar; senão, "não existe" (se nem vê) ou "sem permissão". */
@@ -154,18 +173,97 @@ export interface PaymentView {
   cancelled: { reason: string; at: string } | null;
 }
 
+export interface CashEntryView {
+  id: string;
+  kind: CashEntryKind;
+  method: ReceiptMethod;
+  amountCents: number;
+  description: string;
+  createdAt: string;
+  /** É um estorno (aponta para o movimento estornado). */
+  reversesId: string | null;
+  /** Já foi estornado por outro movimento. */
+  reversed: boolean;
+}
+
+export interface ClosingView {
+  at: string;
+  expectedCents: number;
+  countedCents: number;
+  /** Contado − esperado: negativo é falta; positivo, sobra. */
+  differenceCents: number;
+  note: string | null;
+}
+
 export interface RegisterView {
-  session: { id: string; date: string; openingCents: number } | null;
+  session: {
+    id: string;
+    date: string;
+    openingCents: number;
+    closing: ClosingView | null;
+  } | null;
   sales: SaleView[];
   payments: PaymentView[];
+  entries: CashEntryView[];
   totals: {
     /** Vendas válidas por forma de pagamento (o fiado à parte: não entra dinheiro). */
     salesCents: Record<PaymentMethod, number>;
     /** Recebimentos de fiado válidos por forma. */
     receivedCents: Record<ReceiptMethod, number>;
-    /** O que deve haver na gaveta: troco + vendas e recebimentos em dinheiro. */
+    /** Reforços, sangrias e despesas (com os estornos descontados). */
+    entriesCents: Record<CashEntryKind, number>;
+    /** O que deve haver na gaveta agora (`expectedCash`). */
     cashInDrawerCents: number;
   };
+}
+
+export const closingView = (session: CashSession): ClosingView | null => {
+  const c = session.closing;
+  return c === null
+    ? null
+    : {
+        at: c.at.toISOString(),
+        expectedCents: c.expectedCents,
+        countedCents: c.countedCents,
+        differenceCents: c.countedCents - c.expectedCents,
+        note: c.note,
+      };
+};
+
+export function entryViews(entries: readonly CashEntry[]): CashEntryView[] {
+  const reversed = new Set(entries.flatMap((e) => e.reversesId ?? []));
+  return entries.map((e) => ({
+    id: e.id,
+    kind: e.kind,
+    method: e.method,
+    amountCents: e.amountCents,
+    description: e.description,
+    createdAt: e.createdAt.toISOString(),
+    reversesId: e.reversesId,
+    reversed: reversed.has(e.id),
+  }));
+}
+
+/** Os totais de um caixa, sem nomes de membros: servem ao caixa do dia e à consulta do Tesoureiro. */
+export function registerTotals(input: {
+  session: CashSession;
+  sales: readonly Sale[];
+  payments: readonly CreditPayment[];
+  entries: readonly CashEntry[];
+}): RegisterView['totals'] {
+  const totals: RegisterView['totals'] = {
+    salesCents: { CASH: 0, PIX: 0, CARD: 0, CREDIT: 0 },
+    receivedCents: { CASH: 0, PIX: 0, CARD: 0 },
+    entriesCents: entryTotals(input.entries),
+    cashInDrawerCents: expectedCash(input),
+  };
+  for (const s of input.sales.filter((s) => s.valid)) {
+    totals.salesCents[s.method] += s.totalCents;
+  }
+  for (const p of input.payments.filter((p) => p.valid)) {
+    totals.receivedCents[p.method] += p.amountCents;
+  }
+  return totals;
 }
 
 const cancelledView = (c: Sale['cancellation']) =>
@@ -177,6 +275,7 @@ export class GetRegisterUseCase {
     private readonly sessions: CashSessionRepository,
     private readonly sales: SaleRepository,
     private readonly payments: CreditPaymentRepository,
+    private readonly entries: CashEntryRepository,
     private readonly members: MemberDirectory,
     private readonly audit: AuditLog,
   ) {}
@@ -192,25 +291,27 @@ export class GetRegisterUseCase {
       congregationId,
       CalendarDate.parse(query.date, 'date'),
     );
-    const totals: RegisterView['totals'] = {
-      salesCents: { CASH: 0, PIX: 0, CARD: 0, CREDIT: 0 },
-      receivedCents: { CASH: 0, PIX: 0, CARD: 0 },
-      cashInDrawerCents: 0,
-    };
-    if (!session) return { session: null, sales: [], payments: [], totals };
+    if (!session) {
+      return {
+        session: null,
+        sales: [],
+        payments: [],
+        entries: [],
+        totals: {
+          salesCents: { CASH: 0, PIX: 0, CARD: 0, CREDIT: 0 },
+          receivedCents: { CASH: 0, PIX: 0, CARD: 0 },
+          entriesCents: { SUPPLY: 0, WITHDRAWAL: 0, EXPENSE: 0 },
+          cashInDrawerCents: 0,
+        },
+      };
+    }
 
-    const [sales, payments] = await Promise.all([
+    const [sales, payments, entries] = await Promise.all([
       this.sales.listBySession(context.organizationId, session.id),
       this.payments.listBySession(context.organizationId, session.id),
+      this.entries.listBySession(context.organizationId, session.id),
     ]);
-    for (const s of sales.filter((s) => s.valid)) {
-      totals.salesCents[s.method] += s.totalCents;
-    }
-    for (const p of payments.filter((p) => p.valid)) {
-      totals.receivedCents[p.method] += p.amountCents;
-    }
-    totals.cashInDrawerCents =
-      session.openingCents + totals.salesCents.CASH + totals.receivedCents.CASH;
+    const totals = registerTotals({ session, sales, payments, entries });
 
     const names = await memberNames(
       this.members,
@@ -227,7 +328,9 @@ export class GetRegisterUseCase {
         id: session.id,
         date: session.date.value,
         openingCents: session.openingCents,
+        closing: closingView(session),
       },
+      entries: entryViews(entries),
       sales: sales.map((s) => ({
         id: s.id,
         soldAt: s.soldAt.toISOString(),
@@ -402,6 +505,7 @@ export class SellUseCase {
 /** Cancela a venda com motivo. Fiado já pago não se cancela: a dívida ficaria negativa (cancele o recebimento antes). */
 export class CancelSaleUseCase {
   constructor(
+    private readonly sessions: CashSessionRepository,
     private readonly sales: SaleRepository,
     private readonly payments: CreditPaymentRepository,
     private readonly clock: Clock,
@@ -418,6 +522,7 @@ export class CancelSaleUseCase {
       access,
       () => new SaleNotFoundError(),
     );
+    await assertSessionOpen(this.sessions, context, sale.sessionId);
     if (sale.valid && sale.method === 'CREDIT' && sale.memberId !== null) {
       const status = await statusOf(
         this.sales,
@@ -699,6 +804,7 @@ export class ReceivePaymentUseCase {
 /** Cancela um recebimento lançado errado; a dívida volta. */
 export class CancelPaymentUseCase {
   constructor(
+    private readonly sessions: CashSessionRepository,
     private readonly payments: CreditPaymentRepository,
     private readonly clock: Clock,
     private readonly audit: AuditLog,
@@ -717,6 +823,7 @@ export class CancelPaymentUseCase {
       access,
       () => new CreditPaymentNotFoundError(),
     );
+    await assertSessionOpen(this.sessions, context, payment.sessionId);
     payment.cancel({
       at: this.clock.now(),
       by: context.actorId,

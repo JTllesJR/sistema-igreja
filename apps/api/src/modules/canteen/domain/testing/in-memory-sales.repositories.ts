@@ -3,7 +3,9 @@ import type {
   CongregationId,
   OrganizationId,
 } from '../../../../shared/domain/identifiers.js';
+import type { CashEntry } from '../cash.js';
 import type {
+  CashEntryRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
@@ -11,12 +13,32 @@ import type {
 } from '../canteen.repositories.js';
 import {
   AlreadyCancelledError,
+  CashEntryNotReversibleError,
   CashSessionAlreadyOpenError,
+  CashSessionNotFoundError,
   CreditPaymentNotFoundError,
+  RegisterClosedError,
   SaleNotFoundError,
 } from '../errors.js';
-import type { CashSessionId, CreditPaymentId, SaleId } from '../ids.js';
-import { type CashSession, CreditPayment, Sale } from '../sales.js';
+import type {
+  CashEntryId,
+  CashSessionId,
+  CreditPaymentId,
+  SaleId,
+} from '../ids.js';
+import { CashSession, CreditPayment, Sale } from '../sales.js';
+
+/** O caixa muda ao fechar: o fake guarda cópias, como o banco (fechar o que se leu não fecha o guardado sem salvar). */
+const copySession = (s: CashSession) =>
+  CashSession.restore({
+    id: s.id,
+    organizationId: s.organizationId,
+    congregationId: s.congregationId,
+    date: s.date,
+    openingCents: s.openingCents,
+    openedBy: s.openedBy,
+    closing: s.closing === null ? null : { ...s.closing },
+  });
 
 export class InMemoryCashSessionRepository implements CashSessionRepository {
   readonly #sessions: CashSession[] = [];
@@ -29,17 +51,26 @@ export class InMemoryCashSessionRepository implements CashSessionRepository {
         s.date.equals(session.date),
     );
     if (taken) return Promise.reject(new CashSessionAlreadyOpenError());
-    // Imutável: guardar a própria instância é seguro.
-    this.#sessions.push(session);
+    this.#sessions.push(copySession(session));
+    return Promise.resolve();
+  }
+
+  saveClosing(session: CashSession): Promise<void> {
+    const index = this.#sessions.findIndex(
+      (s) => s.id === session.id && s.organizationId === session.organizationId,
+    );
+    const current = this.#sessions[index];
+    if (!current) return Promise.reject(new CashSessionNotFoundError());
+    if (!current.isOpen) return Promise.reject(new RegisterClosedError());
+    this.#sessions[index] = copySession(session);
     return Promise.resolve();
   }
 
   findById(organizationId: OrganizationId, id: CashSessionId) {
-    return Promise.resolve(
-      this.#sessions.find(
-        (s) => s.id === id && s.organizationId === organizationId,
-      ) ?? null,
+    const found = this.#sessions.find(
+      (s) => s.id === id && s.organizationId === organizationId,
     );
+    return Promise.resolve(found ? copySession(found) : null);
   }
 
   findByDate(
@@ -47,13 +78,75 @@ export class InMemoryCashSessionRepository implements CashSessionRepository {
     congregationId: CongregationId,
     date: CalendarDate,
   ) {
+    const found = this.#sessions.find(
+      (s) =>
+        s.organizationId === organizationId &&
+        s.congregationId === congregationId &&
+        s.date.equals(date),
+    );
+    return Promise.resolve(found ? copySession(found) : null);
+  }
+
+  listByPeriod(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    from: CalendarDate,
+    to: CalendarDate,
+  ) {
     return Promise.resolve(
-      this.#sessions.find(
-        (s) =>
-          s.organizationId === organizationId &&
-          s.congregationId === congregationId &&
-          s.date.equals(date),
+      this.#sessions
+        .filter(
+          (s) =>
+            s.organizationId === organizationId &&
+            s.congregationId === congregationId &&
+            !from.isAfter(s.date) &&
+            !s.date.isAfter(to),
+        )
+        .sort((a, b) => b.date.value.localeCompare(a.date.value))
+        .map(copySession),
+    );
+  }
+}
+
+export class InMemoryCashEntryRepository implements CashEntryRepository {
+  readonly #entries: CashEntry[] = [];
+
+  add(entry: CashEntry): Promise<void> {
+    if (
+      entry.reversesId !== null &&
+      this.#entries.some((e) => e.reversesId === entry.reversesId)
+    ) {
+      return Promise.reject(new CashEntryNotReversibleError());
+    }
+    // Imutável: guardar a própria instância é seguro.
+    this.#entries.push(entry);
+    return Promise.resolve();
+  }
+
+  findById(organizationId: OrganizationId, id: CashEntryId) {
+    return Promise.resolve(
+      this.#entries.find(
+        (e) => e.id === id && e.organizationId === organizationId,
       ) ?? null,
+    );
+  }
+
+  isReversed(organizationId: OrganizationId, id: CashEntryId) {
+    return Promise.resolve(
+      this.#entries.some(
+        (e) => e.reversesId === id && e.organizationId === organizationId,
+      ),
+    );
+  }
+
+  listBySession(organizationId: OrganizationId, sessionId: CashSessionId) {
+    return Promise.resolve(
+      this.#entries
+        .filter(
+          (e) =>
+            e.organizationId === organizationId && e.sessionId === sessionId,
+        )
+        .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
     );
   }
 }
@@ -152,6 +245,23 @@ export class InMemorySaleRepository implements SaleRepository {
           s.congregationId === congregationId &&
           s.method === 'CREDIT' &&
           (memberId === null || s.memberId === memberId),
+      ),
+    );
+  }
+
+  listByPeriod(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    from: CalendarDate,
+    to: CalendarDate,
+  ) {
+    return Promise.resolve(
+      this.#store.find(
+        (s) =>
+          s.organizationId === organizationId &&
+          s.congregationId === congregationId &&
+          !from.isAfter(s.date) &&
+          !s.date.isAfter(to),
       ),
     );
   }

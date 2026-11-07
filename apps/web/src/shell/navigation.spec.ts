@@ -80,6 +80,23 @@ describe('navigationFor', () => {
     expect(items).not.toContain('EBD');
   });
 
+  it('quem só vê o caixa da Cantina (o Tesoureiro) tem o Caixa da Cantina, não a Cantina', () => {
+    const items = navigationFor(
+      user(role('Tesoureiro', ['finance:read', 'canteen:cash-read'], 'c1')),
+    );
+    expect(items.map((i) => i.label)).toContain('Caixa da Cantina');
+    expect(items.map((i) => i.label)).not.toContain('Cantina');
+    expect(items.find((i) => i.label === 'Caixa da Cantina')?.to).toBe(
+      '/cantina/caixas',
+    );
+    // Quem lê a Cantina tem a Cantina inteira, sem o item à parte.
+    expect(
+      labels(
+        user(role('Cantina', ['canteen:read', 'canteen:cash-read'], 'c1')),
+      ),
+    ).toEqual(['Cantina']);
+  });
+
   it('quem tem só a Cantina vê só a Cantina, nem o Início (ADR 0027)', () => {
     expect(
       labels(user(role('Cantina', ['canteen:read', 'canteen:manage'], 'c1'))),

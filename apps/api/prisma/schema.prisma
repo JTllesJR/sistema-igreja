@@ -53,6 +53,7 @@ model Organization {
   canteenSales          CanteenSale[]
   canteenPayments       CanteenCreditPayment[]
   canteenCreditLimits   CanteenCreditLimit[]
+  canteenCashEntries    CanteenCashEntry[]
   sundaySchoolStudents  SundaySchoolStudent[]
   sundaySchoolTerms     SundaySchoolTerm[]
 
@@ -89,6 +90,7 @@ model Congregation {
   canteenSales          CanteenSale[]
   canteenPayments       CanteenCreditPayment[]
   canteenCreditLimits   CanteenCreditLimit[]
+  canteenCashEntries    CanteenCashEntry[]
   sundaySchoolStudents  SundaySchoolStudent[]
   sundaySchoolTerms     SundaySchoolTerm[]
   eventsFrom            MemberHistoryEvent[]           @relation("EventFromCongregation")
@@ -873,18 +875,25 @@ enum CanteenPaymentMethod {
 
 /// O caixa de um dia numa congregação (ADR 0027, item 9). A data é a do celular de quem abriu. Um por congregação e dia.
 model CanteenCashSession {
-  id             String   @id @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  congregationId String   @map("congregation_id") @db.Uuid
-  date           DateTime @db.Date
-  openingCents   Int      @map("opening_cents")
-  openedBy       String   @map("opened_by") @db.Uuid
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  congregationId String    @map("congregation_id") @db.Uuid
+  date           DateTime  @db.Date
+  openingCents   Int       @map("opening_cents")
+  openedBy       String    @map("opened_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Fechamento (ADR 0027, item 10): preenchido UMA vez (gatilho). O esperado é o que o caixa dizia naquele momento.
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz(3)
+  closedBy       String?   @map("closed_by") @db.Uuid
+  expectedCents  Int?      @map("expected_cents")
+  countedCents   Int?      @map("counted_cents")
+  closingNote    String?   @map("closing_note")
 
   organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   congregation Congregation           @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
   sales        CanteenSale[]
   payments     CanteenCreditPayment[]
+  entries      CanteenCashEntry[]
 
   @@unique([organizationId, id])
   /// Alvo das chaves das vendas e recebimentos: garante que eles são da MESMA congregação do caixa.
@@ -979,4 +988,41 @@ model CanteenCreditLimit {
 
   @@id([organizationId, congregationId])
   @@map("canteen_credit_limit")
+}
+
+enum CanteenCashEntryKind {
+  /// Reforço: pôr troco na gaveta.
+  SUPPLY
+  /// Sangria: tirar dinheiro da gaveta.
+  WITHDRAWAL
+  /// Despesa (gelo, gás): em dinheiro, PIX ou cartão.
+  EXPENSE
+
+  @@map("canteen_cash_entry_kind")
+}
+
+/// Movimento do caixa (ADR 0027, item 10). Imutável (gatilho); errou, estorna: um movimento novo que aponta para o original.
+model CanteenCashEntry {
+  id             String               @id @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  congregationId String               @map("congregation_id") @db.Uuid
+  sessionId      String               @map("session_id") @db.Uuid
+  kind           CanteenCashEntryKind
+  method         CanteenPaymentMethod
+  amountCents    Int                  @map("amount_cents")
+  description    String
+  /// O movimento que este estorna. Único: um estorno por movimento.
+  reversesId     String?              @unique @map("reverses_id") @db.Uuid
+  createdBy      String               @map("created_by") @db.Uuid
+  createdAt      DateTime             @map("created_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation       @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  session      CanteenCashSession @relation(fields: [organizationId, congregationId, sessionId], references: [organizationId, congregationId, id], onDelete: Restrict)
+  reverses     CanteenCashEntry?  @relation("CanteenCashReversal", fields: [organizationId, reversesId], references: [organizationId, id], onDelete: Restrict)
+  reversedBy   CanteenCashEntry[] @relation("CanteenCashReversal")
+
+  @@unique([organizationId, id])
+  @@index([organizationId, sessionId, createdAt])
+  @@map("canteen_cash_entry")
 }

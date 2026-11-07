@@ -136,3 +136,29 @@ export class CreditAlreadyPaidError extends DomainError {
     );
   }
 }
+
+/** O caixa já foi fechado: não aceita mais venda, cancelamento, recebimento nem movimento (ADR 0027, item 10). */
+export class RegisterClosedError extends DomainError {
+  constructor() {
+    super(
+      'canteen.register_closed',
+      'Este caixa já foi fechado. Abra o caixa do dia para continuar.',
+    );
+  }
+}
+
+export class CashEntryNotFoundError extends DomainError {
+  constructor() {
+    super('canteen.cash_entry_not_found', 'Movimento do caixa não encontrado.');
+  }
+}
+
+/** Estorno de estorno, ou segundo estorno do mesmo movimento. */
+export class CashEntryNotReversibleError extends DomainError {
+  constructor() {
+    super(
+      'canteen.cash_entry_not_reversible',
+      'Este movimento já foi estornado (ou é um estorno).',
+    );
+  }
+}

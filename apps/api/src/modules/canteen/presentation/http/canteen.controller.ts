@@ -59,6 +59,7 @@ import {
 } from '../../application/catalog.use-cases.js';
 import type { CanteenAccess } from '../../application/ports.js';
 import {
+  CANTEEN_CASH_READ,
   CANTEEN_MANAGE,
   CANTEEN_READ,
   CANTEEN_SELL,
@@ -68,6 +69,7 @@ const idPipe = new ZodValidationPipe(z.uuid());
 const read = Permission.of(CANTEEN_READ);
 const manage = Permission.of(CANTEEN_MANAGE);
 const sell = Permission.of(CANTEEN_SELL);
+const cashRead = Permission.of(CANTEEN_CASH_READ);
 
 /** Traduz a política do usuário (do `identity-access`) para o que os casos de uso da Cantina precisam saber. */
 export function canteenAccessFrom(policy: AccessPolicy): CanteenAccess {
@@ -83,6 +85,7 @@ export function canteenAccessFrom(policy: AccessPolicy): CanteenAccess {
     canRead: (congregationId) => policy.can(read, congregationId),
     canManage: (congregationId) => policy.can(manage, congregationId),
     canSell: (congregationId) => policy.can(sell, congregationId),
+    canReadCash: (congregationId) => policy.can(cashRead, congregationId),
   };
 }
 
@@ -121,6 +124,24 @@ export class CanteenController {
     @CurrentPolicy() policy: AccessPolicy,
   ): Promise<CanteenCongregation[]> {
     return this.listCongregations.execute(context, canteenAccessFrom(policy));
+  }
+
+  @RequirePermission(CANTEEN_CASH_READ)
+  @ApiDoc({
+    summary:
+      'As congregações cujo caixa da Cantina o usuário consulta (o Tesoureiro, sem ler a Cantina).',
+    response: canteenCongregationListSchema,
+  })
+  @Get('cash/congregations')
+  cashCongregations(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+  ): Promise<CanteenCongregation[]> {
+    return this.listCongregations.execute(
+      context,
+      canteenAccessFrom(policy),
+      'cash',
+    );
   }
 
   @RequirePermission(CANTEEN_READ)

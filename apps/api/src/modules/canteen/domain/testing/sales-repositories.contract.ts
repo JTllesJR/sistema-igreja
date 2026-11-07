@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
+  CashEntryRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
@@ -7,12 +8,16 @@ import type {
 } from '../canteen.repositories.js';
 import {
   AlreadyCancelledError,
+  CashEntryNotReversibleError,
+  RegisterClosedError,
   CashSessionAlreadyOpenError,
   CreditPaymentNotFoundError,
   SaleNotFoundError,
 } from '../errors.js';
 import { Sale } from '../sales.js';
 import {
+  anEntry,
+  entryId,
   aPayment,
   aSale,
   aSession,
@@ -32,6 +37,7 @@ export interface SalesRepositories {
   sales: SaleRepository;
   payments: CreditPaymentRepository;
   limits: CreditLimitRepository;
+  entries: CashEntryRepository;
 }
 
 const cancelBy = {
@@ -229,6 +235,138 @@ export function describeSalesRepositoriesContract(
       expect(await repos.limits.find(orgId(), congId(1))).toBe(5000);
       await repos.limits.set(orgId(), congId(1), null);
       expect(await repos.limits.find(orgId(), congId(1))).toBeNull();
+    });
+
+    it('fechamento: grava uma vez; outra cópia aberta tentando fechar é recusada', async () => {
+      await repos.sessions.add(aSession(1));
+      const session = (await repos.sessions.findById(orgId(), sessionId(1)))!;
+      const stale = (await repos.sessions.findById(orgId(), sessionId(1)))!;
+      const closedAt = new Date('2026-11-01T23:50:00.000Z');
+      session.close({
+        at: closedAt,
+        by: actor(2),
+        countedCents: 7200,
+        expectedCents: 7300,
+        note: 'faltou troco',
+      });
+      await repos.sessions.saveClosing(session);
+      expect(
+        (await repos.sessions.findById(orgId(), sessionId(1)))?.closing,
+      ).toEqual({
+        at: closedAt,
+        by: actor(2),
+        countedCents: 7200,
+        expectedCents: 7300,
+        note: 'faltou troco',
+      });
+      stale.close({
+        at: closedAt,
+        by: actor(),
+        countedCents: 1,
+        expectedCents: 1,
+        note: '',
+      });
+      await expect(repos.sessions.saveClosing(stale)).rejects.toBeInstanceOf(
+        RegisterClosedError,
+      );
+    });
+
+    it('caixas do período: só as datas pedidas, da congregação e da igreja, do mais recente ao mais antigo', async () => {
+      for (const [n, date] of [
+        [1, '2026-10-31'],
+        [2, '2026-11-01'],
+        [3, '2026-11-02'],
+        [4, '2026-11-03'],
+      ] as const) {
+        await repos.sessions.add(aSession(n, date));
+      }
+      await repos.sessions.add(aSession(5, '2026-11-02', { congregation: 2 }));
+      const ids = (
+        await repos.sessions.listByPeriod(
+          orgId(),
+          congId(1),
+          day('2026-11-01'),
+          day('2026-11-02'),
+        )
+      ).map((s) => s.id);
+      expect(ids).toEqual([sessionId(3), sessionId(2)]);
+      expect(
+        await repos.sessions.listByPeriod(
+          orgId(2),
+          congId(1),
+          day('2026-10-01'),
+          day('2026-11-30'),
+        ),
+      ).toEqual([]);
+    });
+
+    it('vendas do período: pelo dia do caixa, inclusive as pontas, só da congregação', async () => {
+      const oct31 = aSession(1, '2026-10-31');
+      const nov1 = aSession(2, '2026-11-01');
+      const nov2 = aSession(3, '2026-11-02');
+      const other = aSession(4, '2026-11-01', { congregation: 2 });
+      for (const s of [oct31, nov1, nov2, other]) await repos.sessions.add(s);
+      await repos.sales.add(aSale(1, oct31));
+      await repos.sales.add(aSale(2, nov1));
+      await repos.sales.add(aSale(3, nov2));
+      await repos.sales.add(aSale(4, other));
+      const ids = (
+        await repos.sales.listByPeriod(
+          orgId(),
+          congId(1),
+          day('2026-11-01'),
+          day('2026-11-02'),
+        )
+      ).map((s) => s.id);
+      expect(ids).toEqual([saleId(2), saleId(3)]);
+    });
+
+    it('movimentos: voltam iguais, na ordem do caixa; estorno uma vez só; só da igreja', async () => {
+      const session = aSession(1);
+      await repos.sessions.add(session);
+      const expense = anEntry(2, session, {
+        kind: 'EXPENSE',
+        method: 'PIX',
+        amountCents: 850,
+        at: new Date('2026-11-01T23:10:00.000Z'),
+      });
+      const withdrawal = anEntry(1, session, {
+        at: new Date('2026-11-01T22:00:00.000Z'),
+      });
+      await repos.entries.add(expense);
+      await repos.entries.add(withdrawal);
+
+      const listed = await repos.entries.listBySession(orgId(), session.id);
+      expect(listed.map((e) => e.id)).toEqual([entryId(1), entryId(2)]);
+      expect(await repos.entries.findById(orgId(), entryId(2))).toMatchObject({
+        kind: 'EXPENSE',
+        method: 'PIX',
+        amountCents: 850,
+        description: 'levado à tesouraria',
+        reversesId: null,
+        createdAt: expense.createdAt,
+      });
+      expect(await repos.entries.findById(orgId(2), entryId(2))).toBeNull();
+      expect(await repos.entries.listBySession(orgId(2), session.id)).toEqual(
+        [],
+      );
+
+      const reverse = (n: number) =>
+        withdrawal.reverse({
+          id: entryId(n),
+          session,
+          reason: 'contou errado',
+          by: actor(),
+          at: new Date('2026-11-01T23:30:00.000Z'),
+          alreadyReversed: false,
+        });
+      expect(await repos.entries.isReversed(orgId(), entryId(1))).toBe(false);
+      await repos.entries.add(reverse(3));
+      expect(await repos.entries.isReversed(orgId(), entryId(1))).toBe(true);
+      expect(await repos.entries.isReversed(orgId(2), entryId(1))).toBe(false);
+      await expect(repos.entries.add(reverse(4))).rejects.toBeInstanceOf(
+        CashEntryNotReversibleError,
+      );
     });
   });
 }

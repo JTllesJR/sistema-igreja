@@ -32,3 +32,8 @@ export const CreditPaymentId = {
   of: (value: string): CreditPaymentId =>
     parseIdentifier<'CreditPaymentId'>(value),
 };
+
+export type CashEntryId = Brand<string, 'CashEntryId'>;
+export const CashEntryId = {
+  of: (value: string): CashEntryId => parseIdentifier<'CashEntryId'>(value),
+};

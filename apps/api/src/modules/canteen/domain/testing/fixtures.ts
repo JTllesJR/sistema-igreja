@@ -11,7 +11,9 @@ import {
   Supply,
   type Unit,
 } from '../catalog.js';
+import { CashEntry, type CashEntryKind } from '../cash.js';
 import {
+  CashEntryId,
   CashSessionId,
   CreditPaymentId,
   ProductId,
@@ -43,6 +45,8 @@ export const saleId = (n: number): SaleId => SaleId.of(uuidFor(15_000 + n));
 export const paymentId = (n: number): CreditPaymentId =>
   CreditPaymentId.of(uuidFor(16_000 + n));
 export const memberId = (n: number): string => uuidFor(17_000 + n);
+export const entryId = (n: number): CashEntryId =>
+  CashEntryId.of(uuidFor(19_000 + n));
 export const actor = (n = 1): ActorId => ActorId.of(uuidFor(18_000 + n));
 export const day = (value: string): CalendarDate =>
   CalendarDate.parse(value, 'date');
@@ -159,4 +163,26 @@ export const aPayment = (
     method: options.method ?? 'PIX',
     receivedBy: actor(),
     receivedAt: new Date(`${session.date.value}T22:30:00.000Z`),
+  });
+
+/** Movimento `n` do caixa: por padrão, sangria de R$ 10,00 em dinheiro. */
+export const anEntry = (
+  n: number,
+  session: CashSession,
+  options: {
+    kind?: CashEntryKind;
+    method?: ReceiptMethod;
+    amountCents?: number;
+    at?: Date;
+  } = {},
+) =>
+  CashEntry.record({
+    id: entryId(n),
+    session,
+    kind: options.kind ?? 'WITHDRAWAL',
+    method: options.method ?? 'CASH',
+    amountCents: options.amountCents ?? 1000,
+    description: 'levado à tesouraria',
+    by: actor(),
+    at: options.at ?? new Date(session.date.value + 'T23:00:00.000Z'),
   });

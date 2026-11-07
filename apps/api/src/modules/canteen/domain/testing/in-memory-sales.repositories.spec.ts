@@ -1,4 +1,5 @@
 import {
+  InMemoryCashEntryRepository,
   InMemoryCashSessionRepository,
   InMemoryCreditLimitRepository,
   InMemoryCreditPaymentRepository,
@@ -11,4 +12,5 @@ describeSalesRepositoriesContract('em memória', () => ({
   sales: new InMemorySaleRepository(),
   payments: new InMemoryCreditPaymentRepository(),
   limits: new InMemoryCreditLimitRepository(),
+  entries: new InMemoryCashEntryRepository(),
 }));

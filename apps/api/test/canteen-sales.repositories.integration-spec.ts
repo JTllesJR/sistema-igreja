@@ -4,6 +4,8 @@ import {
   aProduct,
   aSale,
   aSession,
+  anEntry,
+  entryId,
   memberId,
   orgId,
   congId,
@@ -11,6 +13,7 @@ import {
 import { describeSalesRepositoriesContract } from '../src/modules/canteen/domain/testing/sales-repositories.contract.js';
 import { PrismaProductRepository } from '../src/modules/canteen/infrastructure/prisma-canteen.repositories.js';
 import {
+  PrismaCashEntryRepository,
   PrismaCashSessionRepository,
   PrismaCreditLimitRepository,
   PrismaCreditPaymentRepository,
@@ -62,6 +65,7 @@ async function seeded() {
     sales: new PrismaSaleRepository(prisma),
     payments: new PrismaCreditPaymentRepository(prisma),
     limits: new PrismaCreditLimitRepository(prisma),
+    entries: new PrismaCashEntryRepository(prisma),
   };
 }
 
@@ -149,5 +153,69 @@ describe('Caixa e fiado: o que só o banco real prova', () => {
     await expect(sale('CASH', memberId(1))).rejects.toThrow(
       /member_only_on_credit/,
     );
+  });
+
+  it('o caixa fecha uma vez: nem reabrir, nem mudar o contado, nem apagar', async () => {
+    const repos = await seeded();
+    await repos.sessions.add(aSession(1));
+    const id = aSession(1).id;
+    await expect(
+      prisma.canteenCashSession.deleteMany({ where: { id } }),
+    ).rejects.toThrow(/imutável/);
+    await prisma.canteenCashSession.updateMany({
+      where: { id },
+      data: {
+        closedAt: new Date(),
+        closedBy: memberId(1),
+        expectedCents: 5000,
+        countedCents: 5000,
+      },
+    });
+    await expect(
+      prisma.canteenCashSession.updateMany({
+        where: { id },
+        data: { countedCents: 9999 },
+      }),
+    ).rejects.toThrow(/imutável/);
+    await expect(
+      prisma.canteenCashSession.updateMany({
+        where: { id },
+        data: {
+          closedAt: null,
+          closedBy: null,
+          expectedCents: null,
+          countedCents: null,
+        },
+      }),
+    ).rejects.toThrow(/imutável/);
+  });
+
+  it('movimento não muda; reforço e sangria só em dinheiro, mesmo contornando o domínio', async () => {
+    const repos = await seeded();
+    const session = aSession(1);
+    await repos.sessions.add(session);
+    await repos.entries.add(anEntry(1, session));
+    await expect(
+      prisma.canteenCashEntry.updateMany({
+        where: { id: entryId(1) },
+        data: { amountCents: 1 },
+      }),
+    ).rejects.toThrow(/imutável/);
+    await expect(
+      prisma.canteenCashEntry.create({
+        data: {
+          id: entryId(2),
+          organizationId: orgId(1),
+          congregationId: congId(1),
+          sessionId: session.id,
+          kind: 'WITHDRAWAL',
+          method: 'PIX',
+          amountCents: 100,
+          description: 'sangria por PIX não existe',
+          createdBy: memberId(1),
+          createdAt: new Date(),
+        },
+      }),
+    ).rejects.toThrow(/drawer_is_cash/);
   });
 });
