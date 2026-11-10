@@ -20,10 +20,10 @@ catalog:
   typescript: ~6.0.3
   # Exata de propósito: o pnpm recusa versões muito recentes (minimumReleaseAge), proteção contra
   # pacotes comprometidos logo após a publicação. Não adicione exceções; suba a versão quando "envelhecer".
-  oxlint: 1.88.0
-  oxlint-tsgolint: 7.0.2004
-  vite: ^8.3.4
-  vitest: ^4.1.12
-  '@vitest/coverage-v8': ^4.1.12
+  oxlint: 1.90.0
+  oxlint-tsgolint: 7.0.2005
+  vite: ^8.3.5
+  vitest: ^5.1.0
+  '@vitest/coverage-v8': ^5.1.0
   prettier: ^3.9.10
   zod: ^4.6.7
