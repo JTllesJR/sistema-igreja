@@ -36,6 +36,9 @@ sessão. Elas valem aqui, **subordinadas** às regras deste arquivo; em conflito
 - Demonstração (`pnpm demo` / `pnpm demo:ver`): os mesmos testes no banco do `pnpm dev` (só localhost; API 3200, web 5176),
   numa igreja nova "Igreja Demonstração", mais uma pessoa de cada papel e dados em cada igreja que já existe. Os logins e o
   que testar com cada um vão para `demo-logins.md` na raiz (fora do Git: tem senhas). Escreve no banco de dev, de propósito.
+- Homologação (`pnpm homologacao`, ADR 0028): o sistema compilado nesta máquina, aberto para a rede de casa (API 3300, tela
+  4173), num banco só dela (`igreja_homologacao`), para outra pessoa testar pelo navegador ou pelo celular. Login do
+  administrador em `homologacao-logins.md` (fora do Git). Só dados de teste; não rodar junto com `pnpm demo`/`pnpm e2e`.
 - Banco local: `pnpm db:up` / `pnpm db:deploy` / `pnpm db:down` (exige Docker). Migration nova: `pnpm db:migrate`.
 - Comandos do operador (compilam e executam; sem HTTP): `pnpm cli list-organizations` (id e nome das igrejas),
   `pnpm cli create-organization --name "..."` (UC-17) e

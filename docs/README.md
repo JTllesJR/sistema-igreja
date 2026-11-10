@@ -41,6 +41,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0025](adr/0025-modulo-sunday-school-ebd.md) | Módulo `sunday-school` (EBD): caixa próprio, chamada por nome, mandatos com histórico, papel "Secretário da EBD" | aceita |
 | [0026](adr/0026-usuario-ligado-ao-membro.md) | Usuário ligado ao membro: opcional, garantido pelo banco, sem dependência entre os módulos | aceita |
 | [0027](adr/0027-modulo-canteen-cantina.md) | Módulo Cantina: caixa próprio, baixa manual de estoque, fiado com prazo de um mês e papel só da Cantina, celular primeiro | aceita |
+| [0028](adr/0028-homologacao-na-rede-de-casa.md) | Homologação na rede de casa: `pnpm homologacao`, banco próprio, sem hospedar | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,

@@ -24,7 +24,8 @@
     "db:migrate": "pnpm --filter @igreja/api db:migrate",
     "e2e": "pnpm --filter @igreja/web e2e",
     "e2e:ver": "pnpm --filter @igreja/web e2e:ver",
-    "e2e:ui": "pnpm --filter @igreja/web e2e:ui"
+    "e2e:ui": "pnpm --filter @igreja/web e2e:ui",
+    "homologacao": "node scripts/homologacao.mjs"
   },
   "devDependencies": {
     "prettier": "catalog:",

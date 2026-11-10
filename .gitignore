@@ -22,8 +22,12 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 
-# logins da demonstração (`pnpm demo`): tem senhas, fica só nesta máquina
+# logins da demonstração (`pnpm demo`) e da homologação (`pnpm homologacao`): têm senhas, ficam só nesta máquina
 demo-logins.md
+homologacao-logins.md
+
+# a tela compilada da homologação (`pnpm homologacao`)
+dist-homologacao/
 
 # ferramentas locais do Claude Code
 .claude/settings.local.json
