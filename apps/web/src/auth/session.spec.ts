@@ -174,6 +174,30 @@ describe('login', () => {
     });
   });
 
+  it('guarda a senha temporária só de quem precisa trocá-la, até a troca ou a saída', async () => {
+    const temporary = setup({
+      login: vi.fn(() =>
+        Promise.resolve({
+          ...tokens('login-token'),
+          user: { ...user, mustChangePassword: true },
+        }),
+      ),
+    }).session;
+    await temporary.login('maria@igreja.com', 'Abcd-Efgh-Jkmn');
+    expect(temporary.getTemporaryPassword()).toBe('Abcd-Efgh-Jkmn');
+    temporary.forgetTemporaryPassword();
+    expect(temporary.getTemporaryPassword()).toBeNull();
+
+    await temporary.login('maria@igreja.com', 'Abcd-Efgh-Jkmn');
+    await temporary.logout();
+    expect(temporary.getTemporaryPassword()).toBeNull();
+
+    // Senha comum nunca fica guardada.
+    const { session } = setup();
+    await session.login('maria@igreja.com', 'senha-segura-1');
+    expect(session.getTemporaryPassword()).toBeNull();
+  });
+
   it('falha propaga o erro e não muda o estado', async () => {
     const error = apiError(401, 'identity.invalid_credentials');
     const { session } = setup({ login: vi.fn(() => Promise.reject(error)) });

@@ -117,7 +117,7 @@ function NameForm({ user }: { user: CurrentUser }) {
       <form
         onSubmit={submit}
         noValidate
-        className="mt-3 flex flex-wrap items-end gap-3"
+        className="mt-3 flex flex-wrap items-start gap-3"
       >
         <div className="min-w-0 flex-1">
           <Field
@@ -141,7 +141,8 @@ function NameForm({ user }: { user: CurrentUser }) {
         <button
           type="submit"
           disabled={rename.isPending}
-          className={primaryButtonClass}
+          // Alinhado à caixa de texto (abaixo do rótulo), não à dica embaixo dela; no celular, vai para a linha de baixo.
+          className={`${primaryButtonClass} w-full sm:mt-6 sm:w-auto`}
         >
           {rename.isPending ? 'Salvando…' : 'Salvar o nome'}
         </button>

@@ -65,12 +65,16 @@ test('P1 · Administrador cria pela tela uma pessoa da Diretoria para a igreja t
   await test.step('P1.2 a pessoa entra, troca a senha e vê a fila da sede', async () => {
     await page.getByRole('button', { name: 'Sair' }).click();
     await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Senha').fill(temporary);
+    await page.getByLabel('Senha', { exact: true }).fill(temporary);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(/\/trocar-senha/);
+    // A senha temporária recém-digitada é reaproveitada: a tela não a pede de novo (nem o navegador cola outra).
+    await expect(page.getByLabel('Senha temporária')).toHaveCount(0);
+    await expect(main(page)).toContainText(
+      'Usamos a senha temporária com que você acabou de entrar.',
+    );
     // Senha só desta execução, gerada aqui e descartada no fim (banco de teste).
     const final = `${randomBytes(12).toString('base64url')}#Aa1`;
-    await page.getByLabel('Senha temporária').fill(temporary);
     await page.getByLabel('Nova senha', { exact: true }).fill(final);
     await page.getByLabel('Repita a nova senha').fill(final);
     await page.getByRole('button', { name: 'Trocar a senha' }).click();

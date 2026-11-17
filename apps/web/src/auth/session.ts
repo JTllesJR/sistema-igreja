@@ -41,6 +41,7 @@ export class SessionManager {
   readonly #listeners = new Set<() => void>();
   #renewalTimer: unknown = null;
   #restoring: Promise<void> | null = null;
+  #temporaryPassword: string | null = null;
 
   constructor(
     private readonly client: AuthClient,
@@ -85,6 +86,18 @@ export class SessionManager {
       result.accessToken,
       result.accessTokenExpiresAt,
     );
+    // Quem entrou com senha temporária vai direto escolher a sua: a tela de troca reaproveita a que a pessoa acabou de
+    // digitar, em vez de pedi-la de novo (e de o gerenciador de senhas do navegador colar outra no lugar).
+    this.#temporaryPassword = result.user.mustChangePassword ? password : null;
+  }
+
+  /** A senha temporária com que a pessoa acabou de entrar; só em memória, até a troca ou a saída. */
+  getTemporaryPassword(): string | null {
+    return this.#temporaryPassword;
+  }
+
+  forgetTemporaryPassword(): void {
+    this.#temporaryPassword = null;
   }
 
   /**
@@ -105,6 +118,7 @@ export class SessionManager {
 
   /** Sempre termina deslogado, mesmo que o servidor não responda: sair não pode depender da rede. */
   async logout(): Promise<void> {
+    this.#temporaryPassword = null;
     this.#cancelRenewal();
     this.#set({ status: 'anonymous' });
     try {

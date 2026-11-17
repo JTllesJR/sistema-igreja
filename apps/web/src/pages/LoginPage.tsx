@@ -5,6 +5,7 @@ import { safeRedirect } from '../auth/redirect';
 import { useSession, useSessionManager } from '../auth/SessionProvider';
 import { ChurchMark } from '../ui/ChurchMark';
 import { ErrorAlert, Field } from '../ui/Field';
+import { PasswordInput } from '../ui/PasswordInput';
 import { fieldClass, primaryButtonClass } from '../ui/styles';
 
 /**
@@ -104,15 +105,13 @@ export function LoginPage() {
             </Field>
             <Field id="password" label="Senha">
               {(props) => (
-                <input
+                <PasswordInput
                   {...props}
-                  type="password"
                   name="password"
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className={fieldClass}
                 />
               )}
             </Field>

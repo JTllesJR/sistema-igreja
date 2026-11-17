@@ -28,7 +28,7 @@ export async function loginAs(page: Page, run: RunData, person: Person) {
   const { email, password } = run.people[person];
   await visit(page, '/entrar');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(password);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
   const throttled = page.getByText('Muitas requisições');
   for (let attempt = 1; ; attempt++) {
     await page.getByRole('button', { name: 'Entrar' }).click();

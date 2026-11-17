@@ -9,7 +9,8 @@ import {
   validatePasswordChange,
 } from '../users/logic';
 import { ErrorAlert, Field } from '../ui/Field';
-import { cardClass, fieldClass, primaryButtonClass } from '../ui/styles';
+import { PasswordInput } from '../ui/PasswordInput';
+import { cardClass, primaryButtonClass } from '../ui/styles';
 
 /**
  * Troca da PRÓPRIA senha. É também o destino obrigatório de quem entrou com senha temporária: até trocar, a API recusa
@@ -20,13 +21,18 @@ export function TrocarSenhaPage() {
   const sessionManager = useSessionManager();
   const session = useSession();
   const navigate = useNavigate();
-  const [form, setForm] = useState(emptyPasswordChangeForm());
+  const forced =
+    session.status === 'authenticated' && session.user.mustChangePassword;
+  // A senha temporária que a pessoa acabou de digitar no login (só em memória). Sem ela (a página foi recarregada), o
+  // campo aparece para ser digitado de novo.
+  const temporary = forced ? sessionManager.getTemporaryPassword() : null;
+  const [form, setForm] = useState(() => ({
+    ...emptyPasswordChangeForm(),
+    currentPassword: temporary ?? '',
+  }));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [summary, setSummary] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  const forced =
-    session.status === 'authenticated' && session.user.mustChangePassword;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,8 +48,9 @@ export function TrocarSenhaPage() {
         currentPassword: form.currentPassword,
         newPassword: form.newPassword,
       });
-      // Apaga as senhas da memória da tela antes de qualquer outra coisa.
+      // Apaga as senhas da memória (da tela e da sessão) antes de qualquer outra coisa.
       setForm(emptyPasswordChangeForm());
+      sessionManager.forgetTemporaryPassword();
       await sessionManager.reloadUser();
       void navigate('/', { replace: true });
     } catch (error) {
@@ -81,22 +88,29 @@ export function TrocarSenhaPage() {
       >
         {summary && <ErrorAlert>{summary}</ErrorAlert>}
 
-        <Field
-          id="senha-atual"
-          label={forced ? 'Senha temporária' : 'Senha atual'}
-          error={errors['currentPassword']}
-        >
-          {(props) => (
-            <input
-              {...props}
-              type="password"
-              autoComplete="current-password"
-              value={form.currentPassword}
-              onChange={(e) => set('currentPassword', e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
+        {temporary ? (
+          <p className="text-sm text-soft-ink">
+            Usamos a senha temporária com que você acabou de entrar. Falta só
+            escolher a nova.
+          </p>
+        ) : (
+          <Field
+            id="senha-atual"
+            label={forced ? 'Senha temporária' : 'Senha atual'}
+            error={errors['currentPassword']}
+          >
+            {(props) => (
+              <PasswordInput
+                {...props}
+                // A temporária não é a senha salva no navegador: "one-time-code" evita que o gerenciador de senhas
+                // cole outra no lugar.
+                autoComplete={forced ? 'one-time-code' : 'current-password'}
+                value={form.currentPassword}
+                onChange={(e) => set('currentPassword', e.target.value)}
+              />
+            )}
+          </Field>
+        )}
         <Field
           id="senha-nova"
           label="Nova senha"
@@ -104,13 +118,11 @@ export function TrocarSenhaPage() {
           error={errors['newPassword']}
         >
           {(props) => (
-            <input
+            <PasswordInput
               {...props}
-              type="password"
               autoComplete="new-password"
               value={form.newPassword}
               onChange={(e) => set('newPassword', e.target.value)}
-              className={fieldClass}
             />
           )}
         </Field>
@@ -120,13 +132,11 @@ export function TrocarSenhaPage() {
           error={errors['confirmation']}
         >
           {(props) => (
-            <input
+            <PasswordInput
               {...props}
-              type="password"
               autoComplete="new-password"
               value={form.confirmation}
               onChange={(e) => set('confirmation', e.target.value)}
-              className={fieldClass}
             />
           )}
         </Field>

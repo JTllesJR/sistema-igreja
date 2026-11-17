@@ -8,6 +8,8 @@ const PATHS: Record<
   | 'logout'
   | 'user'
   | 'plus'
+  | 'eye'
+  | 'eyeOff'
   | 'search'
   | 'arrow'
   | 'back',
@@ -54,6 +56,17 @@ const PATHS: Record<
   arrow: ['M5 12h14', 'M13 6l6 6-6 6'],
   back: ['M19 12H5', 'M11 6l-6 6 6 6'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
+  // Mostrar e ocultar a senha.
+  eye: [
+    'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z',
+    'M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  ],
+  eyeOff: [
+    'M3 3l18 18',
+    'M10.6 5.1A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.1',
+    'M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10 10 0 005.4-1.6',
+    'M9.9 9.9a3 3 0 004.2 4.2',
+  ],
 };
 
 /** Ícone decorativo: o texto ao lado é quem informa, então fica escondido de leitores de tela. */
