@@ -236,7 +236,7 @@ function buildOperation(
         : {
             description: 'Sucesso.',
             content: {
-              'application/json': {
+              [doc.contentType ?? 'application/json']: {
                 schema: jsonSchema(doc.response, 'output'),
               },
             },

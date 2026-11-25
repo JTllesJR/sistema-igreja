@@ -50,6 +50,7 @@ describe('GetCurrentUserUseCase', () => {
       name: null,
       mustChangePassword: false,
       memberId: null,
+      photoId: null,
       roles: [
         {
           roleId: bed.admin.roleId,

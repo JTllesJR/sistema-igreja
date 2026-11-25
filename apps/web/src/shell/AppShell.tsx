@@ -6,7 +6,8 @@ import { useSession, useSessionManager } from '../auth/SessionProvider';
 import { useCongregations } from '../congregations/queries';
 import { ChurchMark } from '../ui/ChurchMark';
 import { Icon } from '../ui/Icon';
-import { displayName, initials } from '../users/logic';
+import { Avatar } from '../users/Avatar';
+import { displayName } from '../users/logic';
 import { activeItem, describeRoles, navigationFor } from './navigation';
 
 /**
@@ -150,7 +151,7 @@ function Navigation({
   );
 }
 
-/** Quem está logado: as iniciais, o nome (ou o e-mail, enquanto não tem nome), os papéis e as ações da conta. */
+/** Quem está logado: a foto (ou as iniciais), o nome (ou o e-mail, enquanto não tem nome), os papéis e as ações da conta. */
 function Who({
   user,
   roles,
@@ -175,12 +176,12 @@ function Who({
   return (
     <div className="space-y-3 text-sm">
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-10 flex-none items-center justify-center rounded-full bg-gold font-semibold text-brand"
-        >
-          {initials(name)}
-        </span>
+        <Avatar
+          userId={user.id}
+          photoId={user.photoId}
+          name={name}
+          className="size-10 bg-gold font-semibold text-brand"
+        />
         <div className="min-w-0">
           <strong className="block truncate font-semibold text-white">
             {name}

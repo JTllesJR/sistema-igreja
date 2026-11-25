@@ -58,6 +58,8 @@ export const userSummarySchema = z.object({
   roles: z.array(userRoleSchema),
   /** O membro que esta pessoa é (ADR 0026), ou null se a conta não está ligada a uma ficha. */
   memberId: z.uuid().nullable(),
+  /** A foto de perfil (ADR 0029), ou null; a tela a busca em `GET /users/:id/photo`. */
+  photoId: z.uuid().nullable(),
 });
 export type UserSummary = z.infer<typeof userSummarySchema>;
 

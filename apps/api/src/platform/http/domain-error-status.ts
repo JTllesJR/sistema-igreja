@@ -107,6 +107,7 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'identity.current_password_incorrect': 422,
   'identity.email_already_registered': 409,
   'identity.user_not_found': 404,
+  'identity.photo_not_found': 404,
   'identity.unknown_organization': 404,
   'identity.role_name_taken': 409,
   // 409: o estado do papel impede a ação (é de sistema, ou ainda está atribuído a alguém).

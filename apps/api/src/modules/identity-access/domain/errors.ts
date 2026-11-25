@@ -179,3 +179,10 @@ export class MemberAlreadyLinkedError extends DomainError {
     );
   }
 }
+
+/** O usuário não tem foto de perfil (ADR 0029): a tela mostra as iniciais. */
+export class PhotoNotFoundError extends DomainError {
+  constructor() {
+    super('identity.photo_not_found', 'Este usuário não tem foto.');
+  }
+}

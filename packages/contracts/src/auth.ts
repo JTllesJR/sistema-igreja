@@ -46,6 +46,8 @@ export const currentUserSchema = z.object({
   roles: z.array(assignedRoleSchema),
   /** A ficha de membro desta pessoa (ADR 0026), ou null. */
   memberId: z.string().nullable(),
+  /** O arquivo da foto de perfil (ADR 0029), ou null (a tela mostra as iniciais). Muda a cada troca. */
+  photoId: z.string().nullable(),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 

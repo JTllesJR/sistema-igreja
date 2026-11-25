@@ -123,5 +123,6 @@ function copyOf(user: User, version: number): User {
     version,
     name: user.name,
     memberId: user.memberId,
+    photoId: user.photoId,
   });
 }

@@ -1,6 +1,6 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { useMutation } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApis } from '../api/context';
 import { ApiError } from '../auth/http';
@@ -16,7 +16,9 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../ui/styles';
-import { displayName, initials } from '../users/logic';
+import { Avatar } from '../users/Avatar';
+import { displayName } from '../users/logic';
+import { cropToSquare } from '../users/photo';
 
 export function ContaPage() {
   const session = useSession();
@@ -35,12 +37,12 @@ export function ContaPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <section className={`${cardClass} flex items-center gap-4 sm:p-6`}>
-        <span
-          aria-hidden="true"
-          className="flex size-16 flex-none items-center justify-center rounded-full bg-brand text-xl font-semibold text-gold"
-        >
-          {initials(displayName(user))}
-        </span>
+        <Avatar
+          userId={user.id}
+          photoId={user.photoId}
+          name={displayName(user)}
+          className="size-16 bg-brand text-xl font-semibold text-gold"
+        />
         <div className="min-w-0">
           <h1 className="truncate text-xl font-semibold">
             {displayName(user)}
@@ -57,6 +59,8 @@ export function ContaPage() {
       )}
 
       <NameForm user={user} />
+
+      <PhotoForm user={user} />
 
       <section aria-labelledby="papeis" className={`${cardClass} sm:p-6`}>
         <h2 id="papeis" className="font-semibold">
@@ -150,6 +154,107 @@ function NameForm({ user }: { user: CurrentUser }) {
       {saved && (
         <div role="status" className="mt-3">
           <Notice>Nome salvo.</Notice>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * A foto de perfil (ADR 0029). No celular, o seletor oferece a galeria ou a câmera (sem `capture`, que obrigaria a
+ * câmera). A tela recorta o centro em 512×512 antes de enviar: arquivo pequeno e sem EXIF. O servidor confere tipo e tamanho.
+ */
+function PhotoForm({ user }: { user: CurrentUser }) {
+  const { account } = useApis();
+  const sessionManager = useSessionManager();
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const failed = (e: unknown) =>
+    setError(
+      e instanceof ApiError
+        ? e.message
+        : 'Não foi possível usar esta foto. Tente outra.',
+    );
+  // A casca e esta tela leem a foto da sessão: depois de trocar, recarrega quem está logado.
+  const change = useMutation({
+    mutationFn: async (file: File) =>
+      account.changePhoto(await cropToSquare(file)),
+    onSuccess: async () => {
+      await sessionManager.reloadUser();
+      setDone('Foto salva.');
+    },
+    onError: failed,
+  });
+  const remove = useMutation({
+    mutationFn: () => account.removePhoto(),
+    onSuccess: async () => {
+      await sessionManager.reloadUser();
+      setDone('Foto removida.');
+    },
+    onError: failed,
+  });
+  const busy = change.isPending || remove.isPending;
+
+  function chosen(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // Limpa: escolher o MESMO arquivo de novo (depois de um erro) precisa disparar outra vez.
+    event.target.value = '';
+    if (!file) return;
+    setError(null);
+    setDone(null);
+    change.mutate(file);
+  }
+
+  return (
+    <section aria-labelledby="sua-foto" className={`${cardClass} sm:p-6`}>
+      <h2 id="sua-foto" className="font-semibold">
+        Sua foto
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        Aparece no menu e na lista de usuários, só para quem é da sua igreja.
+        Usamos o centro da imagem, em quadrado.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        {/* O rótulo faz o papel do botão: abre o seletor (no celular, galeria ou câmera). */}
+        <label
+          className={`${primaryButtonClass} cursor-pointer has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2`}
+        >
+          {change.isPending
+            ? 'Enviando…'
+            : user.photoId
+              ? 'Trocar a foto'
+              : 'Escolher uma foto'}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={chosen}
+            disabled={busy}
+            className="sr-only"
+          />
+        </label>
+        {user.photoId && (
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setDone(null);
+              remove.mutate();
+            }}
+            disabled={busy}
+            className={secondaryButtonClass}
+          >
+            {remove.isPending ? 'Removendo…' : 'Remover a foto'}
+          </button>
+        )}
+      </div>
+      {error && (
+        <div className="mt-3">
+          <Notice tone="danger">{error}</Notice>
+        </div>
+      )}
+      {done && (
+        <div role="status" className="mt-3">
+          <Notice>{done}</Notice>
         </div>
       )}
     </section>

@@ -17,6 +17,8 @@ import {
 } from '../../../../../shared/domain/identifiers.js';
 import { FixedClock } from '../../../../../shared/testing/fixed-clock.js';
 import { InMemoryAuditLog } from '../../../../../shared/testing/in-memory-audit-log.js';
+import { FILE_STORAGE } from '../../../../files/index.js';
+import { InMemoryFileStorage } from '../../../../files/testing/in-memory-file-storage.js';
 import { uuidFor } from '../../../../../shared/testing/uuid-for.js';
 import type { AccessTokenSigner } from '../../../application/access-token-signer.js';
 import { CreateAdministratorUseCase } from '../../../application/create-administrator.use-case.js';
@@ -75,6 +77,7 @@ export async function startHttpTestApp(options: HttpTestAppOptions = {}) {
   const users = new InMemoryUserRepository();
   const roles = new InMemoryRoleRepository();
   const audit = new InMemoryAuditLog();
+  const files = new InMemoryFileStorage();
 
   let builder = Test.createTestingModule({
     imports: [
@@ -107,7 +110,9 @@ export async function startHttpTestApp(options: HttpTestAppOptions = {}) {
     .overrideProvider(CLOCK)
     .useValue(clock)
     .overrideProvider(AUDIT_LOG)
-    .useValue(audit);
+    .useValue(audit)
+    .overrideProvider(FILE_STORAGE)
+    .useValue(files);
   builder = options.overrides ? options.overrides(builder, { clock }) : builder;
 
   const moduleRef = await builder.compile();
@@ -182,6 +187,7 @@ export async function startHttpTestApp(options: HttpTestAppOptions = {}) {
     admin,
     directory,
     audit,
+    files,
     addUser,
     signer,
     close: () => app.close(),

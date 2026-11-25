@@ -50,6 +50,17 @@ class Open {
   get() {}
 }
 
+@Controller('open')
+class Pictures {
+  @ApiDoc({
+    summary: 'Uma imagem.',
+    response: z.string(),
+    contentType: 'image/*',
+  })
+  @Get('picture')
+  picture() {}
+}
+
 describe('buildOpenApiDocument', () => {
   const doc = buildOpenApiDocument([Things, Open], info) as {
     paths: Record<string, Record<string, Record<string, unknown>>>;
@@ -117,6 +128,15 @@ describe('buildOpenApiDocument', () => {
     };
     expect(statusesOf('post')).toContain('201');
     expect(statusesOf('get')).toContain('200');
+  });
+
+  it('resposta que não é JSON usa o contentType do @ApiDoc (foto, ADR 0029)', () => {
+    const pictures = buildOpenApiDocument([Pictures], info) as typeof doc;
+    const picture = pictures.paths['/open/picture']?.['get'] as {
+      responses: Record<string, { content: Record<string, unknown> }>;
+    };
+
+    expect(Object.keys(picture.responses['200']!.content)).toEqual(['image/*']);
   });
 
   it('uma rota SEM @ApiDoc é erro (documentação faltando nunca passa em silêncio)', () => {

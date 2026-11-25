@@ -21,7 +21,10 @@ import {
 } from '../src/modules/identity-access/domain/testing/fixtures.js';
 import { describeRoleRepositoryContract } from '../src/modules/identity-access/domain/testing/role-repository.contract.js';
 import { describeSessionRepositoryContract } from '../src/modules/identity-access/domain/testing/session-repository.contract.js';
-import { describeUserRepositoryContract } from '../src/modules/identity-access/domain/testing/user-repository.contract.js';
+import {
+  PHOTO_FILE_ID,
+  describeUserRepositoryContract,
+} from '../src/modules/identity-access/domain/testing/user-repository.contract.js';
 import { User } from '../src/modules/identity-access/domain/user.js';
 import { PrismaRoleRepository } from '../src/modules/identity-access/infrastructure/prisma-role.repository.js';
 import { PrismaSessionRepository } from '../src/modules/identity-access/infrastructure/prisma-session.repository.js';
@@ -70,6 +73,15 @@ describeUserRepositoryContract('Prisma/PostgreSQL', async () => {
       },
     });
   }
+  await prisma.storedFile.create({
+    data: {
+      id: PHOTO_FILE_ID,
+      organizationId: orgId(1),
+      contentType: 'image/png',
+      size: 1,
+      bytes: Buffer.from([0]),
+    },
+  });
   return new PrismaUserRepository(prisma);
 });
 
@@ -114,6 +126,27 @@ describe('identity-access: o que só um banco real prova', () => {
     await expect(repository.save(user)).rejects.toBeInstanceOf(
       LinkedMemberNotFoundError,
     );
+  });
+
+  it('foto de OUTRA igreja é recusada pela chave composta, sem virar "membro não encontrado" (ADR 0029)', async () => {
+    await prisma.storedFile.create({
+      data: {
+        id: PHOTO_FILE_ID,
+        organizationId: orgId(2),
+        contentType: 'image/png',
+        size: 1,
+        bytes: Buffer.from([0]),
+      },
+    });
+    const repository = new PrismaUserRepository(prisma);
+    const user = (await repository.findById(userId(1)))!;
+    user.changePhoto(PHOTO_FILE_ID);
+
+    const error: unknown = await repository.save(user).catch((e) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(LinkedMemberNotFoundError);
+    expect((await repository.findById(userId(1)))?.photoId).toBeNull();
   });
 
   describe('o banco protege as regras mesmo quando o domínio é contornado', () => {

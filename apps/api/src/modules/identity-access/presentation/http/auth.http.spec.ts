@@ -407,6 +407,7 @@ describe('GET /auth/me', () => {
       name: null,
       mustChangePassword: false,
       memberId: null,
+      photoId: null,
       roles: [
         {
           roleId: running.admin.roleId,

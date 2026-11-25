@@ -35,6 +35,8 @@ export interface UsersApi {
   resetPassword(id: string): Promise<TemporaryPasswordResponse>;
   /** Troca ids por e-mails (ADR 0020): só os pedidos, até 50. Para mostrar quem pediu ou aprovou. */
   directory(ids: readonly string[]): Promise<UserDirectoryEntry[]>;
+  /** A foto de perfil de um usuário da igreja (ADR 0029), em bytes. 404 se não tem. */
+  photo(id: string): Promise<Blob>;
 }
 
 export function createUsersApi(api: AuthorizedApi): UsersApi {
@@ -82,6 +84,12 @@ export function createUsersApi(api: AuthorizedApi): UsersApi {
         `/users/directory?ids=${ids.map(encodeURIComponent).join(',')}`,
         { method: 'GET' },
         userDirectoryEntrySchema.array(),
+      ),
+    photo: (id) =>
+      api.request<Blob>(
+        path(id, '/photo'),
+        { method: 'GET', responseType: 'blob' },
+        null,
       ),
     create: (request) =>
       post('/users', temporaryPasswordResponseSchema, request),

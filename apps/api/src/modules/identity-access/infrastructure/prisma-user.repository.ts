@@ -149,6 +149,7 @@ async function write(tx: Prisma.TransactionClient, user: User): Promise<void> {
         failedLoginAttempts: user.failedLoginAttempts,
         lockedUntil: user.lockedUntil,
         lastLoginAt: user.lastLoginAt,
+        photoFileId: user.photoId,
         version: { increment: 1 },
       },
     })
@@ -214,8 +215,11 @@ async function syncAssignments(
  */
 function throwIfMemberLinkViolated(error: unknown): void {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return;
-  if (error.code === 'P2003') throw new LinkedMemberNotFoundError();
   const detail = `${JSON.stringify(error.meta ?? {})} ${error.message}`;
+  // Há duas chaves estrangeiras compostas (membro e foto, ADR 0029): só a do membro vira "membro não encontrado".
+  if (error.code === 'P2003' && detail.includes('member_id')) {
+    throw new LinkedMemberNotFoundError();
+  }
   if (error.code === 'P2002' && detail.includes('member_id')) {
     throw new MemberAlreadyLinkedError();
   }
@@ -251,5 +255,6 @@ function toDomain(row: UserRow): User {
     // Lido do banco, já validado na gravação; vazio = criado antes de o sistema guardar nomes.
     name: row.name === null ? null : PersonName.create(row.name),
     memberId: row.memberId === null ? null : MemberRef.of(row.memberId),
+    photoId: row.photoFileId,
   });
 }

@@ -23,6 +23,10 @@ import {
   roleId,
   userId,
 } from './fixtures.js';
+import { uuidFor } from '../../../../shared/testing/uuid-for.js';
+
+/** Arquivo que precisa existir em `stored_file` (igreja 1) para a chave estrangeira da foto (ADR 0029). */
+export const PHOTO_FILE_ID = uuidFor(4001);
 
 function snapshot(user: User) {
   return {
@@ -37,6 +41,7 @@ function snapshot(user: User) {
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     version: user.version,
     memberId: user.memberId,
+    photoId: user.photoId,
     assignments: user.assignments
       .map((a) => ({ roleId: a.roleId, congregationId: a.congregationId }))
       .sort((a, b) =>
@@ -53,7 +58,7 @@ function snapshot(user: User) {
  * Requisitos do ambiente (por causa de chaves estrangeiras no banco real): devem existir as organizações `orgId(1)` e
  * `orgId(2)`,
  * os papéis `roleId(1)` e `roleId(2)` dessa organização, as congregações `congId(1)` e `congId(2)` dela e os membros
- * `memberRef(1)` e `memberRef(2)` (congregação 1).
+ * `memberRef(1)` e `memberRef(2)` (congregação 1) e o arquivo `PHOTO_FILE_ID` da organização 1.
  * `makeRepository` deve devolver um repositório SEM usuários a cada chamada.
  */
 export function describeUserRepositoryContract(
@@ -238,6 +243,25 @@ export function describeUserRepositoryContract(
       expect((await repository.findById(userId(1)))?.mustChangePassword).toBe(
         true,
       );
+    });
+
+    it('grava, devolve e tira a foto de perfil (ADR 0029)', async () => {
+      await repository.add(aUser(1));
+      expect((await repository.findById(userId(1)))?.photoId).toBeNull();
+
+      const loaded = (await repository.findById(userId(1))) as User;
+      loaded.changePhoto(PHOTO_FILE_ID);
+      await repository.save(loaded);
+      expect((await repository.findById(userId(1)))?.photoId).toBe(
+        PHOTO_FILE_ID,
+      );
+      const [listed] = await repository.listByOrganization(orgId(1));
+      expect(listed?.photoId).toBe(PHOTO_FILE_ID);
+
+      const again = (await repository.findById(userId(1))) as User;
+      again.removePhoto();
+      await repository.save(again);
+      expect((await repository.findById(userId(1)))?.photoId).toBeNull();
     });
 
     it('save com versão desatualizada falha com conflito e não sobrescreve', async () => {

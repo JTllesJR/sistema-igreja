@@ -10,6 +10,10 @@ export interface AccountApi {
   changePassword(request: ChangePasswordRequest): Promise<void>;
   /** Muda o PRÓPRIO nome; devolve o usuário atual já com ele. */
   rename(name: string): Promise<CurrentUser>;
+  /** Envia ou troca a PRÓPRIA foto (ADR 0029): a imagem já recortada pela tela. Devolve o usuário com o `photoId` novo. */
+  changePhoto(photo: Blob): Promise<CurrentUser>;
+  /** Tira a própria foto. Responde 204, com ou sem foto. */
+  removePhoto(): Promise<void>;
 }
 
 export function createAccountApi(api: AuthorizedApi): AccountApi {
@@ -26,5 +30,16 @@ export function createAccountApi(api: AuthorizedApi): AccountApi {
         { method: 'PATCH', body: { name } },
         currentUserSchema,
       ),
+    changePhoto: (photo) => {
+      const form = new FormData();
+      form.append('photo', photo, 'foto');
+      return api.request(
+        '/auth/me/photo',
+        { method: 'PUT', body: form },
+        currentUserSchema,
+      );
+    },
+    removePhoto: () =>
+      api.request<void>('/auth/me/photo', { method: 'DELETE' }, null),
   };
 }

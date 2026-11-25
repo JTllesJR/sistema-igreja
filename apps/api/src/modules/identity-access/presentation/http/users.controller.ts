@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -46,6 +47,7 @@ import { ResolveUserDirectoryUseCase } from '../../application/resolve-user-dire
 import type { AccessPolicy } from '../../domain/access-policy.js';
 import { CurrentPolicy } from './authenticated-request.js';
 import { userDirectoryAccessFrom } from './user-directory-access.factory.js';
+import { GetUserPhotoUseCase } from '../../application/profile-photo.use-cases.js';
 import { RevokeRoleUseCase } from '../../application/revoke-role.use-case.js';
 import { ApiDoc } from '../../../../platform/openapi/api-doc.decorator.js';
 
@@ -73,7 +75,27 @@ export class UsersController {
     @Inject(ResetPasswordUseCase) private readonly reset: ResetPasswordUseCase,
     @Inject(ResolveUserDirectoryUseCase)
     private readonly directory: ResolveUserDirectoryUseCase,
+    @Inject(GetUserPhotoUseCase) private readonly photo: GetUserPhotoUseCase,
   ) {}
+
+  // SEM `@RequirePermission` de propósito (ADR 0029): a foto aparece no menu e na lista para quem está logado na MESMA
+  // igreja. `no-cache`: o navegador pode guardar, mas confere antes de reusar (a tela já usa o `photoId` como chave).
+  @ApiDoc({
+    summary: 'Devolve a foto de perfil de um usuário da igreja.',
+    description:
+      'Os bytes da imagem (JPEG, PNG ou WebP). 404 se o usuário não tem foto ou é de outra igreja.',
+    response: z.string().meta({ format: 'binary' }),
+    contentType: 'image/*',
+  })
+  @Get(':id/photo')
+  @Header('Cache-Control', 'private, no-cache')
+  async getPhoto(
+    @CurrentContext() context: RequestContext,
+    @Param('id', idPipe) id: string,
+  ): Promise<StreamableFile> {
+    const photo = await this.photo.execute(context, id);
+    return new StreamableFile(photo.bytes, { type: photo.contentType });
+  }
 
   // SEM `@RequirePermission` de propósito (ADR 0020): basta estar logado, e o caso de uso confere se a pessoa tem ALGUMA das
   // permissões que mostram ids de usuário (financeiro, aprovações, trilha, administração). Uma permissão só não serve: o guard

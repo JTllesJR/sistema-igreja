@@ -9,7 +9,7 @@ export interface SessionAccess {
 export interface AuthorizedApi {
   request<T>(
     path: string,
-    init: { method: string; body?: unknown },
+    init: { method: string; body?: unknown; responseType?: 'blob' },
     schema: Parser<T> | null,
   ): Promise<T>;
 }

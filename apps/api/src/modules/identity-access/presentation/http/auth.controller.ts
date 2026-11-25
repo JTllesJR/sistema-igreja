@@ -1,15 +1,20 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
   Inject,
   Patch,
   Post,
+  Put,
   Req,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import {
   type AccessTokenResponse,
@@ -37,6 +42,12 @@ import { ZodValidationPipe } from '../../../../platform/http/zod-validation.pipe
 import type { RequestContext } from '../../../../shared/application/request-context.js';
 import { AuthenticateUseCase } from '../../application/authenticate.use-case.js';
 import { ChangeOwnNameUseCase } from '../../application/change-own-name.use-case.js';
+import {
+  ChangeOwnPhotoUseCase,
+  RemoveOwnPhotoUseCase,
+} from '../../application/profile-photo.use-cases.js';
+import { MAX_PHOTO_BYTES } from '../../domain/profile-photo.js';
+import { ValidationError } from '../../../../shared/domain/domain-error.js';
 import { ChangeOwnPasswordUseCase } from '../../application/change-own-password.use-case.js';
 import { GetCurrentUserUseCase } from '../../application/get-current-user.use-case.js';
 import { LogoutUseCase } from '../../application/logout.use-case.js';
@@ -81,6 +92,10 @@ export class AuthController {
     private readonly changePassword: ChangeOwnPasswordUseCase,
     @Inject(ChangeOwnNameUseCase)
     private readonly changeName: ChangeOwnNameUseCase,
+    @Inject(ChangeOwnPhotoUseCase)
+    private readonly changePhoto: ChangeOwnPhotoUseCase,
+    @Inject(RemoveOwnPhotoUseCase)
+    private readonly removePhoto: RemoveOwnPhotoUseCase,
     @Inject(ENV) env: Env,
   ) {
     this.secureCookie = env.NODE_ENV !== 'development';
@@ -203,6 +218,44 @@ export class AuthController {
     body: ChangeOwnNameRequest,
   ): Promise<CurrentUser> {
     return this.changeName.execute(context, { name: body.name });
+  }
+
+  // multipart/form-data, campo `photo`. O multer guarda em memória e corta em 2 MB (413) antes de ler o resto; o tipo
+  // de verdade é conferido pelo domínio na assinatura dos bytes (ADR 0029).
+  @ApiDoc({
+    summary: 'Envia ou troca a própria foto de perfil.',
+    description:
+      'Corpo multipart/form-data com o arquivo no campo `photo`: JPEG, PNG ou WebP (pelos bytes, não pela extensão), até 2 MB. A foto anterior é apagada. Devolve o usuário atual com o `photoId` novo.',
+    response: currentUserSchema,
+  })
+  @Put('me/photo')
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      // Só o arquivo: sem `fields: 0`, o multer aceitaria milhares de campos de texto de 1 MB na memória.
+      limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 0, parts: 1 },
+    }),
+  )
+  replaceMyPhoto(
+    @CurrentContext() context: RequestContext,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+  ): Promise<CurrentUser> {
+    if (!file) throw new ValidationError('photo', 'Escolha uma foto.');
+    return this.changePhoto.execute(context, {
+      bytes: new Uint8Array(file.buffer),
+    });
+  }
+
+  @ApiDoc({
+    summary: 'Tira a própria foto de perfil.',
+    description: 'Idempotente: sem foto, responde 204 do mesmo jeito.',
+    response: null,
+  })
+  @Delete('me/photo')
+  @HttpCode(204)
+  async removeMyPhoto(
+    @CurrentContext() context: RequestContext,
+  ): Promise<void> {
+    await this.removePhoto.execute(context);
   }
 
   // Liberada com a troca pendente: é justamente o que a pessoa precisa fazer.

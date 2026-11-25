@@ -117,6 +117,7 @@ describe('statusForDomainError (código de domínio -> status HTTP)', () => {
       'identity.current_password_incorrect': 422,
       'identity.email_already_registered': 409,
       'identity.user_not_found': 404,
+      'identity.photo_not_found': 404,
       'identity.unknown_organization': 404,
       'identity.role_name_taken': 409,
       'identity.system_role_immutable': 409,

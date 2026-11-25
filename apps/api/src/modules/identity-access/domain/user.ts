@@ -30,6 +30,8 @@ export class User {
   #lastLoginAt: Date | null;
   #name: PersonName | null;
   #memberId: MemberRef | null;
+  // Fora do construtor de propósito: quem cria a conta nunca traz foto; só `restore` a preenche.
+  #photoId: string | null = null;
 
   private constructor(
     readonly id: UserId,
@@ -102,8 +104,10 @@ export class User {
     name: PersonName | null;
     /** Ausente = sem ligação (ADR 0026). */
     memberId?: MemberRef | null;
+    /** O arquivo da foto de perfil (ADR 0029); ausente = sem foto. */
+    photoId?: string | null;
   }): User {
-    return new User(
+    const user = new User(
       input.id,
       input.organizationId,
       input.email,
@@ -118,6 +122,22 @@ export class User {
       input.name,
       input.memberId ?? null,
     );
+    user.#photoId = input.photoId ?? null;
+    return user;
+  }
+
+  /** O id do arquivo da foto de perfil (ADR 0029), ou `null` (a tela mostra as iniciais). */
+  get photoId(): string | null {
+    return this.#photoId;
+  }
+
+  /** Aponta para a foto nova. Apagar o arquivo antigo é com quem chama (depois de gravar). */
+  changePhoto(fileId: string): void {
+    this.#photoId = fileId;
+  }
+
+  removePhoto(): void {
+    this.#photoId = null;
   }
 
   /** Como a pessoa quer ser chamada nas telas; nulo até ela (ou quem a criou) informar. */

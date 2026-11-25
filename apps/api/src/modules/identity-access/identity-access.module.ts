@@ -11,6 +11,13 @@ import type { IdGenerator } from '../../shared/application/id-generator.js';
 import { SystemClock } from '../../shared/infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from '../../shared/infrastructure/uuid-v7-id-generator.js';
 import { AUDIT_LOG, AuditModule } from '../audit/index.js';
+import { FILE_STORAGE, FilesModule } from '../files/index.js';
+import type { FileStorage } from '../../shared/application/file-storage.js';
+import {
+  ChangeOwnPhotoUseCase,
+  GetUserPhotoUseCase,
+  RemoveOwnPhotoUseCase,
+} from './application/profile-photo.use-cases.js';
 import {
   ORGANIZATION_QUERIES,
   OrganizationModule,
@@ -84,7 +91,7 @@ const DAY_MS = 24 * 60 * 60_000;
 // Raiz de composição: os casos de uso não têm decorators do Nest (a camada application é pura); aqui cada porta é
 // ligada à sua implementação e as configurações vêm do ambiente já validado.
 @Module({
-  imports: [DatabaseModule, OrganizationModule, AuditModule],
+  imports: [DatabaseModule, OrganizationModule, AuditModule, FilesModule],
   controllers: [AuthController, RolesController, UsersController],
   providers: [
     // Guard global que nega por padrão (ADR 0011): vale para TODAS as rotas de TODOS os módulos.
@@ -256,6 +263,39 @@ const DAY_MS = 24 * 60 * 60_000;
         audit: AuditLog,
       ) => new ChangeOwnNameUseCase(users, roles, audit),
       inject: [USER_REPOSITORY, ROLE_REPOSITORY, AUDIT_LOG],
+    },
+    // Foto de perfil (ADR 0029)
+    {
+      provide: ChangeOwnPhotoUseCase,
+      useFactory: (
+        users: UserRepository,
+        roles: RoleRepository,
+        files: FileStorage,
+        ids: IdGenerator,
+        audit: AuditLog,
+      ) => new ChangeOwnPhotoUseCase(users, roles, files, ids, audit),
+      inject: [
+        USER_REPOSITORY,
+        ROLE_REPOSITORY,
+        FILE_STORAGE,
+        ID_GENERATOR,
+        AUDIT_LOG,
+      ],
+    },
+    {
+      provide: RemoveOwnPhotoUseCase,
+      useFactory: (
+        users: UserRepository,
+        files: FileStorage,
+        audit: AuditLog,
+      ) => new RemoveOwnPhotoUseCase(users, files, audit),
+      inject: [USER_REPOSITORY, FILE_STORAGE, AUDIT_LOG],
+    },
+    {
+      provide: GetUserPhotoUseCase,
+      useFactory: (users: UserRepository, files: FileStorage) =>
+        new GetUserPhotoUseCase(users, files),
+      inject: [USER_REPOSITORY, FILE_STORAGE],
     },
     {
       provide: GetCurrentUserUseCase,

@@ -42,6 +42,8 @@ export interface RequestInitLite {
   method: string;
   body?: unknown;
   accessToken?: string;
+  /** `blob`: a resposta são bytes (a foto de perfil, ADR 0029), devolvidos sem schema. */
+  responseType?: 'blob';
 }
 
 export interface Http {
@@ -66,6 +68,8 @@ export function createHttp(options: HttpOptions = {}): Http {
       init: RequestInitLite,
       schema: Parser<T> | null,
     ): Promise<T> {
+      // FormData (envio de arquivo) vai como está: o navegador monta o multipart e o Content-Type com o boundary.
+      const isForm = init.body instanceof FormData;
       let response: Response;
       try {
         response = await send(`${baseUrl}${path}`, {
@@ -73,7 +77,7 @@ export function createHttp(options: HttpOptions = {}): Http {
           // Necessário para o navegador enviar e receber o cookie de renovação (API em outra origem, ADR 0011).
           credentials: 'include',
           headers: {
-            ...(init.body === undefined
+            ...(init.body === undefined || isForm
               ? {}
               : { 'Content-Type': 'application/json' }),
             ...(init.accessToken
@@ -82,7 +86,12 @@ export function createHttp(options: HttpOptions = {}): Http {
           },
           ...(init.body === undefined
             ? {}
-            : { body: JSON.stringify(init.body) }),
+            : {
+                body:
+                  init.body instanceof FormData
+                    ? init.body
+                    : JSON.stringify(init.body),
+              }),
           signal: AbortSignal.timeout(15_000),
         });
       } catch {
@@ -90,6 +99,7 @@ export function createHttp(options: HttpOptions = {}): Http {
       }
 
       if (!response.ok) throw await errorFrom(response);
+      if (init.responseType === 'blob') return (await response.blob()) as T;
       if (schema === null) return undefined as T;
 
       const parsed = schema.safeParse(await readJson(response));

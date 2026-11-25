@@ -56,6 +56,7 @@ model Organization {
   canteenCashEntries    CanteenCashEntry[]
   sundaySchoolStudents  SundaySchoolStudent[]
   sundaySchoolTerms     SundaySchoolTerm[]
+  storedFiles           StoredFile[]
 
   @@map("organization")
 }
@@ -134,6 +135,8 @@ model UserAccount {
   failedLoginAttempts Int        @default(0) @map("failed_login_attempts")
   lockedUntil         DateTime?  @map("locked_until") @db.Timestamptz(3)
   lastLoginAt         DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// A foto de perfil (ADR 0029): id em `stored_file`, da MESMA igreja (chave composta). Nulo = sem foto (a tela mostra as iniciais).
+  photoFileId         String?    @map("photo_file_id") @db.Uuid
   /// Travamento otimista.
   version             Int        @default(0)
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -142,6 +145,7 @@ model UserAccount {
   organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   /// Membro da MESMA igreja (chave composta); um membro tem no máximo um usuário (índice único abaixo).
   member       Member?              @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
+  photo        StoredFile?          @relation(fields: [organizationId, photoFileId], references: [organizationId, id], onDelete: Restrict)
   assignments  UserRoleAssignment[]
   sessions     Session[]
 
@@ -1025,4 +1029,24 @@ model CanteenCashEntry {
   @@unique([organizationId, id])
   @@index([organizationId, sessionId, createdAt])
   @@map("canteen_cash_entry")
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Arquivos (ADR 0029): os bytes ficam aqui; cada módulo guarda só o id. Dono: módulo `files`.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// Um arquivo guardado (foto de perfil; depois documentos do UC-08). Tipo e tamanho já validados por quem guarda.
+model StoredFile {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  contentType    String   @map("content_type")
+  size           Int
+  bytes          Bytes
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  userPhotos   UserAccount[]
+
+  @@unique([organizationId, id])
+  @@map("stored_file")
 }

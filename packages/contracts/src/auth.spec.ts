@@ -57,6 +57,7 @@ describe('loginResponseSchema', () => {
         name: null,
         mustChangePassword: false,
         memberId: null,
+        photoId: null,
         roles: [],
       },
     };

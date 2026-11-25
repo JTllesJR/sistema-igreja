@@ -13,6 +13,8 @@ export interface ApiDocOptions {
    * Obrigatório de propósito: o TypeScript apaga o tipo de retorno, então a documentação não consegue descobri-lo.
    */
   response: ZodType | null;
+  /** Tipo do corpo da resposta quando não é JSON (ex.: `image/*` da foto de perfil, ADR 0029). */
+  contentType?: string;
 }
 
 /**

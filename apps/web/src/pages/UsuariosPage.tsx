@@ -23,6 +23,7 @@ import {
   isWholeChurchOnly,
   toAssignmentRequest,
 } from '../users/logic';
+import { Avatar } from '../users/Avatar';
 import { MemberPick } from '../users/MemberPick';
 import { useRoles, useUserMutations, useUsers } from '../users/queries';
 
@@ -267,6 +268,12 @@ function UserItem({
   return (
     <li className={cardClass}>
       <div className="flex flex-wrap items-center gap-2">
+        <Avatar
+          userId={user.id}
+          photoId={user.photoId}
+          name={displayName(user)}
+          className="size-9 bg-brand text-sm font-semibold text-gold"
+        />
         <h2 className="font-semibold break-all">{displayName(user)}</h2>
         {isMe && <Badge tone="info">Você</Badge>}
         <Badge tone={disabled ? 'neutral' : 'done'}>

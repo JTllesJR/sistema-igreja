@@ -41,6 +41,8 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
   await prisma.rolePermission.deleteMany();
   await prisma.role.deleteMany();
   await prisma.userAccount.deleteMany();
+  // Depois dos usuários: a foto de perfil aponta para cá (ADR 0029).
+  await prisma.storedFile.deleteMany();
   await prisma.congregation.deleteMany();
   await prisma.organization.deleteMany();
 }

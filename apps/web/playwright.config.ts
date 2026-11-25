@@ -115,6 +115,13 @@ export default defineConfig({
       dependencies: ['usuario-membro'],
       use: { viewport: { width: 375, height: 812 }, hasTouch: true },
     },
+    // A foto de perfil (ADR 0029), no celular: só precisa das pessoas da semente.
+    {
+      name: 'conta-foto',
+      testMatch: /conta-foto\.e2e\.ts/,
+      dependencies: ['semente'],
+      use: { viewport: { width: 375, height: 812 }, hasTouch: true },
+    },
     // Por último: audita todas as telas já com os dados das fatias.
     {
       name: 'acessibilidade',
