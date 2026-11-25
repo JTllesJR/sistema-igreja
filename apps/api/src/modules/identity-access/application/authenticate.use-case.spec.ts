@@ -33,6 +33,7 @@ describe('AuthenticateUseCase (UC-01, entrar)', () => {
         email: ADMIN_EMAIL,
         name: null,
         mustChangePassword: false,
+        tutorialPending: true,
         memberId: null,
         photoId: null,
         roles: [

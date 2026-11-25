@@ -49,6 +49,7 @@ describe('GetCurrentUserUseCase', () => {
       email: ADMIN_EMAIL,
       name: null,
       mustChangePassword: false,
+      tutorialPending: true,
       memberId: null,
       photoId: null,
       roles: [

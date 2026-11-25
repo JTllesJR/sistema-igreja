@@ -8,6 +8,7 @@ import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession, useSessionManager } from '../auth/SessionProvider';
 import { useCongregations } from '../congregations/queries';
 import { describeRoles } from '../shell/navigation';
+import { TutorialCard } from '../tutorial/Tutorial';
 import { Field } from '../ui/Field';
 import { Notice } from '../ui/Notice';
 import {
@@ -76,6 +77,8 @@ export function ContaPage() {
           </ul>
         )}
       </section>
+
+      <TutorialCard user={user} />
 
       <AccountActions />
     </div>

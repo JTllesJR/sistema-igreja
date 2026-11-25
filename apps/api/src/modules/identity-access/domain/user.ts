@@ -30,6 +30,7 @@ export class User {
   #lastLoginAt: Date | null;
   #name: PersonName | null;
   #memberId: MemberRef | null;
+  #tutorialSeenAt: Date | null;
   // Fora do construtor de propósito: quem cria a conta nunca traz foto; só `restore` a preenche.
   #photoId: string | null = null;
 
@@ -47,6 +48,7 @@ export class User {
     readonly version: number,
     name: PersonName | null,
     memberId: MemberRef | null,
+    tutorialSeenAt: Date | null,
   ) {
     this.#status = status;
     this.#mustChangePassword = mustChangePassword;
@@ -57,6 +59,7 @@ export class User {
     this.#assignments = [...assignments];
     this.#name = name;
     this.#memberId = memberId;
+    this.#tutorialSeenAt = tutorialSeenAt;
   }
 
   static register(input: {
@@ -85,6 +88,7 @@ export class User {
       0,
       input.name ?? null,
       input.memberId ?? null,
+      null,
     );
   }
 
@@ -104,6 +108,8 @@ export class User {
     name: PersonName | null;
     /** Ausente = sem ligação (ADR 0026). */
     memberId?: MemberRef | null;
+    /** Ausente = ainda não viu o tutorial de primeiro acesso (ADR 0030). */
+    tutorialSeenAt?: Date | null;
     /** O arquivo da foto de perfil (ADR 0029); ausente = sem foto. */
     photoId?: string | null;
   }): User {
@@ -121,6 +127,7 @@ export class User {
       input.version,
       input.name,
       input.memberId ?? null,
+      input.tutorialSeenAt ?? null,
     );
     user.#photoId = input.photoId ?? null;
     return user;
@@ -138,6 +145,16 @@ export class User {
 
   removePhoto(): void {
     this.#photoId = null;
+  }
+
+  /** Quando a pessoa concluiu ou pulou o tutorial de primeiro acesso (ADR 0030); nulo = ainda vai vê-lo. */
+  get tutorialSeenAt(): Date | null {
+    return this.#tutorialSeenAt;
+  }
+
+  /** Guarda só a PRIMEIRA vez: rever o tutorial depois (em "Minha conta") não muda a data. */
+  markTutorialSeen(now: Date): void {
+    this.#tutorialSeenAt ??= now;
   }
 
   /** Como a pessoa quer ser chamada nas telas; nulo até ela (ou quem a criou) informar. */

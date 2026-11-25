@@ -56,6 +56,7 @@ describe('loginResponseSchema', () => {
         email: 'a@b.com',
         name: null,
         mustChangePassword: false,
+        tutorialPending: false,
         memberId: null,
         photoId: null,
         roles: [],

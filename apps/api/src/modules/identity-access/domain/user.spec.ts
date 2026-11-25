@@ -340,6 +340,16 @@ describe('User', () => {
       expect(user.isLockedAt(NOW)).toBe(false);
     });
 
+    it('o tutorial guarda só a primeira vez que foi visto (ADR 0030)', () => {
+      const user = aUser();
+      expect(user.tutorialSeenAt).toBeNull();
+
+      user.markTutorialSeen(NOW);
+      user.markTutorialSeen(new Date(NOW.getTime() + 60_000));
+
+      expect(user.tutorialSeenAt).toEqual(NOW);
+    });
+
     it('o re-hash silencioso do login NÃO mexe na obrigação de trocar', () => {
       const user = aUser();
       user.issueTemporaryPassword(PasswordHash.of(A_PASSWORD_HASH));

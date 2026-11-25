@@ -43,6 +43,8 @@ export const currentUserSchema = z.object({
   name: z.string().nullable(),
   /** Entrou com senha temporária: até trocá-la, a API só atende `/auth/*` (a web leva à tela de troca). */
   mustChangePassword: z.boolean(),
+  /** Ainda não concluiu nem pulou o tutorial de primeiro acesso (ADR 0030): a web o abre sozinha, depois da troca de senha. */
+  tutorialPending: z.boolean(),
   roles: z.array(assignedRoleSchema),
   /** A ficha de membro desta pessoa (ADR 0026), ou null. */
   memberId: z.string().nullable(),

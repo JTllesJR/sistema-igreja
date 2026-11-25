@@ -65,6 +65,7 @@ export class PrismaUserRepository implements UserRepository {
             failedLoginAttempts: user.failedLoginAttempts,
             lockedUntil: user.lockedUntil,
             lastLoginAt: user.lastLoginAt,
+            tutorialSeenAt: user.tutorialSeenAt,
             version: user.version,
           },
         });
@@ -149,6 +150,7 @@ async function write(tx: Prisma.TransactionClient, user: User): Promise<void> {
         failedLoginAttempts: user.failedLoginAttempts,
         lockedUntil: user.lockedUntil,
         lastLoginAt: user.lastLoginAt,
+        tutorialSeenAt: user.tutorialSeenAt,
         photoFileId: user.photoId,
         version: { increment: 1 },
       },
@@ -255,6 +257,7 @@ function toDomain(row: UserRow): User {
     // Lido do banco, já validado na gravação; vazio = criado antes de o sistema guardar nomes.
     name: row.name === null ? null : PersonName.create(row.name),
     memberId: row.memberId === null ? null : MemberRef.of(row.memberId),
+    tutorialSeenAt: row.tutorialSeenAt,
     photoId: row.photoFileId,
   });
 }

@@ -41,6 +41,7 @@ function snapshot(user: User) {
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     version: user.version,
     memberId: user.memberId,
+    tutorialSeenAt: user.tutorialSeenAt?.toISOString() ?? null,
     photoId: user.photoId,
     assignments: user.assignments
       .map((a) => ({ roleId: a.roleId, congregationId: a.congregationId }))
@@ -243,6 +244,20 @@ export function describeUserRepositoryContract(
       expect((await repository.findById(userId(1)))?.mustChangePassword).toBe(
         true,
       );
+    });
+
+    it('grava e devolve quando a pessoa viu o tutorial (ADR 0030)', async () => {
+      await repository.add(aUser(1));
+      expect((await repository.findById(userId(1)))?.tutorialSeenAt).toBeNull();
+
+      const loaded = (await repository.findById(userId(1))) as User;
+      loaded.markTutorialSeen(NOW);
+      await repository.save(loaded);
+      expect((await repository.findById(userId(1)))?.tutorialSeenAt).toEqual(
+        NOW,
+      );
+      const [listed] = await repository.findManyByIds(orgId(1), [userId(1)]);
+      expect(listed?.tutorialSeenAt).toEqual(NOW);
     });
 
     it('grava, devolve e tira a foto de perfil (ADR 0029)', async () => {

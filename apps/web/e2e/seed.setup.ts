@@ -96,6 +96,8 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
     people.ADM.password,
   );
   const admin = await login(request, people.ADM.email, people.ADM.password);
+  // As pessoas do roteiro já "viram" o tutorial (ADR 0030): ele abriria por cima de todas as telas. O tutorial.e2e.ts cria a sua.
+  await call(request, 'POST', '/auth/me/tutorial', admin);
 
   const norte = await call<{ id: string }>(
     request,
@@ -144,6 +146,7 @@ setup('semente: igreja, pessoas e membros', async ({ request }) => {
       currentPassword: created.temporaryPassword,
       newPassword: finalPassword,
     });
+    await call(request, 'POST', '/auth/me/tutorial', token);
     people[key] = { email, password: finalPassword, name };
   }
   await person('TS', 'Tesoureiro', sede, 'Tânia Tesoureira');

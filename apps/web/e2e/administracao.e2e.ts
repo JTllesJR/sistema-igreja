@@ -78,6 +78,8 @@ test('P1 · Administrador cria pela tela uma pessoa da Diretoria para a igreja t
     await page.getByLabel('Nova senha', { exact: true }).fill(final);
     await page.getByLabel('Repita a nova senha').fill(final);
     await page.getByRole('button', { name: 'Trocar a senha' }).click();
+    // Pessoa nova: o tutorial de primeiro acesso abre por cima (ADR 0030; testado no tutorial.e2e.ts).
+    await page.getByRole('button', { name: 'Pular tutorial' }).click();
     // "Aprovações" só aparece para quem aprova NA SEDE: com a Diretoria numa congregação só, não apareceria.
     await expect(menu(page).filter({ hasText: 'Aprovações' })).toBeVisible();
     await expect(page.getByText('Diretoria · igreja toda')).toBeVisible();

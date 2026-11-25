@@ -122,6 +122,13 @@ export default defineConfig({
       dependencies: ['semente'],
       use: { viewport: { width: 375, height: 812 }, hasTouch: true },
     },
+    // O tutorial de primeiro acesso (ADR 0030), no celular, com uma pessoa nova da Cantina.
+    {
+      name: 'tutorial',
+      testMatch: /tutorial\.e2e\.ts/,
+      dependencies: ['semente'],
+      use: { viewport: { width: 375, height: 812 }, hasTouch: true },
+    },
     // Por último: audita todas as telas já com os dados das fatias.
     {
       name: 'acessibilidade',

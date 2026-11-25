@@ -42,6 +42,7 @@ import { ZodValidationPipe } from '../../../../platform/http/zod-validation.pipe
 import type { RequestContext } from '../../../../shared/application/request-context.js';
 import { AuthenticateUseCase } from '../../application/authenticate.use-case.js';
 import { ChangeOwnNameUseCase } from '../../application/change-own-name.use-case.js';
+import { MarkTutorialSeenUseCase } from '../../application/mark-tutorial-seen.use-case.js';
 import {
   ChangeOwnPhotoUseCase,
   RemoveOwnPhotoUseCase,
@@ -96,6 +97,8 @@ export class AuthController {
     private readonly changePhoto: ChangeOwnPhotoUseCase,
     @Inject(RemoveOwnPhotoUseCase)
     private readonly removePhoto: RemoveOwnPhotoUseCase,
+    @Inject(MarkTutorialSeenUseCase)
+    private readonly markTutorialSeen: MarkTutorialSeenUseCase,
     @Inject(ENV) env: Env,
   ) {
     this.secureCookie = env.NODE_ENV !== 'development';
@@ -218,6 +221,19 @@ export class AuthController {
     body: ChangeOwnNameRequest,
   ): Promise<CurrentUser> {
     return this.changeName.execute(context, { name: body.name });
+  }
+
+  @ApiDoc({
+    summary:
+      'Marca o tutorial de primeiro acesso como visto (concluído ou pulado).',
+    description:
+      'Depois disso a tela não abre mais o tutorial sozinha, em nenhum aparelho (ADR 0030). Chamar de novo não muda nada.',
+    response: currentUserSchema,
+  })
+  @Post('me/tutorial')
+  @HttpCode(200)
+  seeTutorial(@CurrentContext() context: RequestContext): Promise<CurrentUser> {
+    return this.markTutorialSeen.execute(context);
   }
 
   // multipart/form-data, campo `photo`. O multer guarda em memória e corta em 2 MB (413) antes de ler o resto; o tipo

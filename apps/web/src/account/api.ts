@@ -10,6 +10,8 @@ export interface AccountApi {
   changePassword(request: ChangePasswordRequest): Promise<void>;
   /** Muda o PRÓPRIO nome; devolve o usuário atual já com ele. */
   rename(name: string): Promise<CurrentUser>;
+  /** Concluiu ou pulou o tutorial de primeiro acesso (ADR 0030): ele não abre mais sozinho, em nenhum aparelho. */
+  seeTutorial(): Promise<CurrentUser>;
   /** Envia ou troca a PRÓPRIA foto (ADR 0029): a imagem já recortada pela tela. Devolve o usuário com o `photoId` novo. */
   changePhoto(photo: Blob): Promise<CurrentUser>;
   /** Tira a própria foto. Responde 204, com ou sem foto. */
@@ -30,6 +32,8 @@ export function createAccountApi(api: AuthorizedApi): AccountApi {
         { method: 'PATCH', body: { name } },
         currentUserSchema,
       ),
+    seeTutorial: () =>
+      api.request('/auth/me/tutorial', { method: 'POST' }, currentUserSchema),
     changePhoto: (photo) => {
       const form = new FormData();
       form.append('photo', photo, 'foto');

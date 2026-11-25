@@ -12,6 +12,7 @@ const user: CurrentUser = {
   organizationId: 'o1',
   name: null,
   mustChangePassword: false,
+  tutorialPending: false,
   memberId: null,
   photoId: null,
   email: 'maria@igreja.com',

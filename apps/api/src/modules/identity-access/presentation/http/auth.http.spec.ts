@@ -406,6 +406,7 @@ describe('GET /auth/me', () => {
       email: EMAIL,
       name: null,
       mustChangePassword: false,
+      tutorialPending: true,
       memberId: null,
       photoId: null,
       roles: [

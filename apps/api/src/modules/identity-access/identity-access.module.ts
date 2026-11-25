@@ -26,6 +26,7 @@ import type { OrganizationQueries } from '../organization/index.js';
 import type { AccessTokenSigner } from './application/access-token-signer.js';
 import { AuthenticateUseCase } from './application/authenticate.use-case.js';
 import { ChangeOwnNameUseCase } from './application/change-own-name.use-case.js';
+import { MarkTutorialSeenUseCase } from './application/mark-tutorial-seen.use-case.js';
 import { ChangeOwnPasswordUseCase } from './application/change-own-password.use-case.js';
 import { CreateAdministratorUseCase } from './application/create-administrator.use-case.js';
 import { GetAccessPolicyUseCase } from './application/get-access-policy.use-case.js';
@@ -263,6 +264,16 @@ const DAY_MS = 24 * 60 * 60_000;
         audit: AuditLog,
       ) => new ChangeOwnNameUseCase(users, roles, audit),
       inject: [USER_REPOSITORY, ROLE_REPOSITORY, AUDIT_LOG],
+    },
+    {
+      provide: MarkTutorialSeenUseCase,
+      useFactory: (
+        users: UserRepository,
+        roles: RoleRepository,
+        audit: AuditLog,
+        clock: Clock,
+      ) => new MarkTutorialSeenUseCase(users, roles, audit, clock),
+      inject: [USER_REPOSITORY, ROLE_REPOSITORY, AUDIT_LOG, CLOCK],
     },
     // Foto de perfil (ADR 0029)
     {

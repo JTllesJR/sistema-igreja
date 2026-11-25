@@ -6,6 +6,7 @@ import { useSession, useSessionManager } from '../auth/SessionProvider';
 import { useCongregations } from '../congregations/queries';
 import { ChurchMark } from '../ui/ChurchMark';
 import { Icon } from '../ui/Icon';
+import { FirstAccessTutorial } from '../tutorial/Tutorial';
 import { Avatar } from '../users/Avatar';
 import { displayName } from '../users/logic';
 import { activeItem, describeRoles, navigationFor } from './navigation';
@@ -107,6 +108,7 @@ function Shell({ user }: { user: CurrentUser }) {
           <Outlet />
         </div>
       </main>
+      <FirstAccessTutorial user={user} />
     </div>
   );
 }

@@ -135,6 +135,8 @@ model UserAccount {
   failedLoginAttempts Int        @default(0) @map("failed_login_attempts")
   lockedUntil         DateTime?  @map("locked_until") @db.Timestamptz(3)
   lastLoginAt         DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  /// Quando concluiu ou pulou o tutorial de primeiro acesso (ADR 0030). Nulo = a tela abre o tutorial sozinha.
+  tutorialSeenAt      DateTime?  @map("tutorial_seen_at") @db.Timestamptz(3)
   /// A foto de perfil (ADR 0029): id em `stored_file`, da MESMA igreja (chave composta). Nulo = sem foto (a tela mostra as iniciais).
   photoFileId         String?    @map("photo_file_id") @db.Uuid
   /// Travamento otimista.

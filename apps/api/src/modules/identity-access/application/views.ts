@@ -82,6 +82,8 @@ export interface CurrentUserView {
   /** Nulo até a pessoa informar (a tela mostra o e-mail e pede o nome em "Minha conta"). */
   name: string | null;
   mustChangePassword: boolean;
+  /** Ainda não concluiu nem pulou o tutorial de primeiro acesso (ADR 0030): a tela o abre sozinha. */
+  tutorialPending: boolean;
   roles: AssignedRoleView[];
   memberId: string | null;
   /** O arquivo da foto de perfil (ADR 0029), ou nulo; muda a cada troca (a tela usa como chave de cache). */
@@ -112,6 +114,7 @@ export function toCurrentUserView(
     email: user.email.value,
     name: user.name?.value ?? null,
     mustChangePassword: user.mustChangePassword,
+    tutorialPending: user.tutorialSeenAt === null,
     memberId: user.memberId,
     photoId: user.photoId,
     roles: user.assignments.flatMap((assignment) => {
