@@ -46,9 +46,9 @@ test('F1 · foto de perfil: escolhe em Minha conta, aparece no menu e se remove'
     // No celular o menu abre por cima da página: a foto do topo de "Minha conta" e a do menu ficam as duas na tela.
     const photos = page.getByTestId('avatar-foto').filter({ visible: true });
     await expect(photos).toHaveCount(1);
-    await page.getByRole('button', { name: 'Abrir o menu' }).click();
+    await page.getByRole('button', { name: 'Mais', exact: true }).click();
     await expect(photos).toHaveCount(2);
-    await page.getByRole('button', { name: 'Fechar o menu' }).click();
+    await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   });
 
   await test.step('F1.3 remove: voltam as iniciais', async () => {

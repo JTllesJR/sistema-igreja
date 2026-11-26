@@ -14,8 +14,8 @@ export interface TutorialStep {
 const COMMON: TutorialStep = {
   title: 'Boas-vindas! Comece pelo menu',
   items: [
-    'O menu mostra só o que o seu papel permite usar. No celular, ele fica no botão de três linhas, no alto da tela ("Abrir o menu").',
-    'No fim do menu ficam "Minha conta" (seu nome e sua senha) e "Sair".',
+    'O menu mostra só o que o seu papel permite usar. No celular, os atalhos ficam na barra de baixo e o menu inteiro no botão "Mais", no canto direito dela.',
+    'No fim do menu (no celular, dentro do "Mais") ficam "Minha conta" (seu nome e sua senha) e "Sair".',
     'Este passo a passo pode ser revisto quando você quiser: em "Minha conta", toque em "Ver o tutorial".',
   ],
 };

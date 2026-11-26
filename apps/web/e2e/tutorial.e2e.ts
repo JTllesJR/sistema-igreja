@@ -110,13 +110,13 @@ test('T1 · primeiro acesso da Cantina: o tutorial abre, pula e se revê em Minh
   await test.step('T1.4 recarregar não abre de novo (o servidor guardou)', async () => {
     await page.reload();
     await expect(
-      page.getByRole('button', { name: 'Abrir o menu' }),
+      page.getByRole('button', { name: 'Mais', exact: true }),
     ).toBeVisible();
     await expect(tutorial).toHaveCount(0);
   });
 
   await test.step('T1.5 revê em Minha conta e vai até Concluir', async () => {
-    await page.getByRole('button', { name: 'Abrir o menu' }).click();
+    await page.getByRole('button', { name: 'Mais', exact: true }).click();
     await page.getByRole('link', { name: 'Minha conta' }).click();
     const button = page.getByRole('button', { name: 'Ver o tutorial' });
     await button.click();

@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
 /*
- * Tokens do DESIGN.md (ADR 0021 e 0023). Cada cor vira classe do Tailwind: `bg-canvas`, `text-ink`, `bg-brand`...
- * A marca vem do brasão da igreja: o marinho do escudo e o dourado da moldura. O resto continua neutro, e as cores de
- * estado (concluído, aguardando, alerta) seguem só para informar.
+ * Tokens do DESIGN.md (ADR 0021, 0023 e 0032). Cada cor vira classe do Tailwind: `bg-canvas`, `text-ink`, `bg-brand`...
+ * A marca vem do brasão da igreja: o marinho do escudo e o dourado da moldura. As seis cores de apoio (pêssego, menta,
+ * céu, rosa, limão, lilás) trazem a alegria, sempre em par; as cores de estado seguem só para informar, sempre com texto.
  */
 @theme {
   /* Fontes guardadas no projeto (Fontsource), sem buscar em servidor externo. */
@@ -15,9 +15,9 @@
   --color-brand: #0e1a33;
   --color-brand-soft: #1b2b4f;
   --color-brand-line: #2a3b60;
-  /* Texto sobre o marinho: ~14:1 e ~6:1 (WCAG AA). */
+  /* Texto sobre o marinho: ~14:1 e ~8:1 (WCAG AA). */
   --color-on-brand: #e2e8f0;
-  --color-on-brand-muted: #94a3b8;
+  --color-on-brand-muted: #a3b1c6;
   /* Dourado da moldura: destaque SOBRE o marinho (~8:1). Sobre fundo claro, use `gold-ink` (~5:1). */
   --color-gold: #d4af37;
   --color-gold-ink: #8a6516;
@@ -25,11 +25,12 @@
 
   --color-ink: #0f172a;
   --color-soft-ink: #475569;
-  /* Texto de apoio. Sobre `track` não chega a 4,5:1 (WCAG AA): ali, use `soft-ink`. */
-  --color-muted: #64748b;
-  --color-canvas: #f8fafc;
+  /* Texto de apoio: ~5,4:1 sobre o fundo e ~5,1:1 sobre o trilho (o #64748b de antes caía a 4,4:1 no fundo novo). */
+  --color-muted: #586579;
+  /* Fundo puxado para o azul: os blocos brancos se destacam sem borda. */
+  --color-canvas: #f3f5fa;
   --color-surface: #ffffff;
-  --color-track: #f1f5f9;
+  --color-track: #eceff5;
   --color-hairline: #e2e8f0;
   /* Borda de campos: mais forte que o filete, para o campo ser percebido. */
   --color-control: #94a3b8;
@@ -45,6 +46,100 @@
   --color-info-tint: #e0f2fe;
   --color-info-ink: #075985;
   --color-info-line: #bae6fd;
+
+  /* Cores de apoio (ADR 0032): use sempre o par `bg-X-tint text-X-ink` (ui/tint.ts). Todos acima de 6:1. */
+  --color-peach-tint: #ffe8d6;
+  --color-peach-ink: #9a3412;
+  --color-mint-tint: #d9f7e6;
+  --color-mint-ink: #166534;
+  --color-sky-tint: #dcefff;
+  --color-sky-ink: #075985;
+  --color-rose-tint: #ffe1e7;
+  --color-rose-ink: #9f1239;
+  --color-lemon-tint: #fdf3c4;
+  --color-lemon-ink: #854d0e;
+  --color-lilac-tint: #ece8ff;
+  --color-lilac-ink: #5b21b6;
+
+  /* Movimento (DESIGN.md, seção Motion): curto, e a ação nunca espera por ele. Viram classes `animate-*`. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-pop: pop 320ms var(--ease-spring);
+  --animate-bump: bump 300ms var(--ease-spring);
+  --animate-badge: badge 300ms var(--ease-spring);
+  --animate-fly: fly 550ms var(--ease-out-soft) forwards;
+  /* Cascata: cada linha diz a sua posição em `--i`; passou da oitava, entra junto com a oitava. */
+  --animate-rise: rise 350ms var(--ease-out-soft)
+    calc(min(var(--i, 0), 8) * 35ms) both;
+  --animate-up: up 280ms var(--ease-out-soft) both;
+  --animate-drop: drop 350ms var(--ease-spring) both;
+  --animate-fade: fade 200ms ease both;
+  --animate-leave: leave 300ms var(--ease-out-soft) forwards;
+
+  @keyframes pop {
+    35% {
+      transform: scale(0.92);
+    }
+  }
+  @keyframes bump {
+    40% {
+      transform: scale(1.14);
+    }
+  }
+  @keyframes badge {
+    from {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+  }
+  @keyframes fly {
+    from {
+      transform: translateY(0) scale(0.8);
+      opacity: 0;
+    }
+    25% {
+      transform: translateY(-8px) scale(1.05);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-48px);
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+  @keyframes up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes drop {
+    from {
+      transform: translateY(-140%);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes leave {
+    to {
+      transform: translateX(40px);
+      opacity: 0;
+    }
+  }
+}
+
+/* O check do aviso se desenha (usado com `motion-safe:`; com movimento reduzido ele já aparece inteiro). */
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 @layer base {
@@ -53,7 +148,44 @@
     /* Números alinhados em colunas de valores. */
     font-variant-numeric: tabular-nums;
   }
+  /* Dourado escuro no fundo claro (~4,9:1); dentro do marinho a casca troca para o dourado (o claro daria 1,9:1 aqui). */
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-ink;
+    @apply outline-3 outline-offset-2 outline-gold-ink;
+  }
+}
+
+/*
+ * Troca de tela (View Transitions, ligada pelo `viewTransition` dos links do React Router): a tela velha some e a nova
+ * entra deslizando da direita. Navegador sem a API troca sem efeito.
+ * shortcut: sempre da direita, mesmo ao voltar; quando a navegação tiver ordem conhecida, escolher o lado pela ordem.
+ */
+::view-transition-old(root) {
+  animation: 160ms ease both fade-out;
+}
+::view-transition-new(root) {
+  animation: 240ms var(--ease-out-soft) both slide-in;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+}
+
+/* Quem pediu ao aparelho para reduzir o movimento vê tudo parado, e funcionando igual (ADR 0032, item 4). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
   }
 }

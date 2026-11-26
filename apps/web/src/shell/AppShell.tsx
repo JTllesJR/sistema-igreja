@@ -1,5 +1,5 @@
 import type { CurrentUser } from '@igreja/contracts';
-import { useEffect, useId, useState } from 'react';
+import { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession, useSessionManager } from '../auth/SessionProvider';
@@ -7,14 +7,18 @@ import { useCongregations } from '../congregations/queries';
 import { ChurchMark } from '../ui/ChurchMark';
 import { Icon } from '../ui/Icon';
 import { FirstAccessTutorial } from '../tutorial/Tutorial';
+import { BottomSheet } from '../ui/BottomSheet';
+import { tintClass, tintFor } from '../ui/tint';
 import { Avatar } from '../users/Avatar';
 import { displayName } from '../users/logic';
+import { BottomBar } from './BottomBar';
 import { activeItem, describeRoles, navigationFor } from './navigation';
 
 /**
- * Casca de quem está logado (ADR 0021, seção 10; identidade no ADR 0023). No computador, o menu lateral marinho tem a altura
- * da tela: o menu rola por dentro e "Minha conta" e "Sair" ficam sempre à vista no rodapé. No celular, faixa marinha no topo
- * com o menu recolhível. Com senha temporária ainda não trocada o menu some: até trocar, a API só atende a troca de senha.
+ * Casca de quem está logado (ADR 0021, seção 10; identidade no ADR 0023; celular no ADR 0032). No computador, o menu
+ * lateral marinho tem a altura da tela: o menu rola por dentro e "Minha conta" e "Sair" ficam sempre à vista no rodapé. No
+ * celular, a barra de baixo com os atalhos do papel e o "Mais", que abre o menu inteiro numa folha. Com senha temporária
+ * ainda não trocada o menu some: até trocar, a API só atende a troca de senha.
  */
 export function AppShell() {
   const session = useSession();
@@ -26,8 +30,7 @@ export function AppShell() {
 const onBrand = '[&_:focus-visible]:outline-gold';
 
 function Shell({ user }: { user: CurrentUser }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuId = useId();
+  const [moreOpen, setMoreOpen] = useState(false);
   const congregations = useCongregations(
     hasPermissionAnywhere(user, 'organization:read'),
   );
@@ -38,24 +41,8 @@ function Shell({ user }: { user: CurrentUser }) {
     congregations.data?.find((c) => c.isHeadquarters)?.id ?? null;
   const pending = user.mustChangePassword;
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
-
-  // Escolher um destino fecha o menu do celular (no computador, o menu nem abre e fechar não muda nada).
-  const close = () => setMenuOpen(false);
-  const navigation = !pending && (
-    <Navigation
-      user={user}
-      headquartersId={headquartersId}
-      onNavigate={close}
-    />
-  );
+  // Escolher um destino fecha a folha "Mais" (no computador ela nem abre e fechar não muda nada).
+  const close = () => setMoreOpen(false);
   const who = (
     <Who user={user} roles={describeRoles(user, names)} onNavigate={close} />
   );
@@ -69,41 +56,46 @@ function Shell({ user }: { user: CurrentUser }) {
         <Link to="/" className="block border-b border-brand-line px-5 py-5">
           <ChurchMark tone="dark" />
         </Link>
-        <div className="flex-1 overflow-y-auto px-3 py-4">{navigation}</div>
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          {!pending && (
+            <Navigation
+              user={user}
+              headquartersId={headquartersId}
+              onNavigate={close}
+            />
+          )}
+        </div>
         <div className="border-t border-brand-line px-4 py-4">{who}</div>
       </aside>
 
-      {/* Celular: faixa no topo e menu que abre por cima do conteúdo. */}
-      <header
-        className={`sticky top-0 z-20 flex h-16 items-center gap-3 bg-brand pr-2 pl-4 text-on-brand lg:hidden print:hidden ${onBrand}`}
-      >
-        <Link to="/" className="flex-1" onClick={close}>
-          <ChurchMark tone="dark" />
-        </Link>
-        <button
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls={menuId}
-          onClick={() => setMenuOpen((open) => !open)}
-          className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-brand-soft"
-        >
-          <Icon name={menuOpen ? 'close' : 'menu'} />
-          <span className="sr-only">
-            {menuOpen ? 'Fechar o menu' : 'Abrir o menu'}
-          </span>
-        </button>
-      </header>
-      {menuOpen && (
-        <div
-          id={menuId}
-          className={`fixed inset-x-0 top-16 bottom-0 z-20 flex flex-col overflow-y-auto bg-brand text-on-brand lg:hidden ${onBrand}`}
-        >
-          <div className="flex-1 px-3 py-4">{navigation}</div>
-          <div className="border-t border-brand-line px-4 py-4">{who}</div>
-        </div>
+      {/* Celular: a barra de baixo e o "Mais", com o menu inteiro e a conta numa folha. */}
+      <BottomBar
+        user={user}
+        headquartersId={headquartersId}
+        onMore={() => setMoreOpen(true)}
+      />
+      {moreOpen && (
+        <BottomSheet title="Tudo" onClose={close}>
+          <ChurchMark />
+          {!pending && (
+            <Navigation
+              user={user}
+              headquartersId={headquartersId}
+              onNavigate={close}
+              grid
+            />
+          )}
+          {/* A conta num bloco marinho: o mesmo do menu lateral, com o foco dourado. */}
+          <div
+            className={`rounded-[18px] bg-brand p-4 text-on-brand ${onBrand}`}
+          >
+            {who}
+          </div>
+        </BottomSheet>
       )}
 
-      <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+      {/* Embaixo, espaço para a barra do celular não cobrir o fim da página. */}
+      <main className="min-w-0 px-4 pt-6 pb-[calc(112px+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:py-8">
         <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
@@ -117,14 +109,48 @@ function Navigation({
   user,
   headquartersId,
   onNavigate,
+  grid = false,
 }: {
   user: CurrentUser;
   headquartersId: string | null;
   onNavigate: () => void;
+  /** Na folha "Mais" do celular: grade de 3 com ícones coloridos (ADR 0032). */
+  grid?: boolean;
 }) {
   const { pathname } = useLocation();
   const items = navigationFor(user, headquartersId);
   const active = activeItem(items, pathname);
+
+  if (grid) {
+    return (
+      <nav aria-label="Principal">
+        <ul className="grid grid-cols-3 gap-2">
+          {items.map((item, index) => (
+            <li
+              key={item.to}
+              style={{ '--i': index } as React.CSSProperties}
+              className="motion-safe:animate-rise"
+            >
+              <Link
+                to={item.to}
+                viewTransition
+                onClick={onNavigate}
+                aria-current={item.to === active ? 'page' : undefined}
+                className="grid min-h-22 content-start justify-items-center gap-1.5 rounded-[16px] px-1 py-3 text-center text-[13px] leading-tight font-bold active:bg-track aria-[current=page]:bg-gold-tint"
+              >
+                <span
+                  className={`grid size-12 place-items-center rounded-2xl ${tintClass(tintFor(item.label))}`}
+                >
+                  <Icon name={item.icon} />
+                </span>
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
 
   return (
     <nav aria-label="Principal" className="grid gap-1">
@@ -134,6 +160,7 @@ function Navigation({
           <Link
             key={item.to}
             to={item.to}
+            viewTransition
             onClick={onNavigate}
             aria-current={current ? 'page' : undefined}
             className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${

@@ -777,11 +777,11 @@ test('H · Celular e identidade da igreja', async ({ page }) => {
       );
       expect(fits, `${path} rola para o lado no celular`).toBe(true);
     }
-    await page.getByRole('button', { name: 'Abrir o menu' }).click();
+    await page.getByRole('button', { name: 'Mais', exact: true }).click();
     await menu(page).filter({ hasText: 'Resumo financeiro' }).click();
     await expect(page).toHaveURL(/\/financeiro$/);
     await expect(
-      page.getByRole('button', { name: 'Abrir o menu' }),
+      page.getByRole('button', { name: 'Mais', exact: true }),
     ).toBeVisible();
   });
 });

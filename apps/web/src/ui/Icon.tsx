@@ -12,7 +12,12 @@ const PATHS: Record<
   | 'eyeOff'
   | 'search'
   | 'arrow'
-  | 'back',
+  | 'back'
+  | 'tag'
+  | 'dollar'
+  | 'minus'
+  | 'receipt'
+  | 'wallet',
   string[]
 > = {
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
@@ -56,6 +61,15 @@ const PATHS: Record<
   arrow: ['M5 12h14', 'M13 6l6 6-6 6'],
   back: ['M19 12H5', 'M11 6l-6 6 6 6'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
+  // Barra inferior e Cantina (ADR 0032): cardápio, vender, tirar do carrinho, caixa, receber.
+  tag: ['M3 12V4a1 1 0 011-1h8l9 9-9 9-9-9z', 'M8 8h.01'],
+  dollar: [
+    'M12 3v18',
+    'M16.5 7.5C15.9 6 14.2 5 12 5c-2.5 0-4.5 1.3-4.5 3.3 0 4.6 9.3 2.4 9.3 7.2 0 2-2 3.5-4.8 3.5-2.4 0-4.3-1.1-4.9-2.8',
+  ],
+  minus: ['M5 12h14'],
+  receipt: ['M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3z', 'M9 8h6', 'M9 12h6'],
+  wallet: ['M3 6h18v14H3z', 'M3 10h18', 'M16 15h2'],
   // Mostrar e ocultar a senha.
   eye: [
     'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z',

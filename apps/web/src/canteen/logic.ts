@@ -132,3 +132,44 @@ export function differenceText(cents: number): string {
 export function monthToDate(today: string): { from: string; to: string } {
   return { from: `${today.slice(0, 8)}01`, to: today };
 }
+
+// Busca sem caixa e sem acento: "pao" acha "Pão de queijo".
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+
+/** A busca em pílula do Vender (ADR 0032): parte do nome, sem caixa nem acento; vazia, devolve todos. */
+export function filterProducts<T extends { name: string }>(
+  products: readonly T[],
+  query: string,
+): T[] {
+  const wanted = fold(query);
+  return products.filter((p) => fold(p.name).includes(wanted));
+}
+
+/**
+ * O que vai no quadrado do produto sem foto (ADR 0032, item 6): as iniciais das duas primeiras palavras de verdade
+ * ("Pastel de carne" → "PC"; "de" não conta) ou, com uma palavra só, as duas primeiras letras ("Coxinha" → "CO").
+ */
+export function productInitials(name: string): string {
+  const words = name.split(/[\s-]+/).filter((w) => w.length > 2);
+  const [first, second] = words;
+  if (first && second) return `${first[0]}${second[0]}`.toUpperCase();
+  return (first ?? name.trim()).slice(0, 2).toUpperCase();
+}
+
+/** Mais de 30 dias devendo bloqueia o fiado novo (regra da igreja, ADR 0027, item 4). */
+export const OVERDUE_DAYS = 30;
+
+/** O selo de quem deve: a cor reforça, o texto diz (DESIGN.md, Never-Color-Alone). */
+export function debtBadge(
+  debtCents: number,
+  days: number,
+): { tone: 'peach' | 'alert'; text: string } {
+  return days > OVERDUE_DAYS
+    ? { tone: 'alert', text: 'Mais de 30 dias · fiado bloqueado' }
+    : { tone: 'peach', text: `Deve ${formatMoney(debtCents)}` };
+}

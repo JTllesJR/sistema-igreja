@@ -15,7 +15,10 @@ export type IconName =
   | 'clock'
   | 'calendar'
   | 'book'
-  | 'cup';
+  | 'cup'
+  | 'tag'
+  | 'dollar'
+  | 'plus';
 
 export interface NavItem {
   to: string;
@@ -205,4 +208,103 @@ export function activeItem(
       best === null || item.to.length > best.length ? item.to : best,
     null,
   );
+}
+
+/** O botão redondo do centro da barra inferior: um destino só ("Vender") ou uma escolha numa folha ("Lançar"). */
+export type CenterAction =
+  | { kind: 'link'; label: string; icon: IconName; to: string }
+  | { kind: 'sheet'; label: string; icon: IconName; options: NavItem[] };
+
+export interface BottomBar {
+  shortcuts: NavItem[];
+  center: CenterAction | null;
+}
+
+// Quais telas viram atalho na barra inferior, na ordem; o resto fica no "Mais". Só entra o que `navigationFor` já mostra.
+const SHORTCUT_PRIORITY = [
+  '/',
+  '/membros',
+  '/agenda',
+  '/financeiro',
+  '/financeiro/lancamentos',
+  '/ebd',
+  '/ebd/caixa',
+  '/cantina',
+  '/cantina/caixas',
+  '/congregacoes',
+];
+
+/**
+ * A barra inferior do celular (ADR 0032, item 3): até 3 atalhos com o botão do centro, 4 sem ele; o "Mais" (fixo, na casca)
+ * leva ao resto. O centro é a ação principal do papel. Como o menu, é conforto: a API continua barrando o que não pode.
+ */
+export function bottomBarFor(
+  user: CurrentUser,
+  headquartersId: string | null = null,
+): BottomBar {
+  // Com senha temporária a API só atende a troca de senha: nada de atalhos, só o "Mais" com a conta.
+  if (user.mustChangePassword) return { shortcuts: [], center: null };
+
+  if (isCanteenOnly(user)) {
+    return {
+      shortcuts: [
+        {
+          to: '/cantina',
+          label: 'Cantina',
+          icon: 'cup',
+          description: 'Painel da Cantina.',
+        },
+        {
+          to: '/cantina/fiado',
+          label: 'Fiado',
+          icon: 'users',
+          description: 'Quem deve e quanto.',
+        },
+        {
+          to: '/cantina/cardapio',
+          label: 'Cardápio',
+          icon: 'tag',
+          description: 'Produtos e preços.',
+        },
+      ],
+      center: hasPermissionAnywhere(user, 'canteen:sell')
+        ? {
+            kind: 'link',
+            label: 'Vender',
+            icon: 'dollar',
+            to: '/cantina/caixa',
+          }
+        : null,
+    };
+  }
+
+  const center: CenterAction | null = hasPermissionAnywhere(
+    user,
+    'finance:write',
+  )
+    ? {
+        kind: 'sheet',
+        label: 'Lançar',
+        icon: 'plus',
+        options: [
+          {
+            to: '/financeiro/lancamentos/entrada',
+            label: 'Entrada',
+            icon: 'plus',
+            description: 'Dízimo, oferta e outras receitas.',
+          },
+          {
+            to: '/financeiro/lancamentos/saida',
+            label: 'Saída',
+            icon: 'list',
+            description: 'Uma despesa paga.',
+          },
+        ],
+      }
+    : null;
+  const visible = navigationFor(user, headquartersId);
+  const shortcuts = SHORTCUT_PRIORITY.flatMap((to) =>
+    visible.filter((item) => item.to === to),
+  ).slice(0, center ? 3 : 4);
+  return { shortcuts, center };
 }

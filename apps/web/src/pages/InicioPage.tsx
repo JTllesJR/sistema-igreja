@@ -27,6 +27,8 @@ import { Icon } from '../ui/Icon';
 import { formatMoney } from '../ui/money';
 import { Notice } from '../ui/Notice';
 import { cardClass, fieldClass, secondaryButtonClass } from '../ui/styles';
+import { tintClass, tintFor } from '../ui/tint';
+import { useCountUp } from '../ui/useCountUp';
 
 /**
  * Tela inicial (fatia 3, refeita com a identidade do ADR 0023): saudação, os números do mês e, em duas colunas, o que pede
@@ -51,6 +53,14 @@ export function InicioPage() {
     <div className="space-y-6">
       <Hero user={user} />
 
+      {(has('finance') || has('members') || has('approvals')) && (
+        <Numbers
+          finance={has('finance')}
+          members={has('members')}
+          approvals={has('approvals')}
+        />
+      )}
+
       {user.name === null && (
         <Notice tone="warn">
           Você ainda não informou o seu nome.{' '}
@@ -66,14 +76,6 @@ export function InicioPage() {
           Sua conta ainda não tem nenhum papel com acesso a telas. Peça ao
           administrador da sua igreja para atribuir um.
         </Notice>
-      )}
-
-      {(has('finance') || has('members') || has('approvals')) && (
-        <Numbers
-          finance={has('finance')}
-          members={has('members')}
-          approvals={has('approvals')}
-        />
       )}
 
       <div className="grid items-start gap-6 xl:grid-cols-3">
@@ -105,7 +107,7 @@ function Hero({ user }: { user: CurrentUser }) {
   return (
     <section
       aria-labelledby="saudacao"
-      className="relative overflow-hidden rounded-2xl bg-brand px-6 py-7 text-on-brand sm:px-8"
+      className="relative overflow-hidden rounded-[26px] bg-brand px-6 pt-7 pb-16 text-on-brand sm:px-8"
       style={{
         backgroundImage:
           'radial-gradient(circle at 85% 50%, rgb(212 175 55 / 0.18), transparent 45%)',
@@ -124,7 +126,7 @@ function Hero({ user }: { user: CurrentUser }) {
         </p>
         <h1
           id="saudacao"
-          className="mt-1 text-2xl font-semibold text-white sm:text-3xl"
+          className="mt-1 text-[26px] font-extrabold tracking-tight text-white sm:text-3xl"
         >
           {greeting(now.getHours())}
           {first ? `, ${first}` : ''}
@@ -195,8 +197,9 @@ function Numbers({
   approvals: boolean;
 }) {
   return (
-    <section aria-label="Números do mês">
-      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+    // Os cartões sobem sobre a faixa marinha do Início (ADR 0032).
+    <section aria-label="Números do mês" className="relative -mt-16 px-3">
+      <dl className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-5">
         {finance && <FinanceNumbers />}
         {approvals && <PendingNumber />}
         {members && <MembersNumber />}
@@ -209,48 +212,78 @@ function Tile({
   label,
   value,
   icon,
+  format = String,
+  index,
 }: {
   label: string;
-  value: ReactNode;
+  /** O número conta até o valor; um texto ("…" carregando, "—" com erro) aparece como está. */
+  value: number | string;
   icon: Parameters<typeof Icon>[0]['name'];
+  format?: (value: number) => string;
+  index: number;
 }) {
   return (
     // Cada grupo da lista de definições tem só o rótulo e o valor (o HTML não permite outra coisa ali); o ícone vai DENTRO
     // do rótulo, escondido do leitor de tela.
-    <div className={`${cardClass} p-4`}>
-      <dt className="flex items-center gap-2 text-xs font-medium text-muted">
+    <div
+      style={{ '--i': index } as React.CSSProperties}
+      className="grid gap-1.5 rounded-[18px] bg-surface p-3.5 shadow-[0_6px_16px_-10px_rgb(14_26_51/0.35)] motion-safe:animate-rise"
+    >
+      <dt className="flex items-center gap-2 text-[13px] leading-tight font-semibold text-soft-ink">
         <span
           aria-hidden="true"
-          className="flex size-8 flex-none items-center justify-center rounded-full bg-gold-tint text-gold-ink"
+          className={`flex size-9 flex-none items-center justify-center rounded-xl ${tintClass(tintFor(label))}`}
         >
           <Icon name={icon} />
         </span>
-        {label}
+        <span>{label}</span>
       </dt>
-      <dd className="mt-2 truncate text-xl font-semibold">{value}</dd>
+      <dd className="-order-1 text-lg font-extrabold break-words sm:text-2xl tracking-tight tabular-nums">
+        {typeof value === 'number' ? (
+          <CountUp value={value} format={format} />
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   );
+}
+
+function CountUp({
+  value,
+  format,
+}: {
+  value: number;
+  format: (value: number) => string;
+}) {
+  return format(useCountUp(value));
 }
 
 function FinanceNumbers() {
   const dashboard = useDashboard({});
   const value = (cents: number | undefined) =>
-    dashboard.isError ? '—' : cents === undefined ? '…' : formatMoney(cents);
+    dashboard.isError ? '—' : (cents ?? '…');
   return (
     <>
       <Tile
         label="Saldo"
         icon="bank"
+        index={0}
+        format={formatMoney}
         value={value(dashboard.data?.totalBalanceCents)}
       />
       <Tile
         label="Receita do mês"
         icon="chart"
+        index={1}
+        format={formatMoney}
         value={value(dashboard.data?.totals.incomeCents)}
       />
       <Tile
         label="Despesa do mês"
         icon="list"
+        index={2}
+        format={formatMoney}
         value={value(dashboard.data?.totals.expenseCents)}
       />
     </>
@@ -266,6 +299,7 @@ function PendingNumber() {
     <Tile
       label="Aguardando a sede"
       icon="check"
+      index={3}
       value={approvals.isError ? '—' : (count ?? '…')}
     />
   );
@@ -277,6 +311,7 @@ function MembersNumber() {
     <Tile
       label="Membros ativos"
       icon="users"
+      index={4}
       value={stats.isError ? '—' : (stats.data?.totals.ACTIVE ?? '…')}
     />
   );

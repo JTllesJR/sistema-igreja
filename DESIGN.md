@@ -1,56 +1,86 @@
 ---
 name: Sistema de Igreja
-description: Interface administrativa calma e direta, em papel claro, para quem cuida da secretaria e das finanças da igreja.
+description: Interface viva e acolhedora, celular primeiro, com a marca do brasão, para a secretaria, a tesouraria e a equipe da Cantina.
 colors:
-  primary: '#10b981'
-  status-done-tint: '#d1fae5'
-  status-done-ink: '#065f46'
-  status-backend-tint: '#e0f2fe'
-  status-backend-ink: '#075985'
-  alert-red: '#ef4444'
-  caution-amber: '#f59e0b'
-  idle-gray: '#94a3b8'
+  brand: '#0e1a33'
+  brand-soft: '#1b2b4f'
+  brand-line: '#2a3b60'
+  on-brand: '#e2e8f0'
+  on-brand-muted: '#a3b1c6'
+  gold: '#d4af37'
+  gold-ink: '#8a6516'
+  gold-tint: '#faf3dc'
   ink: '#0f172a'
-  muted-ink: '#64748b'
   soft-ink: '#475569'
-  canvas: '#f8fafc'
+  muted-ink: '#64748b'
+  canvas: '#f3f5fa'
   surface: '#ffffff'
-  track: '#f1f5f9'
+  track: '#eceff5'
   hairline: '#e2e8f0'
+  control: '#94a3b8'
+  peach-tint: '#ffe8d6'
+  peach-ink: '#9a3412'
+  mint-tint: '#d9f7e6'
+  mint-ink: '#166534'
+  sky-tint: '#dcefff'
+  sky-ink: '#075985'
+  rose-tint: '#ffe1e7'
+  rose-ink: '#9f1239'
+  lemon-tint: '#fdf3c4'
+  lemon-ink: '#854d0e'
+  lilac-tint: '#ece8ff'
+  lilac-ink: '#5b21b6'
+  done-tint: '#d1fae5'
+  done-ink: '#065f46'
+  wait-tint: '#fef3c7'
+  wait-ink: '#92400e'
+  alert-tint: '#fee2e2'
+  alert-ink: '#991b1b'
+  info-tint: '#e0f2fe'
+  info-ink: '#075985'
 typography:
-  headline:
-    fontFamily: 'ui-sans-serif, system-ui, sans-serif'
-    fontSize: '1.25rem'
-    fontWeight: 600
-    lineHeight: 1.4
+  display:
+    fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: '1.625rem'
+    fontWeight: 800
+    lineHeight: 1.2
+    letterSpacing: '-0.02em'
   title:
-    fontFamily: 'ui-sans-serif, system-ui, sans-serif'
+    fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: '1.125rem'
-    fontWeight: 600
-    lineHeight: 1.556
+    fontWeight: 800
+    lineHeight: 1.4
+  row:
+    fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: '1rem'
+    fontWeight: 800
+    lineHeight: 1.35
   body:
-    fontFamily: 'ui-sans-serif, system-ui, sans-serif'
-    fontSize: '0.875rem'
+    fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: '0.9375rem'
     fontWeight: 400
-    lineHeight: 1.429
+    lineHeight: 1.5
   label:
-    fontFamily: 'ui-sans-serif, system-ui, sans-serif'
+    fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: '0.75rem'
-    fontWeight: 500
-    lineHeight: 1.333
+    fontWeight: 800
+    lineHeight: 1.3
+    letterSpacing: '0.02em'
   figure:
-    fontFamily: 'ui-sans-serif, system-ui, sans-serif'
+    fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: '1.5rem'
-    fontWeight: 600
-    lineHeight: 1.333
-  code:
-    fontFamily: 'ui-monospace, SFMono-Regular, monospace'
-    fontSize: '0.75rem'
-    fontWeight: 400
-    lineHeight: 1.333
+    fontWeight: 800
+    lineHeight: 1.2
+  church:
+    fontFamily: "'Cinzel Variable', Georgia, serif"
+    fontSize: '0.9375rem'
+    fontWeight: 700
+    lineHeight: 1.3
 rounded:
-  md: '8px'
-  xl: '12px'
+  sm: '8px'
+  md: '14px'
+  lg: '18px'
+  sheet: '26px'
   full: '9999px'
 spacing:
   xs: '8px'
@@ -58,192 +88,288 @@ spacing:
   md: '16px'
   lg: '20px'
   xl: '24px'
+motion:
+  ease-out: 'cubic-bezier(.2,.8,.2,1)'
+  spring: 'cubic-bezier(.34,1.56,.64,1)'
+  fast: '160ms'
+  base: '250ms'
+  slow: '350ms'
 components:
-  card:
+  block:
     backgroundColor: '{colors.surface}'
-    rounded: '{rounded.xl}'
-    padding: '20px'
-  status-badge-done:
-    backgroundColor: '{colors.status-done-tint}'
-    textColor: '{colors.status-done-ink}'
+    rounded: '{rounded.lg}'
+    padding: '12px'
+  selo:
     typography: '{typography.label}'
+    rounded: '{rounded.sm}'
+    padding: '4px 10px'
+  avatar:
+    size: '48px'
     rounded: '{rounded.full}'
-    padding: '2px 8px'
-  status-badge-backend:
-    backgroundColor: '{colors.status-backend-tint}'
-    textColor: '{colors.status-backend-ink}'
-    typography: '{typography.label}'
-    rounded: '{rounded.full}'
-    padding: '2px 8px'
-  status-badge-planned:
-    backgroundColor: '{colors.track}'
-    textColor: '{colors.soft-ink}'
-    typography: '{typography.label}'
-    rounded: '{rounded.full}'
-    padding: '2px 8px'
-  api-status-pill:
+  bottom-nav:
     backgroundColor: '{colors.surface}'
-    textColor: '{colors.ink}'
-    typography: '{typography.body}'
+    height: '76px'
+  center-action:
+    backgroundColor: '{colors.gold}'
+    textColor: '{colors.brand}'
+    size: '64px'
     rounded: '{rounded.full}'
-    padding: '6px 12px'
-  progress-track:
+  button-primary:
+    backgroundColor: '{colors.brand}'
+    textColor: '{colors.on-brand}'
+    rounded: '{rounded.md}'
+    height: '48px'
+  search-pill:
     backgroundColor: '{colors.track}'
     rounded: '{rounded.full}'
-    height: '12px'
-  progress-fill:
-    backgroundColor: '{colors.primary}'
-    rounded: '{rounded.full}'
-    height: '12px'
+    height: '48px'
 ---
 
 # Design System: Sistema de Igreja
 
 ## Overview
 
-**Creative North Star: "A Secretaria Organizada, com o brasão na porta"**
+**Creative North Star: "O pátio da igreja no domingo"**
 
-Uma mesa de secretaria bem arrumada: papel claro, cada coisa no seu lugar. O sistema existe para tarefas administrativas feitas por pessoas que nem sempre são técnicas, então o conteúdo trabalha a favor da leitura e da conferência. A **casca** (menu lateral, faixa da entrada, saudação do início) leva a identidade da igreja, tirada do brasão ([ADR 0023](docs/adr/0023-identidade-visual-e-nome-do-usuario.md)): o **marinho** do escudo como fundo e o **dourado** da moldura nos destaques. O conteúdo continua neutro, e a cor de estado (concluído, aguardando, alerta) aparece só quando carrega informação.
+Gente circulando, conversa, a cantina aberta: um lugar vivo e acolhedor, onde se sabe quem é quem. O sistema é usado
+sobretudo no **celular**, por um público **jovem**, e a equipe da Cantina **vende por ele**. Por isso a interface é colorida,
+de letra grande, com respostas visuais curtas a cada toque ([ADR 0032](docs/adr/0032-visual-vivo-e-barra-inferior.md)).
 
-A densidade é média e confortável: texto pequeno nos detalhes (14px), mas com respiro generoso entre blocos e linhas separadas por filetes finos, não por caixas. Os componentes são calmos e diretos: planos, de borda fina, com rótulos óbvios e nada que peça atenção sem necessidade. O sistema nasceu em modo **Operate** (tarefa e consulta), e a interface existente é pequena e ainda sem formulários nem tabelas; as decisões abaixo são as observadas no código atual.
+A **marca** continua a do brasão ([ADR 0023](docs/adr/0023-identidade-visual-e-nome-do-usuario.md)): o **marinho** do escudo
+nos botões principais, na faixa do início e no item ativo, e o **dourado** da moldura no botão central, nos destaques e no foco.
+A alegria entra pelas **cores de apoio** (pêssego, menta, céu, rosa, limão, lilás), em avatares, categorias, ícones e selos.
+O fundo continua **claro**, porque a tela é lida no sol, na porta da cantina.
 
-O visual **evita** a cara de painel de startup (gradientes, brilhos, cartões de métrica chamativos) e **não usa símbolos religiosos como decoração**. A exceção é o **brasão da igreja** (PRODUCT.md), que é a marca e aparece só como assinatura (menu, cabeçalho e entrada), sempre ao lado do nome; nunca como fundo, ícone de seção ou enfeite.
+O **movimento** é parte da personalidade, mas é pequeno e nunca atrapalha: a ação acontece na hora e a animação só
+acompanha. Quem pediu ao celular para reduzir o movimento vê tudo parado, e funcionando igual.
+
+O visual **evita** a cara de painel de startup (gradientes, brilhos, neon) e **não usa símbolos religiosos como decoração**. O
+brasão é a marca e aparece só como assinatura, ao lado do nome da igreja.
+
+O protótipo aprovado está em [`docs/prototipos/2026-11-25-novo-visual.html`](docs/prototipos/2026-11-25-novo-visual.html):
+quando houver dúvida de como algo deve parecer ou se mexer, ele é a referência.
 
 **Key Characteristics:**
 
-- Conteúdo em papel claro e quase monocromático; casca marinha com destaques dourados (a marca).
-- Cartões planos, sem sombra, delimitados por uma borda fina.
-- Cor sempre acompanhada de texto: o estado nunca depende só da cor.
-- Inter no texto (400, 500, 600); Cinzel, a letra de inscrição do brasão, só no nome da igreja e em títulos de destaque.
-- Layout de coluna única centralizada que vira duas colunas em telas médias.
+- Celular primeiro: barra inferior com botão central, letra grande, alvos de 44 px ou mais.
+- Fundo claro com blocos brancos de canto arredondado; cor de marca marinha e dourada; seis cores de apoio vivas.
+- Avatar colorido por inicial, selos coloridos que dizem o estado em palavras, resumo forte no topo das listas.
+- Microanimações curtas em CSS e View Transitions; `prefers-reduced-motion` desliga todas.
+- Cor nunca sozinha: todo estado tem texto.
 
 ## Colors
 
-Uma paleta fria e contida: cinza-azulado como base e um verde-esmeralda como única voz de "feito/saudável", com azul-céu para "intermediário" e vermelho e âmbar reservados a alerta.
+### Marca
 
-### Primary
+- **Marinho do Escudo** (#0e1a33, `brand`): botão principal, faixa do início, item ativo, barra do carrinho. Variações
+  `brand-soft` (#1b2b4f) e `brand-line` (#2a3b60, divisórias sobre o marinho).
+- **Texto sobre o marinho** (#e2e8f0, `on-brand`, ~14:1) e apoio (#a3b1c6, `on-brand-muted`, ~8:1).
+- **Dourado da Moldura** (#d4af37, `gold`): o botão central (com ícone e texto em marinho, ~8:1), o traço da aba ativa, o
+  botão "Cobrar", o contorno de foco e o nome da igreja sobre o marinho. **Nunca texto branco sobre o dourado.**
+- **Dourado Escuro** (#8a6516, `gold-ink`, ~5:1): dourado como texto sobre fundo claro. Tinta clara `gold-tint` (#faf3dc)
+  atrás do ícone ativo da barra inferior e dos botões secundários de marca.
 
-- **Verde Concluído** (#10b981): o preenchimento da barra de progresso e o ponto de "API e banco no ar". Sinaliza algo completo ou saudável; não é cor de marca.
+### Cores de apoio
 
-### Secondary
+Seis pares, sempre usados **juntos** (o fundo é a tinta clara e o texto ou ícone, o tom escuro da mesma família), o que garante
+o contraste AA:
 
-- **Azul Intermediário** (tinta #e0f2fe, texto #075985): o selo "Backend pronto", para o que está parcialmente entregue.
+| Par     | Tinta   | Texto   | Uso típico                        |
+| ------- | ------- | ------- | --------------------------------- |
+| Pêssego | #ffe8d6 | #9a3412 | Lanches; selo "Deve"              |
+| Menta   | #d9f7e6 | #166534 | Almoço; "Em dia", dinheiro, troco |
+| Céu     | #dcefff | #075985 | Bebidas; PIX                      |
+| Rosa    | #ffe1e7 | #9f1239 | Doces; aniversários               |
+| Limão   | #fdf3c4 | #854d0e | Petiscos; "Pagou parte"           |
+| Lilás   | #ece8ff | #5b21b6 | Cartão; agenda                    |
 
-### Tertiary
+O **avatar** tira o par do nome da pessoa (um hash simples), para a mesma pessoa ter sempre a mesma cor. A **categoria** do
+cardápio tem o seu par fixo.
 
-- **Vermelho de Alerta** (#ef4444): ponto de "API offline".
-- **Âmbar de Atenção** (#f59e0b): ponto de resposta inesperada ou banco fora.
+### Estado
 
-### Neutral
+Inalterados: concluído (`done`), aguardando (`wait`), alerta (`alert`), informação (`info`), cada um em tinta, texto e filete.
+Alerta forte (fiado bloqueado, erro) usa `alert-tint` com `alert-ink`.
 
-- **Tinta Profunda** (#0f172a): texto principal e títulos.
-- **Tinta Apagada** (#64748b): textos de apoio, legendas e ids.
-- **Tinta Suave** (#475569): texto do selo "Planejado".
-- **Papel de Fundo** (#f8fafc): fundo da página.
-- **Papel Branco** (#ffffff): cartões e cabeçalho.
-- **Trilho** (#f1f5f9): fundo de trilhos e do selo "Planejado".
-- **Filete** (#e2e8f0): bordas de cartões e divisórias de lista.
-- **Cinza Ocioso** (#94a3b8): ponto de "verificando", antes da primeira resposta.
-- **Verde Concluído, tinta e texto** (#d1fae5 e #065f46): o selo "Concluído".
+### Neutros
 
-### Marca (ADR 0023)
-
-- **Marinho do Escudo** (#0e1a33, `brand`): menu lateral, faixa da entrada, saudação do início, botões principais. Variações `brand-soft` (#1b2b4f, item ativo e passar o mouse) e `brand-line` (#2a3b60, divisórias sobre o marinho).
-- **Texto sobre o marinho** (#e2e8f0, `on-brand`, ~14:1) e apoio (#94a3b8, `on-brand-muted`, ~6:1).
-- **Dourado da Moldura** (#d4af37, `gold`): só SOBRE o marinho (~8:1): item ativo, nome da igreja, contorno de foco.
-- **Dourado Escuro** (#8a6516, `gold-ink`, ~5:1): quando o dourado é texto sobre fundo claro (links de canto, ícones dos números). Tinta clara `gold-tint` (#faf3dc) atrás dos ícones e no passar o mouse dos atalhos.
+- **Tinta Profunda** (#0f172a, `ink`): texto principal. **Tinta Suave** (#475569, `soft-ink`): texto de apoio, também sobre
+  `track`. **Tinta Apagada** (#64748b, `muted`): só sobre branco ou `canvas` (sobre `track` não chega a 4,5:1).
+- **Fundo** (#f3f5fa, `canvas`), **Branco** (#ffffff, `surface`), **Trilho** (#eceff5, `track`: busca, botões secundários,
+  segmentos), **Filete** (#e2e8f0, `hairline`), **Borda de campo** (#94a3b8, `control`).
 
 ### Named Rules
 
-**The Color-Is-Information Rule (no conteúdo).** Dentro das telas, a cor de estado só aparece para dizer algo (estado, progresso, alerta). A cor de marca fica na casca e em poucos destaques (ícones, links de canto, item ativo), nunca em superfícies grandes do conteúdo.
+**The Never-Color-Alone Rule.** Todo estado colorido vem com texto ("DEVE R$ 18,00", "FIADO BLOQUEADO", "Em dia"). Quem não
+distingue cores, ou está no sol com o celular, entende do mesmo jeito.
 
-**The Never-Color-Alone Rule.** Todo estado colorido vem com texto ("Concluído", "API offline"). Quem não distingue cores, ou está no sol com o celular, entende do mesmo jeito.
+**The Pair Rule.** Cor de apoio só aparece como par (tinta + texto da mesma família). Nada de texto branco sobre cor de apoio
+nem de cor de apoio como texto sobre branco.
+
+**The Brand-Stays-Navy Rule.** A ação principal é marinha ou dourada. Cores de apoio decoram e classificam; não viram botão.
 
 ## Typography
 
-**Display Font:** Cinzel (`font-display`), guardada no projeto (Fontsource): só o nome da igreja e títulos de destaque
-**Body Font:** Inter (`font-sans`), guardada no projeto (Fontsource)
-**Label/Mono Font:** `ui-monospace` só para identificadores como "UC-05"
+**Texto:** Inter (`font-sans`), guardada no projeto (Fontsource), pesos 400, 500, 600, 700 e 800.
+**Nome da igreja:** Cinzel (`font-display`), só no nome da igreja.
+**Mono:** `ui-monospace`, só para identificadores técnicos.
 
-**Character:** neutra e familiar, a que o aparelho de cada pessoa já usa, sem fonte externa para baixar. A hierarquia vem do peso (semibold) e do tamanho, não de fontes diferentes.
+A hierarquia vem do **peso** e do tamanho: títulos e valores em 800, com espaçamento levemente fechado (-0,02em). Números
+sempre com `tabular-nums`.
 
 ### Hierarchy
 
-- **Headline** (600, 1.25rem/20px, 1.4): o nome do sistema no cabeçalho.
-- **Title** (600, 1.125rem/18px, 1.556): título do cartão-resumo.
-- **Body** (400, 0.875rem/14px, 1.429): itens de lista, textos de apoio e o estado da API.
-- **Label** (500, 0.75rem/12px, 1.333): selos de status.
-- **Figure** (600, 1.5rem/24px, 1.333): números do resumo.
-- **Code** (400, 0.75rem/12px): ids de caso de uso.
-
-### Named Rules
-
-**The System-Font Rule.** Sem fonte web: a tela carrega na hora e respeita o aparelho. Introduzir uma fonte exige um motivo de produto, não de gosto.
+- **Display** (800, 26px): título da tela ("Vender", "Fiado"), resumo do topo ("Em aberto (7)").
+- **Title** (800, 18px): título de seção ("Vendas de hoje").
+- **Row** (800, 16px): nome na linha de lista, preço no cartão de produto.
+- **Body** (400–600, 15px): texto corrido, apoio das linhas (13–14px em `soft-ink`).
+- **Label** (800, 12px, maiúsculas): selos.
+- **Figure** (800, 20–24px): totais e números do início; o total da barra do carrinho em 22px.
 
 ## Layout
 
-Coluna centralizada de largura máxima de 1024px (`max-w-5xl`), com margens laterais de 16px. O conteúdo é uma pilha vertical com 24px entre blocos; abaixo disso vira grade de duas colunas a partir de 768px, com 16px de vão. Os totais do resumo ficam em 2 colunas no celular e 4 a partir de 640px. O ritmo usa múltiplos de 4: 8, 12, 16, 20 e 24px. Cartões têm 20px de respiro interno e linhas de lista, 8px de respiro vertical. A leitura de texto corrido é curta; não há medida de linha a controlar ainda.
+**Celular primeiro.** Abaixo de 1024px (`lg`), a tela é uma coluna com 12–16px de margem lateral, um **cabeçalho grudado no topo**
+(título, busca em pílula, abas) com fundo levemente translúcido, e a **barra inferior** fixa. O conteúdo reserva espaço no fim
+para não ficar atrás dela (e da barra do carrinho, na tela de vender).
+
+**Computador** (1024px ou mais): o menu lateral marinho continua e a barra inferior some; o conteúdo fica numa coluna de até
+1024px, com as mesmas peças.
+
+O ritmo usa múltiplos de 4. Blocos têm 12px de respiro interno e 8px entre si nas listas.
+
+**Nada pede rolagem lateral a 320px.** A grade de produtos usa `repeat(auto-fill, minmax(88px, 1fr))`: 3 colunas num celular
+comum, 2 nos menores. Abas roláveis rolam dentro de si, nunca a página.
 
 ## Elevation & Depth
 
-O sistema é **plano por padrão**: nenhuma sombra. A separação vem de tonalidade (fundo cinza-azulado atrás de cartões brancos) e de filetes de 1px. Não há estados elevados, pois ainda não existem menus, diálogos nem interações.
+Blocos brancos sobre o fundo azulado já separam o conteúdo; a sombra entra **só onde há motivo**:
 
-### Named Rules
+- **O que flutua:** folha de baixo, aviso, barra do carrinho, botão central (sombra média, puxada para o marinho).
+- **Cartões de número do início:** sombra suave, porque sobem sobre a faixa marinha.
+- **Cartão de produto:** sombra de 1–2px, para parecer tocável.
 
-**The Flat-By-Default Rule.** Superfícies não têm sombra em repouso. Uma sombra só entra quando algo realmente flutua sobre o conteúdo (menu, diálogo), nunca como enfeite de cartão.
+Linhas de lista, campos e botões não têm sombra.
 
 ## Shapes
 
-Cantos suaves e consistentes: **12px** (`rounded-xl`) nos cartões, **pílula completa** em selos, no indicador da API e na barra de progresso, e **círculo** no ponto de status (10px). Bordas sempre de 1px em cinza-azulado claro. Nada de formas assimétricas, recortes ou ornamentos.
+- **18px** (`rounded-lg` do sistema): blocos de lista, cartões, cartão de produto (o quadrado da foto, 13px dentro dele).
+- **14px:** botões e opções de pagamento.
+- **26px:** topo da folha de baixo.
+- **Pílula:** busca, segmentos, botões de valor rápido, contador de quantidade.
+- **Círculo:** avatar (48px), botão central (64px), botões de ícone (44px).
+- **8px:** selos (retângulo arredondado, como etiqueta).
+
+## Motion
+
+Curta, nunca no caminho. Feita em CSS (`@keyframes`, `transition`) e na View Transitions API. **Nenhuma biblioteca.**
+
+| Onde                          | O que                                                              | Duração e curva             |
+| ----------------------------- | ------------------------------------------------------------------ | --------------------------- |
+| Toque em produto              | afunda (0,92) e volta; "+1" sobe e some; contador aparece com mola | ≤ 320ms, `spring`           |
+| Total do carrinho             | salta (1,14) quando muda                                           | 300ms, `spring`             |
+| Abas                          | traço dourado desliza até a aba                                    | 250ms, `ease-out`           |
+| Item da barra inferior        | pílula dourada clara se abre atrás do ícone ativo                  | 250ms, `ease-out`           |
+| Troca de tela                 | sai esmaecendo, entra deslizando 28px da direita                   | 160ms / 240ms               |
+| Folha de baixo                | sobe de baixo; fundo escurece                                      | 280ms, `ease-out`           |
+| Aviso de sucesso              | desce do topo com mola; o check se desenha                         | 350ms                       |
+| Listas                        | linhas entram subindo 10px, em cascata de 35ms (no máximo 8)       | 350ms                       |
+| Linha que sai (fiado quitado) | desliza para a direita e some                                      | 300ms                       |
+| Números do início             | contam de 0 até o valor                                            | 600ms                       |
+| Carregando                    | esqueleto com brilho                                               | enquanto a API não responde |
+
+### Named Rules
+
+**The Action-First Rule.** A ação acontece antes da animação: a venda grava, o carrinho limpa e a tela fica livre na hora.
+Nenhum botão espera uma animação terminar, e nenhuma animação bloqueia um toque.
+
+**The Reduced-Motion Rule.** `@media (prefers-reduced-motion: reduce)` zera animações e transições num bloco só do
+`index.css`; a troca de tela não chama a View Transitions. O "+1" não é criado. O estado final aparece direto.
+
+**The Progressive Rule.** Navegador sem View Transitions troca a tela sem efeito. Nada depende da animação para funcionar.
 
 ## Components
 
-### Cartão
+### Barra inferior (celular)
 
-Contêiner branco, canto de 12px, borda de 1px (Filete), 20px de respiro interno, sem sombra. Contém um título e conteúdo; cada módulo do sistema é um cartão.
+Branca, 76px, com filete no topo. Até cinco lugares: atalhos (ícone 24px e rótulo 11px; o ativo em marinho 800 com uma
+pílula `gold-tint` atrás do ícone), o **botão central** e o **"Mais"** sempre por último.
 
-### Selo de status
+- **Botão central:** círculo dourado de 64px, saltado 26px acima da barra, com anel branco; ícone e rótulo em marinho. É a
+  ação principal do papel: "Vender" (`canteen:sell`) ou "Lançar" (`finance:write`). Na tela dele, inverte (marinho com
+  dourado). Quem não tem ação principal fica sem ele.
+- **Atalhos:** 3 com botão central, 4 sem; vêm da navegação do papel (ADR 0032, item 3).
+- **"Mais":** abre a folha de baixo com todas as telas em grade de 3 colunas (ícone em par de apoio, 48px), Minha conta e Sair.
 
-Pílula de 12px em peso médio, com 2px/8px de respiro e cor de tinta suave com texto escuro da mesma família: verde para "Concluído", azul para "Backend pronto", cinza para "Planejado". Não encolhe e não quebra linha.
+### Folha de baixo
 
-### Indicador de estado da API
+Branca, topo de 26px, alça cinza, título 20px 800 e botão de fechar (44px). Fecha no X, no fundo escurecido e no Esc; devolve o
+foco a quem a abriu. Usada para cobrar, escolher cliente, receber pagamento e o "Mais".
 
-Pílula branca com borda fina no cabeçalho: um ponto de 10px colorido (verde, âmbar, vermelho ou cinza) e um texto explicando o estado e a ação ("API offline (rode pnpm dev)"). Anunciado a leitores de tela como `status`.
+### Busca em pílula
 
-### Barra de progresso
+48px, fundo `track`, ícone de lupa, texto 16px (não dá zoom no iPhone). Foco com anel dourado de 3px.
 
-Trilho de 12px em pílula (Trilho), preenchimento em Verde Concluído, com papel de `progressbar` e valor numérico acessível.
+### Abas
 
-### Lista com filetes
+Texto 700 em `muted`; a ativa em `ink` com um traço dourado de 3px que desliza. Roláveis na horizontal quando não cabem.
 
-Itens separados por uma linha de 1px; id em mono pequeno e cinza, título à esquerda e selo à direita, alinhados ao topo. Sem zebra.
+### Cartão de produto
 
-### Navegação, campos e botões
+Bloco branco de 18px: quadrado da foto (ou, sem foto, **as iniciais em 800 na cor da categoria**), preço em 16px 800 e nome em
+13px 600 (até duas linhas). Com o produto no carrinho: contador marinho com número dourado no canto direito e botão "−"
+(alvo de 44px) no esquerdo.
 
-**Navegação:** no computador, menu lateral de 248px em fundo Trilho, com itens de 44px (ícone e texto, peso médio); o ativo ganha fundo branco, borda de filete e tinta profunda, os demais ficam em Tinta Suave. No celular, barra branca de 56px no topo com o botão de menu, que abre o mesmo menu por cima do conteúdo. **Sobre o Trilho, texto de apoio usa Tinta Suave (#475569), nunca a Tinta Apagada (#64748b), que ali dá só 4,3:1** (abaixo do WCAG AA). Os tokens estão em `apps/web/src/index.css`.
+### Barra do carrinho
 
-**Campos:** rótulo SEMPRE visível acima (14px, peso médio), nunca só placeholder. Altura de 44px, canto de 8px, borda de 1px em cinza médio (#94a3b8, mais forte que o filete dos cartões, para o campo ser percebido) e texto de 16px. Foco com contorno de 2px na tinta profunda.
+Acima da barra inferior: "N itens", total em 22px 800 e botão dourado "Cobrar". Vazia, fica em `track` com "Toque num
+produto"; com itens, vira marinha com sombra.
 
-**Botão principal:** 44px de altura, largura total em formulários, fundo na tinta profunda (#0f172a), texto branco, canto de 8px. Desativado fica com 60% de opacidade e cursor de bloqueio.
+### Linha de lista com avatar
 
-**Botão secundário:** mesmo tamanho, fundo branco, borda cinza média e texto na tinta profunda.
+Bloco branco: avatar de 48px (par de apoio pelo nome, iniciais em 800), nome em 16px 800, apoio em 13px `soft-ink`, valor à
+direita em 17px 800. Abaixo, os **selos**. Tocar abre ações na própria linha (ex.: "Receber", "Ver compras").
 
-**Mensagem de erro:** faixa com fundo vermelho muito claro, borda vermelha clara e texto vermelho-escuro, no topo do formulário, com `role="alert"`; diz o que aconteceu e o que fazer, nunca só a cor.
+### Selo
+
+Retângulo de 8px, texto 12px 800 em maiúsculas, par de apoio ou de estado. Diz o estado em palavras: "DEVE R$ 18,00",
+"PAGOU R$ 10,00 · FALTA R$ 2,00", "MAIS DE 30 DIAS · FIADO BLOQUEADO".
+
+### Resumo do topo
+
+Título display com contagem ("Em aberto (7)") e uma linha 700 em `soft-ink` com o total. Um ponto vermelho pode acompanhar,
+nunca sozinho.
+
+### Aviso (toast)
+
+Marinho, 18px, desce do topo; círculo dourado com check desenhado; título 800 e uma linha de apoio. `role="status"`, some
+sozinho em ~2,5s.
+
+### Campos e botões
+
+**Campos:** rótulo SEMPRE visível acima, altura 48px no celular (44 no computador), canto de 14px, borda de 1px `control`,
+texto 16px. Foco com anel dourado.
+
+**Botão principal:** marinho com texto `on-brand`, 48px, canto de 14px, 800. **Botão de ação de venda:** dourado com texto
+marinho. **Secundário:** `track` com texto `ink`. Desativado: 45% de opacidade e cursor de bloqueio.
+
+**Mensagem de erro:** faixa `alert-tint` com texto `alert-ink`, `role="alert"`, dizendo o que aconteceu e o que fazer.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** manter a base em Papel de Fundo (#f8fafc) com cartões brancos de canto de 12px e borda de 1px.
-- **Do** acompanhar toda cor de estado com texto explícito.
-- **Do** usar só os pesos 400, 500 e 600 da fonte do sistema.
-- **Do** separar conteúdo com filetes e espaço, em múltiplos de 4px.
-- **Do** escrever mensagens e rótulos em português simples, dizendo o que fazer.
+- **Do** pensar primeiro no celular, com o polegar: ação principal embaixo, alvos de 44px ou mais.
+- **Do** usar as cores de apoio em par (tinta + texto escuro da mesma família).
+- **Do** acompanhar toda cor de estado com texto.
+- **Do** fazer a ação na hora e deixar a animação só acompanhar.
+- **Do** testar com "reduzir movimento" ligado e a 320px de largura.
+- **Do** escrever rótulos em português simples, dizendo o que fazer.
 
 ### Don't:
 
-- **Don't** usar gradientes, brilhos ou cartões de métrica chamativos: nada de cara de painel de startup.
-- **Don't** usar símbolos religiosos (cruzes, pombas, vitrais) como decoração. O brasão da igreja é marca, não decoração: só no `ChurchMark`.
-- **Don't** colocar sombra em cartões em repouso.
-- **Don't** usar cor como o único indicador de estado.
-- **Don't** introduzir uma cor de marca ou fonte web sem que a igreja defina a paleta (o brasão existe; as cores de marca, ainda não).
+- **Don't** usar gradientes, brilhos ou neon: vivo não é chamativo.
+- **Don't** usar texto branco sobre dourado ou sobre cor de apoio.
+- **Don't** animar algo que atrase uma venda ou bloqueie um toque, nem passar de ~350ms (exceto a contagem do início).
+- **Don't** trazer biblioteca de animação ou de componentes sem justificar na ADR 0008.
+- **Don't** usar símbolos religiosos como decoração. O brasão é marca: só no `ChurchMark`.
+- **Don't** usar cor como único indicador de estado.

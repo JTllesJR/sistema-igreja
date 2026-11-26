@@ -4,7 +4,12 @@ import { ApiError } from '../auth/http';
 import { hasPermission } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
 import { CanteenHeader } from '../canteen/CanteenHeader';
-import { METHOD_LABELS, daysBetween, parseMoneyOrZero } from '../canteen/logic';
+import {
+  METHOD_LABELS,
+  daysBetween,
+  debtBadge,
+  parseMoneyOrZero,
+} from '../canteen/logic';
 import {
   useCanteenCongregation,
   useCanteenMutations,
@@ -26,14 +31,13 @@ import {
   secondaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
+import { tintClass, tintFor } from '../ui/tint';
+import { initials } from '../users/logic';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError
     ? error.message
     : 'Não foi possível concluir. Tente novamente.';
-
-/** A regra da igreja (ADR 0027, item 4): mais de 30 dias em aberto barra fiado novo. */
-const OVERDUE_DAYS = 30;
 
 /** CAN-09 e CAN-10: quem deve, desde quando, o limite da congregação e o recebimento. Dado sensível: leitura auditada. */
 export function CantinaFiadoPage() {
@@ -72,23 +76,40 @@ export function CantinaFiadoPage() {
               canEdit={can('canteen:manage')}
               onSaved={setDone}
             />
-            <section aria-labelledby="devedores" className={cardClass}>
-              <h2 id="devedores" className="text-lg font-semibold">
-                Quem deve
-              </h2>
+            <section aria-labelledby="devedores" className="space-y-3">
+              {/* O resumo forte no topo: quantos devem e quanto, de uma vez (ADR 0032). */}
+              <div>
+                <h2
+                  id="devedores"
+                  className="text-[26px] font-extrabold tracking-tight"
+                >
+                  Quem deve ({debtors.data.debtors.length})
+                </h2>
+                <p className="font-bold text-soft-ink">
+                  Total:{' '}
+                  {formatMoney(
+                    debtors.data.debtors.reduce(
+                      (sum, d) => sum + d.debtCents,
+                      0,
+                    ),
+                  )}
+                </p>
+              </div>
               {debtors.data.debtors.length === 0 ? (
-                <p className="mt-2 text-sm text-soft-ink">
+                <p className="text-sm text-soft-ink">
                   Ninguém deve na Cantina.
                 </p>
               ) : (
-                <ul
-                  aria-label="Quem deve"
-                  className="mt-2 divide-y divide-hairline"
-                >
-                  {debtors.data.debtors.map((d) => {
+                <ul aria-label="Quem deve" className="grid gap-2">
+                  {debtors.data.debtors.map((d, index) => {
                     const days = daysBetween(d.oldestOpenDate, date);
+                    const badge = debtBadge(d.debtCents, days);
                     return (
-                      <li key={d.memberId}>
+                      <li
+                        key={d.memberId}
+                        style={{ '--i': index } as React.CSSProperties}
+                        className="rounded-[18px] bg-surface p-3 motion-safe:animate-rise"
+                      >
                         <button
                           type="button"
                           aria-expanded={selected === d.memberId}
@@ -97,26 +118,30 @@ export function CantinaFiadoPage() {
                               selected === d.memberId ? null : d.memberId,
                             )
                           }
-                          className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 py-2 text-left"
+                          className="grid min-h-12 w-full grid-cols-[48px_1fr_auto] items-center gap-3 text-left"
                         >
-                          <span>
-                            <span className="block font-medium">
+                          <span
+                            aria-hidden="true"
+                            className={`grid size-12 place-items-center rounded-full text-[17px] font-extrabold ${tintClass(tintFor(d.fullName))}`}
+                          >
+                            {initials(d.fullName)}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-base font-extrabold">
                               {d.fullName}
                             </span>
-                            <span className="text-xs text-muted">
+                            <span className="text-[13px] text-soft-ink">
                               desde {brDate(d.oldestOpenDate)} ({days}{' '}
                               {days === 1 ? 'dia' : 'dias'})
                             </span>
                           </span>
-                          <span className="flex items-center gap-2">
-                            {days > OVERDUE_DAYS && (
-                              <Badge tone="alert">Mais de um mês</Badge>
-                            )}
-                            <span className="font-semibold tabular-nums">
-                              {formatMoney(d.debtCents)}
-                            </span>
+                          <span className="text-[17px] font-extrabold tabular-nums">
+                            {formatMoney(d.debtCents)}
                           </span>
                         </button>
+                        <div className="mt-2 pl-15">
+                          <Badge tone={badge.tone}>{badge.text}</Badge>
+                        </div>
                       </li>
                     );
                   })}

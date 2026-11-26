@@ -45,7 +45,7 @@ export async function loginAs(page: Page, run: RunData, person: Person) {
   await expect(
     page
       .getByRole('button', { name: 'Sair' })
-      .or(page.getByRole('button', { name: 'Abrir o menu' })),
+      .or(page.getByRole('button', { name: 'Mais', exact: true })),
   ).toBeVisible();
 }
 

@@ -42,9 +42,10 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0026](adr/0026-usuario-ligado-ao-membro.md) | Usuário ligado ao membro: opcional, garantido pelo banco, sem dependência entre os módulos | aceita |
 | [0027](adr/0027-modulo-canteen-cantina.md) | Módulo Cantina: caixa próprio, baixa manual de estoque, fiado com prazo de um mês e papel só da Cantina, celular primeiro | aceita |
 | [0028](adr/0028-homologacao-na-rede-de-casa.md) | Homologação na rede de casa: `pnpm homologacao`, banco próprio, sem hospedar | aceita |
+| [0030](adr/0030-tutorial-de-primeiro-acesso.md) | Tutorial de primeiro acesso: cartões por papel padrão, "já viu" guardado no servidor, rever em Minha conta | aceita |
 | [0029](adr/0029-armazenamento-de-arquivos-no-banco.md) | Arquivos no PostgreSQL (`bytea`) atrás da porta `FileStorage`; foto de perfil primeiro, recortada no navegador | aceita |
 | [0031](adr/0031-importacao-por-planilha.md) | Importação por planilha Excel: lida no navegador, prévia linha a linha, tudo ou nada; membros primeiro | aceita |
-| [0030](adr/0030-tutorial-de-primeiro-acesso.md) | Tutorial de primeiro acesso: cartões por papel padrão, "já viu" guardado no servidor, rever em Minha conta | aceita |
+| [0032](adr/0032-visual-vivo-e-barra-inferior.md) | Visual vivo, celular primeiro: cores de apoio, barra inferior com ação central, animação curta em CSS | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,

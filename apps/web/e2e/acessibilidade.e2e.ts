@@ -24,6 +24,11 @@ async function audit(page: Page, where: string) {
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   // Espera os "Carregando…" sumirem: auditar o esqueleto não diria nada da tela de verdade.
   await expect(page.getByText(/^Carregando/)).toHaveCount(0);
+  // Espera as animações de entrada (ADR 0032) acabarem: no meio de um esmaecimento a cor ainda está misturada com o fundo
+  // e o axe mediria um contraste que ninguém vê parado. O que conta é a tela em repouso.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running'),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG)
     .analyze();

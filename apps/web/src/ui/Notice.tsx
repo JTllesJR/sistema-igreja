@@ -20,16 +20,17 @@ export function Notice({
   return (
     <div
       role={tone === 'danger' ? 'alert' : undefined}
-      className={`rounded-lg border px-3 py-2 text-sm ${TONES[tone]}`}
+      className={`rounded-[14px] border px-3.5 py-2.5 text-sm font-medium ${TONES[tone]}`}
     >
       {children}
     </div>
   );
 }
 
-/** Selo de situação: pílula com texto (nunca só a cor). */
+/** Selo de situação (DESIGN.md, ADR 0032): etiqueta em maiúsculas que diz o estado em palavras (nunca só a cor). */
 const BADGES = {
   neutral: 'bg-track text-soft-ink',
+  peach: 'bg-peach-tint text-peach-ink',
   done: 'bg-done-tint text-done-ink',
   wait: 'bg-wait-tint text-wait-ink',
   alert: 'bg-alert-tint text-alert-ink',
@@ -45,7 +46,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${BADGES[tone]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-extrabold tracking-wide uppercase ${BADGES[tone]}`}
     >
       {children}
     </span>

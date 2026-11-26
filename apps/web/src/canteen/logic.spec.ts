@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   cartTotal,
   changeCart,
+  debtBadge,
+  filterProducts,
+  productInitials,
   changeFor,
   daysBetween,
   differenceText,
@@ -13,6 +16,7 @@ import {
   parseMoneyOrZero,
   parseQuantity,
 } from './logic';
+import { formatMoney } from '../ui/money';
 
 const user = (...permissions: string[][]): CurrentUser =>
   ({
@@ -105,6 +109,49 @@ describe('fechamento', () => {
     expect(monthToDate('2026-11-04')).toEqual({
       from: '2026-11-01',
       to: '2026-11-04',
+    });
+  });
+});
+
+describe('filterProducts (busca do Vender)', () => {
+  const products = [
+    { name: 'Coxinha' },
+    { name: 'Pão de queijo' },
+    { name: 'Refrigerante lata' },
+  ];
+  it('acha por parte do nome, sem caixa e sem acento', () => {
+    expect(filterProducts(products, 'coxi')).toEqual([{ name: 'Coxinha' }]);
+    expect(filterProducts(products, 'PAO')).toEqual([
+      { name: 'Pão de queijo' },
+    ]);
+  });
+  it('busca vazia (ou só espaços) devolve todos', () => {
+    expect(filterProducts(products, '  ')).toEqual(products);
+  });
+});
+
+describe('productInitials (quadrado do produto sem foto)', () => {
+  it('duas palavras de verdade dão as duas iniciais', () => {
+    expect(productInitials('Pastel de carne')).toBe('PC');
+    expect(productInitials('Cachorro-quente')).toBe('CQ');
+  });
+  it('uma palavra só dá as duas primeiras letras', () => {
+    expect(productInitials('Coxinha')).toBe('CO');
+    expect(productInitials('Pé')).toBe('PÉ');
+  });
+});
+
+describe('debtBadge (selo de quem deve)', () => {
+  it('até 30 dias: diz quanto deve', () => {
+    expect(debtBadge(1800, 30)).toEqual({
+      tone: 'peach',
+      text: `Deve ${formatMoney(1800)}`,
+    });
+  });
+  it('mais de 30 dias: fiado bloqueado (regra da igreja, ADR 0027)', () => {
+    expect(debtBadge(1800, 31)).toEqual({
+      tone: 'alert',
+      text: 'Mais de 30 dias · fiado bloqueado',
     });
   });
 });

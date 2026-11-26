@@ -1,0 +1,713 @@
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Novo Visual do Sistema</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@600;700&display=swap">
+<style>
+/* Layout: notas à esquerda e o celular à direita no computador; no celular, só o aparelho, com os controles em cima.
+   Visual único e claro de propósito (o sistema real é claro, para ler no sol da cantina). */
+:root {
+  --brand: #0e1a33; --brand-soft: #1b2b4f; --on-brand: #e2e8f0; --on-brand-muted: #a3b1c6;
+  --gold: #d4af37; --gold-ink: #8a6516; --gold-tint: #faf3dc;
+  --ink: #0f172a; --soft: #475569; --muted: #64748b;
+  --canvas: #f3f5fa; --surface: #ffffff; --track: #eceff5; --line: #e2e8f0;
+  /* Cores de apoio: tinta clara + texto escuro da mesma família (sempre AA). */
+  --peach-t: #ffe8d6; --peach-k: #9a3412;
+  --mint-t: #d9f7e6;  --mint-k: #166534;
+  --sky-t: #dcefff;   --sky-k: #075985;
+  --rose-t: #ffe1e7;  --rose-k: #9f1239;
+  --lemon-t: #fdf3c4; --lemon-k: #854d0e;
+  --lilac-t: #ece8ff; --lilac-k: #5b21b6;
+  --alert-t: #fee2e2; --alert-k: #991b1b;
+  --font: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --display: 'Cinzel', Georgia, serif;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 15px;
+  font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 10px; }
+svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- Página do protótipo ---------- */
+.page {
+  display: grid; grid-template-columns: minmax(0, 380px) auto; gap: 40px; justify-content: center; align-items: start;
+  padding-block: 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.notes { display: grid; gap: 20px; min-width: 0; position: sticky; top: 24px; }
+.notes h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.notes p { margin: 0; color: var(--soft); line-height: 1.5; }
+.ctl { display: grid; gap: 8px; }
+.ctl-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+.seg { display: flex; background: var(--track); border-radius: 999px; padding: 4px; gap: 4px; }
+.seg button { flex: 1; min-height: 44px; border-radius: 999px; font-weight: 600; color: var(--soft); transition: background .2s, color .2s, box-shadow .2s; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(15 23 42 / .12); }
+.watch { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.watch li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; line-height: 1.45; color: var(--soft); font-size: 14px; }
+.watch b { color: var(--ink); }
+.watch .n { width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: var(--gold); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.fine { font-size: 13px; color: var(--muted); }
+
+/* ---------- O aparelho ---------- */
+.phone {
+  position: relative; width: 390px; height: 780px; background: var(--canvas); border-radius: 40px; overflow: hidden;
+  box-shadow: 0 0 0 10px #0b1220, 0 30px 60px -20px rgb(14 26 51 / .45); display: flex; flex-direction: column;
+}
+#screen { flex: 1; overflow-y: auto; overflow-x: hidden; view-transition-name: tela; padding-bottom: 96px; scrollbar-width: none; }
+#screen.has-cart { padding-bottom: 190px; }
+
+@media (max-width: 760px) {
+  .page { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 12px; }
+  .notes { position: static; gap: 12px; }
+  .notes h1 { font-size: 22px; }
+  .notes .intro, .watch, .fine { display: none; }
+  .ctls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .phone { width: 100%; height: max(560px, calc(100dvh - 150px)); border-radius: 24px; box-shadow: 0 0 0 1px var(--line); }
+}
+
+/* ---------- Cabeçalhos ---------- */
+.top { position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--canvas) 88%, transparent); backdrop-filter: blur(10px); padding: 16px 16px 8px; display: grid; gap: 12px; }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+.pill-search { display: flex; align-items: center; gap: 8px; background: var(--track); border-radius: 999px; padding: 0 16px; min-height: 48px; }
+.pill-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; }
+.pill-search input::placeholder { color: var(--muted); }
+.pill-search:focus-within { box-shadow: 0 0 0 3px var(--gold); }
+.chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-weight: 700; color: var(--brand); background: var(--gold-tint); }
+.chip-btn.set { background: var(--brand); color: var(--on-brand); }
+
+/* Abas com sublinhado que desliza */
+.tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.tabs button { flex: none; min-height: 44px; padding: 0 12px; font-weight: 700; color: var(--muted); transition: color .2s; }
+.tabs button[aria-selected="true"] { color: var(--ink); }
+.tab-ink { position: absolute; bottom: 4px; height: 3px; border-radius: 3px; background: var(--gold); transition: left .25s var(--ease-out), width .25s var(--ease-out); }
+
+/* ---------- Grade de produtos ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; padding: 4px 16px 16px; }
+.prod-wrap { position: relative; }
+.prod { width: 100%; text-align: left; display: grid; gap: 4px; padding: 6px; border-radius: 18px; background: var(--surface); box-shadow: 0 1px 2px rgb(15 23 42 / .06); transition: transform .12s; }
+.prod:active { transform: scale(.96); }
+.ph { aspect-ratio: 1; max-width: 100%; border-radius: 13px; background: var(--t); color: var(--k); display: grid; place-items: center; font-weight: 800; font-size: 24px; letter-spacing: -.02em; }
+.price { font-weight: 800; font-size: 16px; padding: 2px 4px 0; }
+.pname { font-weight: 600; font-size: 13px; color: var(--soft); padding: 0 4px 4px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+.qty { position: absolute; top: 0; right: 0; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; background: var(--brand); color: var(--gold); font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--canvas); pointer-events: none; }
+.minus { position: absolute; top: 0; left: 0; width: 44px; height: 44px; display: grid; place-items: center; }
+.minus span { width: 30px; height: 30px; border-radius: 50%; background: var(--surface); color: var(--ink); display: grid; place-items: center; box-shadow: 0 1px 4px rgb(15 23 42 / .25); }
+.minus svg.i { width: 18px; height: 18px; stroke-width: 2.6; }
+.pop { animation: pop .32s var(--spring); }
+@keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(.92); } 100% { transform: scale(1); } }
+.badge-in { animation: badge .3s var(--spring); }
+@keyframes badge { from { transform: scale(.3); opacity: 0; } }
+.fly { position: absolute; z-index: 5; pointer-events: none; font-weight: 800; color: var(--gold-ink); background: var(--gold-tint); border-radius: 999px; padding: 2px 10px; animation: fly .55s var(--ease-out) forwards; }
+@keyframes fly { from { transform: translateY(0) scale(.8); opacity: 0; } 25% { opacity: 1; transform: translateY(-8px) scale(1.05); } to { transform: translateY(-48px); opacity: 0; } }
+.empty { padding: 32px 16px; text-align: center; color: var(--soft); }
+
+/* Barra do carrinho */
+.cartbar { position: absolute; left: 10px; right: 10px; bottom: 108px; z-index: 4; min-height: 60px; border-radius: 20px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--track); color: var(--soft); transition: background .25s, color .25s, transform .25s var(--ease-out); }
+.cartbar.on { background: var(--brand); color: var(--on-brand); box-shadow: 0 10px 24px -10px rgb(14 26 51 / .6); }
+.cartbar .count { font-weight: 700; font-size: 14px; line-height: 1.2; }
+.cartbar .total { font-weight: 800; font-size: 22px; letter-spacing: -.02em; flex: 1; text-align: center; }
+.cartbar .go { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--gold); color: var(--brand); font-weight: 800; }
+.cartbar .go:disabled { background: transparent; color: var(--soft); font-weight: 600; cursor: default; }
+.bump { animation: bump .3s var(--spring); }
+@keyframes bump { 40% { transform: scale(1.14); } }
+
+/* ---------- Navegação inferior ---------- */
+.nav { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: 76px; padding-bottom: 6px; background: var(--surface); display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; box-shadow: 0 -1px 0 var(--line); }
+.nav-item { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 64px; align-content: center; font-size: 11px; font-weight: 600; color: var(--soft); }
+.nav-item .ic { width: 56px; height: 32px; border-radius: 999px; display: grid; place-items: center; position: relative; }
+.nav-item .ic::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--gold-tint); transform: scaleX(.3); opacity: 0; transition: transform .25s var(--ease-out), opacity .2s; }
+.nav-item .ic svg { position: relative; }
+.nav-item[aria-current="page"] { color: var(--brand); font-weight: 800; }
+.nav-item[aria-current="page"] .ic::before { transform: scaleX(1); opacity: 1; }
+.nav-center { display: grid; justify-items: center; align-self: stretch; position: relative; }
+.fab { position: absolute; top: -26px; width: 68px; height: 68px; border-radius: 50%; background: var(--gold); color: var(--brand); display: grid; place-items: center; align-content: center; gap: 0; font-size: 11px; font-weight: 800; box-shadow: 0 0 0 5px var(--surface), 0 8px 18px -6px rgb(138 101 22 / .7); transition: transform .15s; }
+.fab:active { transform: scale(.92); }
+.fab svg.i { width: 26px; height: 26px; stroke-width: 2.4; }
+.fab[aria-current="page"] { background: var(--brand); color: var(--gold); }
+
+/* ---------- Listas ---------- */
+.summary { padding: 4px 16px 12px; }
+.summary .big { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 0; display: flex; align-items: center; gap: 8px; }
+.summary .big .dot { width: 9px; height: 9px; border-radius: 50%; background: #e11d48; }
+.summary .sub { margin: 2px 0 0; font-weight: 700; color: var(--soft); }
+.list { display: grid; gap: 8px; padding: 0 12px; }
+.row { background: var(--surface); border-radius: 18px; padding: 12px; display: grid; gap: 10px; animation: rise .35s var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * 35ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.row-main { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; text-align: left; width: 100%; min-height: 48px; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--t); color: var(--k); display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+.who { min-width: 0; }
+.who b { display: block; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who small { display: block; color: var(--soft); font-size: 13px; font-weight: 500; margin-top: 2px; }
+.amount { font-weight: 800; font-size: 17px; }
+.selos { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 60px; }
+.selo { font-size: 12px; font-weight: 800; letter-spacing: .02em; padding: 4px 10px; border-radius: 8px; background: var(--t); color: var(--k); text-transform: uppercase; }
+.row-actions { display: flex; gap: 8px; padding-left: 60px; animation: rise .2s var(--ease-out); }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.primary { background: var(--brand); color: var(--on-brand); }
+.btn.gold { background: var(--gold); color: var(--brand); }
+.btn.ghost { background: var(--track); color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.block { width: 100%; min-height: 54px; font-size: 16px; border-radius: 16px; }
+.leaving { animation: leave .3s var(--ease-out) forwards; }
+@keyframes leave { to { opacity: 0; transform: translateX(40px); } }
+
+/* ---------- Início ---------- */
+.hero { background: var(--brand); color: var(--on-brand); padding: 20px 16px 56px; display: grid; gap: 14px; }
+.brand-line { display: flex; align-items: center; gap: 10px; }
+.church { font-family: var(--display); color: var(--gold); font-weight: 700; font-size: 15px; letter-spacing: .04em; }
+.hello { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 0; color: #fff; }
+.hello-sub { margin: 0; color: var(--on-brand-muted); font-weight: 500; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: -40px 12px 0; position: relative; }
+.stat { background: var(--surface); border-radius: 18px; padding: 14px; display: grid; gap: 6px; box-shadow: 0 6px 16px -10px rgb(14 26 51 / .35); animation: rise .4s var(--ease-out) both; animation-delay: calc(var(--i) * 50ms); text-align: left; }
+.stat .chipic { width: 36px; height: 36px; border-radius: 12px; background: var(--t); color: var(--k); display: grid; place-items: center; }
+.stat .chipic svg.i { width: 20px; height: 20px; }
+.stat .num { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.stat .lbl { font-size: 13px; font-weight: 600; color: var(--soft); }
+.sec-title { font-size: 18px; font-weight: 800; margin: 22px 16px 10px; }
+.agenda { display: grid; gap: 8px; padding: 0 12px; }
+.ev { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; background: var(--surface); border-radius: 18px; padding: 10px; animation: rise .35s var(--ease-out) both; animation-delay: calc(var(--i) * 40ms + 150ms); }
+.ev .day { border-radius: 14px; background: var(--t); color: var(--k); text-align: center; padding: 6px 0; font-weight: 800; line-height: 1.1; }
+.ev .day small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.ev .day span { font-size: 20px; }
+.ev b { display: block; font-weight: 800; }
+.ev small.t { color: var(--soft); font-weight: 500; }
+
+/* ---------- Caixa ---------- */
+.methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px; }
+.method { background: var(--surface); border-radius: 18px; padding: 14px; display: grid; gap: 4px; }
+.method .lbl { font-size: 13px; font-weight: 700; color: var(--soft); display: flex; align-items: center; gap: 6px; }
+.method .lbl i { width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
+.method .num { font-size: 20px; font-weight: 800; }
+.caixa-actions { display: flex; gap: 8px; padding: 12px; flex-wrap: wrap; }
+.caixa-actions .btn { flex: 1; }
+
+/* ---------- Folha de baixo ---------- */
+.scrim { position: absolute; inset: 0; z-index: 20; background: rgb(14 26 51 / .45); animation: fade .2s ease both; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 88%; overflow-y: auto; background: var(--surface); border-radius: 26px 26px 0 0; padding: 8px 16px 20px; display: grid; gap: 14px; animation: up .28s var(--ease-out) both; }
+@keyframes up { from { transform: translateY(100%); } }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); justify-self: center; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sheet-head h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--track); }
+.lines { display: grid; gap: 4px; }
+.line { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; min-height: 48px; }
+.line b { font-weight: 700; }
+.stepper { display: flex; align-items: center; background: var(--track); border-radius: 999px; }
+.stepper button { width: 44px; height: 44px; display: grid; place-items: center; }
+.stepper svg.i { width: 18px; height: 18px; stroke-width: 2.6; }
+.stepper span { min-width: 22px; text-align: center; font-weight: 800; }
+.pay { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pay button { min-height: 52px; border-radius: 14px; background: var(--track); font-weight: 700; font-size: 13px; transition: background .2s, color .2s, transform .15s; }
+.pay button[aria-pressed="true"] { background: var(--brand); color: var(--gold); }
+.pay button:active { transform: scale(.95); }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.quick button { min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--track); font-weight: 700; }
+.quick button[aria-pressed="true"] { background: var(--gold-tint); color: var(--gold-ink); box-shadow: inset 0 0 0 2px var(--gold); }
+.change { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 14px; background: var(--mint-t); color: var(--mint-k); font-weight: 800; }
+.change.short { background: var(--alert-t); color: var(--alert-k); }
+.change span:last-child { font-size: 22px; }
+.warn { padding: 12px 14px; border-radius: 14px; background: var(--alert-t); color: var(--alert-k); font-weight: 600; line-height: 1.4; }
+.info { padding: 12px 14px; border-radius: 14px; background: var(--lemon-t); color: var(--lemon-k); font-weight: 600; line-height: 1.4; }
+.more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.more-grid button { display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border-radius: 16px; font-weight: 700; font-size: 13px; min-height: 88px; animation: rise .3s var(--ease-out) both; animation-delay: calc(var(--i) * 25ms); }
+.more-grid button:active { background: var(--track); }
+.more-grid .chipic { width: 48px; height: 48px; border-radius: 16px; background: var(--t); color: var(--k); display: grid; place-items: center; }
+.picker { display: grid; gap: 4px; }
+.picker button { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; text-align: left; min-height: 56px; border-radius: 14px; padding: 4px; }
+.picker button:active { background: var(--track); }
+.picker .avatar { width: 44px; height: 44px; font-size: 15px; }
+
+/* ---------- Aviso ---------- */
+.toast { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 30; background: var(--brand); color: #fff; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 14px 30px -12px rgb(14 26 51 / .7); animation: drop .35s var(--spring) both; }
+@keyframes drop { from { transform: translateY(-140%); } }
+.toast .ok { width: 36px; height: 36px; border-radius: 50%; background: var(--gold); color: var(--brand); display: grid; place-items: center; flex: none; }
+.toast .ok path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw .35s .15s var(--ease-out) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.toast b { display: block; font-weight: 800; }
+.toast small { color: var(--on-brand-muted); font-weight: 500; }
+
+.soon { padding: 40px 24px; text-align: center; display: grid; gap: 10px; justify-items: center; color: var(--soft); }
+.soon .chipic { width: 64px; height: 64px; border-radius: 22px; background: var(--t); color: var(--k); display: grid; place-items: center; }
+
+/* ---------- Troca de tela (View Transitions) ---------- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(tela) { animation: vt-out .16s ease both; }
+::view-transition-new(tela) { animation: vt-in .24s var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 28px)); } }
+html[data-dir="back"] { --dir: -1; }
+
+/* ---------- Movimento reduzido: tudo instantâneo ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
+}
+html.reduce *, html.reduce *::before, html.reduce *::after { animation: none !important; transition: none !important; }
+html.reduce .toast .ok path { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .toast .ok path { stroke-dashoffset: 0; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5c-.6-1.5-2.3-2.5-4.5-2.5-2.5 0-4.5 1.3-4.5 3.3 0 4.6 9.3 2.4 9.3 7.2 0 2-2 3.5-4.8 3.5-2.4 0-4.3-1.1-4.9-2.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M21 20H3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 8h8v13M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M17 5l2 2M15 7l2 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+
+<div class="page">
+  <section class="notes" aria-label="Sobre este protótipo">
+    <h1>Novo visual do sistema</h1>
+    <p class="intro">Protótipo para aprovar a direção: marinho e dourado do brasão como marca, cores de apoio vivas, barra de baixo com o botão do centro e animações curtas. Toque em tudo. Nada aqui vai para o sistema: todos os dados são de exemplo.</p>
+    <div class="ctls">
+      <div class="ctl">
+        <span class="ctl-label" id="lbl-role">Ver como</span>
+        <div class="seg" role="group" aria-labelledby="lbl-role">
+          <button id="role-cantina" aria-pressed="true">Cantina</button>
+          <button id="role-secretaria" aria-pressed="false">Secretaria</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span class="ctl-label" id="lbl-motion">Movimento</span>
+        <div class="seg" role="group" aria-labelledby="lbl-motion">
+          <button id="motion-on" aria-pressed="true">Normal</button>
+          <button id="motion-off" aria-pressed="false">Reduzido</button>
+        </div>
+      </div>
+    </div>
+    <ol class="watch">
+      <li><span class="n">1</span><span><b>Botão do centro muda com o papel:</b> "Vender" na Cantina, "Lançar" na Secretaria. O resto do menu fica em "Mais".</span></li>
+      <li><span class="n">2</span><span><b>Toque num produto:</b> o quadrado afunda e volta, sobe um "+1" e o total salta. A venda nunca espera a animação.</span></li>
+      <li><span class="n">3</span><span><b>Abas de categoria:</b> o traço dourado desliza até a aba tocada.</span></li>
+      <li><span class="n">4</span><span><b>Cobrar:</b> a folha sobe de baixo. Dinheiro calcula o troco; Fiado só com membro escolhido em "Cliente" e respeita a regra dos 30 dias (experimente a Isabela).</span></li>
+      <li><span class="n">5</span><span><b>Concluir:</b> o aviso desce com um check que se desenha, e o caixa já está livre para a próxima venda.</span></li>
+      <li><span class="n">6</span><span><b>Fiado e Caixa:</b> as linhas entram em cascata; receber um pagamento faz a linha sair. O Caixa soma as vendas feitas aqui.</span></li>
+      <li><span class="n">7</span><span><b>Movimento reduzido:</b> é o que vê quem ativou "reduzir movimento" no celular. Tudo funciona igual, só sem animação.</span></li>
+    </ol>
+    <p class="fine">Sem foto, o produto ganha a cor da categoria e as iniciais; com foto, a foto ocupa o quadrado. Categoria e foto ainda não existem no cardápio real: entram numa fatia própria.</p>
+  </section>
+
+  <div class="phone" id="phone">
+    <main id="screen" tabindex="-1"></main>
+    <div id="cartbar-host"></div>
+    <nav class="nav" id="nav" aria-label="Menu principal"></nav>
+    <div id="layer"></div>
+    <div id="toast-host" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const ic = (n, cls = 'i') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const reduced = () => document.documentElement.classList.contains('reduce') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const initials = n => { const w = n.split(/[\s-]+/).filter(x => x.length > 2); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || n).slice(0, 2)).toUpperCase(); };
+  const TINTS = ['peach', 'mint', 'sky', 'rose', 'lemon', 'lilac'];
+  const tintOf = name => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TINTS[h % TINTS.length]; };
+  const tint = t => `--t:var(--${t}-t);--k:var(--${t}-k)`;
+
+  const CATS = [
+    { id: 'todos', label: 'Todos' }, { id: 'lanches', label: 'Lanches', tint: 'peach' }, { id: 'almoco', label: 'Almoço', tint: 'mint' },
+    { id: 'bebidas', label: 'Bebidas', tint: 'sky' }, { id: 'doces', label: 'Doces', tint: 'rose' }, { id: 'petiscos', label: 'Petiscos', tint: 'lemon' },
+  ];
+  const PRODUCTS = [
+    ['pastel', 'Pastel de carne', 700, 'lanches'], ['coxinha', 'Coxinha', 600, 'lanches'], ['cachorro', 'Cachorro-quente', 800, 'lanches'],
+    ['paoq', 'Pão de queijo', 400, 'lanches'], ['marmp', 'Marmita P', 1500, 'almoco'], ['marmg', 'Marmita G', 2000, 'almoco'],
+    ['angu', 'Angu com frango', 1200, 'almoco'], ['refri', 'Refrigerante lata', 500, 'bebidas'], ['suco', 'Suco natural', 600, 'bebidas'],
+    ['agua', 'Água', 300, 'bebidas'], ['cafe', 'Café', 250, 'bebidas'], ['bolo', 'Bolo de pote', 700, 'doces'],
+    ['brig', 'Brigadeiro', 200, 'doces'], ['pipoca', 'Pipoca', 400, 'petiscos'], ['amend', 'Amendoim', 300, 'petiscos'],
+  ].map(([id, name, cents, cat]) => ({ id, name, cents, cat, tint: CATS.find(c => c.id === cat).tint }));
+
+  const day = d => new Date(2026, 10, d);
+  const TODAY = day(25);
+  const state = {
+    role: 'cantina', screen: 'vender', cat: 'todos', q: '', cart: new Map(), client: null,
+    method: 'dinheiro', received: null, sales: [], received_fiado: 0, fiadoTab: 'devendo', openRow: null,
+    debts: [
+      { id: 1, name: 'Ana Beatriz Souza', owed: 1800, paid: 0, since: day(18), buys: 2 },
+      { id: 2, name: 'Bruno Lima', owed: 1200, paid: 1000, since: day(20), buys: 1 },
+      { id: 3, name: 'Carla Mendes', owed: 4250, paid: 0, since: day(9), buys: 5 },
+      { id: 4, name: 'Daniel Rocha', owed: 700, paid: 0, since: day(23), buys: 1 },
+      { id: 5, name: 'Isabela Ramos', owed: 6000, paid: 2000, since: new Date(2026, 9, 12), buys: 7 },
+      { id: 6, name: 'João Pedro Melo', owed: 1500, paid: 0, since: day(22), buys: 1 },
+      { id: 7, name: 'Larissa Teixeira', owed: 2600, paid: 600, since: day(14), buys: 3 },
+    ],
+    paidOff: [{ id: 8, name: 'Eduarda Alves', owed: 900, since: day(11) }, { id: 9, name: 'Felipe Costa', owed: 1400, since: day(16) }],
+  };
+  const MEMBERS = ['Ana Beatriz Souza', 'Bruno Lima', 'Carla Mendes', 'Daniel Rocha', 'Eduarda Alves', 'Felipe Costa', 'Gabriela Nunes', 'Henrique Prado', 'Isabela Ramos', 'João Pedro Melo', 'Larissa Teixeira', 'Mateus Freitas'];
+  const ageDays = d => Math.floor((TODAY - d) / 86400000);
+  const debtOf = name => state.debts.find(d => d.name === name);
+  const blocked = name => { const d = debtOf(name); return !!d && ageDays(d.since) > 30; };
+  const fmtDate = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+  const NAVS = {
+    cantina: [
+      { id: 'cardapio', label: 'Cardápio', icon: 'tag' }, { id: 'fiado', label: 'Fiado', icon: 'user' },
+      { id: 'vender', label: 'Vender', icon: 'dollar', center: true }, { id: 'caixa', label: 'Caixa', icon: 'receipt' },
+      { id: 'mais', label: 'Mais', icon: 'menu', sheet: true },
+    ],
+    secretaria: [
+      { id: 'inicio', label: 'Início', icon: 'home' }, { id: 'membros', label: 'Membros', icon: 'users' },
+      { id: 'lancar', label: 'Lançar', icon: 'plus', center: true, sheet: true }, { id: 'agenda', label: 'Agenda', icon: 'cal' },
+      { id: 'mais', label: 'Mais', icon: 'menu', sheet: true },
+    ],
+  };
+  const MORE = {
+    cantina: [['Cardápio', 'tag', 'peach', 'cardapio'], ['Estoque', 'box', 'mint'], ['Fiado', 'user', 'rose', 'fiado'], ['Caixas', 'receipt', 'sky', 'caixa'], ['Relatórios', 'chart', 'lilac'], ['Minha conta', 'key', 'lemon']],
+    secretaria: [['Início', 'home', 'sky', 'inicio'], ['Membros', 'users', 'rose', 'membros'], ['Congregações', 'building', 'mint'], ['Agenda', 'cal', 'lilac', 'agenda'], ['EBD', 'book', 'peach'], ['Resumo', 'chart', 'sky'], ['Lançamentos', 'list', 'lemon'], ['Aprovações', 'ok', 'mint'], ['Cantina', 'cup', 'peach', 'vender'], ['Usuários', 'user', 'lilac'], ['Papéis', 'shield', 'rose'], ['Minha conta', 'key', 'lemon']],
+  };
+  const ORDER = ['inicio', 'membros', 'cardapio', 'fiado', 'vender', 'caixa', 'agenda'];
+
+  /* ---------- Navegação ---------- */
+  function renderNav() {
+    $('#nav').innerHTML = NAVS[state.role].map(it => {
+      const cur = state.screen === it.id ? 'aria-current="page"' : '';
+      if (it.center) return `<div class="nav-center"><button class="fab" data-nav="${it.id}" ${cur}>${ic(it.icon)}<span>${it.label}</span></button></div>`;
+      return `<button class="nav-item" data-nav="${it.id}" ${cur}><span class="ic">${ic(it.icon)}</span>${it.label}</button>`;
+    }).join('');
+  }
+  $('#nav').addEventListener('click', e => {
+    const b = e.target.closest('[data-nav]'); if (!b) return;
+    const it = NAVS[state.role].find(x => x.id === b.dataset.nav);
+    if (it.sheet) return it.id === 'mais' ? openMore() : openLancar();
+    go(it.id);
+  });
+
+  function go(id) {
+    if (id === state.screen) { $('#screen').scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); return; }
+    const back = ORDER.indexOf(id) < ORDER.indexOf(state.screen);
+    const swap = () => { state.screen = id; state.openRow = null; renderScreen(); renderNav(); try { history.replaceState(null, '', '#' + id); } catch {} };
+    closeLayer();
+    if (!reduced() && document.startViewTransition) {
+      document.documentElement.dataset.dir = back ? 'back' : 'fwd';
+      document.startViewTransition(swap);
+    } else swap();
+  }
+
+  /* ---------- Telas ---------- */
+  function renderScreen() {
+    const s = state.screen;
+    const html = { vender: venderHTML, fiado: fiadoHTML, caixa: caixaHTML, inicio: inicioHTML, membros: membrosHTML }[s];
+    $('#screen').innerHTML = html ? html() : soonHTML(s);
+    $('#screen').scrollTop = 0;
+    $('#screen').classList.toggle('has-cart', s === 'vender');
+    $('#cartbar-host').innerHTML = s === 'vender' ? cartbarHTML() : '';
+    placeInk(false);
+    if (s === 'inicio') countUp();
+  }
+
+  function venderHTML() {
+    const chip = state.client
+      ? `<button class="chip-btn set" data-act="client">${ic('user')}${esc(state.client.split(' ')[0])}</button>`
+      : `<button class="chip-btn" data-act="client">${ic('user')}Cliente</button>`;
+    return `<header class="top">
+      <div class="top-row"><h1 class="h1">Vender</h1>${chip}</div>
+      <label class="pill-search">${ic('search')}<input id="q" type="search" placeholder="Buscar produto" value="${esc(state.q)}" aria-label="Buscar produto" autocomplete="off"></label>
+      <div class="tabs" role="tablist" aria-label="Categorias">${CATS.map(c => `<button role="tab" data-cat="${c.id}" aria-selected="${state.cat === c.id}">${c.label}</button>`).join('')}<span class="tab-ink"></span></div>
+    </header>
+    <div class="grid" id="grid">${gridHTML()}</div>`;
+  }
+  function visibleProducts() {
+    const q = state.q.trim().toLowerCase();
+    return PRODUCTS.filter(p => (state.cat === 'todos' || p.cat === state.cat) && (!q || p.name.toLowerCase().includes(q)));
+  }
+  function gridHTML() {
+    const ps = visibleProducts();
+    if (!ps.length) return `<p class="empty" style="grid-column:1/-1">Nenhum produto com "${esc(state.q)}".</p>`;
+    return ps.map(p => tileHTML(p)).join('');
+  }
+  function tileHTML(p) {
+    const n = state.cart.get(p.id) || 0;
+    return `<div class="prod-wrap" data-wrap="${p.id}">
+      <button class="prod" data-add="${p.id}" aria-label="${esc(p.name)}, ${brl(p.cents)}. Adicionar um">
+        <span class="ph" style="${tint(p.tint)}">${initials(p.name)}</span>
+        <span class="price">${brl(p.cents)}</span><span class="pname">${esc(p.name)}</span>
+      </button>
+      ${n ? `<span class="qty" aria-hidden="true">${n}</span><button class="minus" data-sub="${p.id}" aria-label="Tirar um ${esc(p.name)}"><span>${ic('minus')}</span></button>` : ''}
+    </div>`;
+  }
+  function placeInk(animate = true) {
+    const tabs = $('.tabs'); if (!tabs) return;
+    const on = tabs.querySelector('[aria-selected="true"]'), ink = tabs.querySelector('.tab-ink');
+    if (!animate) ink.style.transition = 'none';
+    ink.style.left = on.offsetLeft + 12 + 'px'; ink.style.width = on.offsetWidth - 24 + 'px';
+    if (!animate) { ink.offsetWidth; ink.style.transition = ''; }
+  }
+  const cartCount = () => [...state.cart.values()].reduce((a, b) => a + b, 0);
+  const cartTotal = () => [...state.cart].reduce((a, [id, n]) => a + PRODUCTS.find(p => p.id === id).cents * n, 0);
+  function cartbarHTML() {
+    const n = cartCount();
+    return `<div class="cartbar ${n ? 'on' : ''}" id="cartbar">
+      <span class="count">${n} ${n === 1 ? 'item' : 'itens'}</span>
+      <span class="total" id="total">${brl(cartTotal())}</span>
+      <button class="go" data-act="checkout" ${n ? '' : 'disabled'}>${n ? 'Cobrar' : 'Toque num produto'}</button>
+    </div>`;
+  }
+  function refreshTile(id, mode) {
+    const wrap = $(`[data-wrap="${id}"]`);
+    if (wrap) {
+      const fresh = document.createRange().createContextualFragment(tileHTML(PRODUCTS.find(p => p.id === id))).firstElementChild;
+      wrap.replaceWith(fresh);
+      if (mode === 'add') {
+        fresh.querySelector('.prod').classList.add('pop');
+        const q = fresh.querySelector('.qty'); if (q && state.cart.get(id) === 1) q.classList.add('badge-in');
+        if (!reduced()) {
+          const f = document.createElement('span'); f.className = 'fly'; f.textContent = '+1';
+          const pr = $('#phone').getBoundingClientRect(), r = fresh.getBoundingClientRect();
+          f.style.left = r.left - pr.left + r.width / 2 - 18 + 'px'; f.style.top = r.top - pr.top + r.width * .35 + 'px';
+          $('#phone').appendChild(f); setTimeout(() => f.remove(), 600);
+        }
+      }
+    }
+    const host = $('#cartbar-host');
+    host.innerHTML = cartbarHTML();
+    if (mode) $('#total').classList.add('bump');
+  }
+
+  function fiadoHTML() {
+    const open = state.fiadoTab === 'devendo';
+    const rows = open ? state.debts : state.paidOff;
+    const total = state.debts.reduce((a, d) => a + d.owed - d.paid, 0);
+    const list = rows.map((d, i) => open ? debtRowHTML(d, i) : `<article class="row" style="--i:${i}"><div class="row-main"><span class="avatar" style="${tint(tintOf(d.name))}">${initials(d.name)}</span><span class="who"><b>${esc(d.name)}</b><small>Quitou ${brl(d.owed)}</small></span><span></span></div><div class="selos"><span class="selo" style="${tint('mint')}">Em dia</span></div></article>`).join('');
+    return `<header class="top">
+      <div class="top-row"><h1 class="h1">Fiado</h1></div>
+      <div class="tabs" role="tablist" aria-label="Situação">
+        <button role="tab" data-ftab="devendo" aria-selected="${open}">Devendo</button>
+        <button role="tab" data-ftab="quitados" aria-selected="${!open}">Quitados</button><span class="tab-ink"></span></div>
+    </header>
+    <div class="summary">${open
+      ? `<p class="big">Em aberto (${state.debts.length})<span class="dot" aria-hidden="true"></span></p><p class="sub">Total: ${brl(total)}</p>`
+      : `<p class="big">Quitados (${state.paidOff.length})</p><p class="sub">Neste mês</p>`}</div>
+    <div class="list">${list || '<p class="empty">Ninguém devendo. Que beleza.</p>'}</div>`;
+  }
+  function debtRowHTML(d, i) {
+    const left = d.owed - d.paid, late = ageDays(d.since) > 30;
+    const selos = [];
+    if (late) selos.push(`<span class="selo" style="${tint('alert')}">Mais de 30 dias · fiado bloqueado</span>`);
+    if (d.paid) selos.push(`<span class="selo" style="${tint('lemon')}">Pagou ${brl(d.paid)} · falta ${brl(left)}</span>`);
+    else if (!late) selos.push(`<span class="selo" style="${tint('peach')}">Deve ${brl(left)}</span>`);
+    const isOpen = state.openRow === d.id;
+    return `<article class="row" style="--i:${i}" data-row="${d.id}">
+      <button class="row-main" data-toggle="${d.id}" aria-expanded="${isOpen}">
+        <span class="avatar" style="${tint(tintOf(d.name))}">${initials(d.name)}</span>
+        <span class="who"><b>${esc(d.name)}</b><small>${d.buys} ${d.buys === 1 ? 'compra' : 'compras'} · desde ${fmtDate(d.since)}</small></span>
+        <span class="amount">${brl(left)}</span>
+      </button>
+      <div class="selos">${selos.join('')}</div>
+      ${isOpen ? `<div class="row-actions"><button class="btn gold" data-receive="${d.id}">${ic('wallet')}Receber</button><button class="btn ghost" data-act="soon">Ver compras</button></div>` : ''}
+    </article>`;
+  }
+
+  function caixaHTML() {
+    const by = { dinheiro: 5000, pix: 0, cartao: 0, fiado: 0 };
+    for (const s of state.sales) by[s.method] += s.cents;
+    const cards = [['Dinheiro na gaveta', by.dinheiro + state.received_fiado, 'mint'], ['PIX', by.pix, 'sky'], ['Cartão', by.cartao, 'lilac'], ['Fiado vendido', by.fiado, 'peach']];
+    const LBL = { dinheiro: 'Dinheiro', pix: 'PIX', cartao: 'Cartão', fiado: 'Fiado' };
+    const sales = state.sales.slice().reverse().map((s, i) => `<article class="row" style="--i:${i}"><div class="row-main" style="grid-template-columns:48px 1fr auto">
+        <span class="avatar" style="${tint(s.client ? tintOf(s.client) : 'sky')}">${s.client ? initials(s.client) : ic('cup')}</span>
+        <span class="who"><b>${s.items} ${s.items === 1 ? 'item' : 'itens'}${s.client ? ' · ' + esc(s.client.split(' ')[0]) : ''}</b><small>${s.time}</small></span>
+        <span class="amount">${brl(s.cents)}</span></div>
+        <div class="selos"><span class="selo" style="${tint(s.method === 'fiado' ? 'peach' : 'mint')}">${LBL[s.method]}</span></div></article>`).join('');
+    return `<header class="top"><div class="top-row"><h1 class="h1">Caixa</h1><span class="selo" style="${tint('mint')}">Aberto desde 18:02</span></div></header>
+    <div class="summary"><p class="big">Hoje: ${brl(state.sales.filter(s => s.method !== 'fiado').reduce((a, s) => a + s.cents, 0) + state.received_fiado)}</p><p class="sub">${state.sales.length} vendas · troco inicial ${brl(5000)}</p></div>
+    <div class="methods">${cards.map(([l, v, t]) => `<div class="method" style="${tint(t)}"><span class="lbl"><i></i>${l}</span><span class="num">${brl(v)}</span></div>`).join('')}</div>
+    <div class="caixa-actions"><button class="btn ghost" data-act="soon">Sangria</button><button class="btn ghost" data-act="soon">Reforço</button><button class="btn primary" data-act="soon">Fechar caixa</button></div>
+    <h2 class="sec-title">Vendas de hoje</h2>
+    <div class="list">${sales || '<p class="empty">Nenhuma venda ainda. Faça uma em "Vender".</p>'}</div>`;
+  }
+
+  function inicioHTML() {
+    const cantina = 48600 + state.sales.reduce((a, s) => a + (s.method === 'fiado' ? 0 : s.cents), 0);
+    const stats = [['Membros ativos', 312, 'users', 'sky'], ['Aniversários na semana', 4, 'cal', 'rose'], ['Cantina hoje', cantina, 'cup', 'peach', true], ['Aguardando aprovação', 2, 'ok', 'lemon']];
+    const evs = [[25, 'ter', 'Culto de oração', '19h30 · Sede', 'lilac'], [26, 'qua', 'Ensaio do louvor', '20h · Templo', 'sky'], [29, 'sáb', 'Encontro de jovens', '18h · Salão', 'rose'], [30, 'dom', 'Escola Bíblica', '9h · Salas', 'mint']];
+    return `<section class="hero">
+      <div class="brand-line"><svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true"><path d="M2 2h24v14c0 7-6 12-12 14C8 28 2 23 2 16z" fill="#1b2b4f" stroke="#d4af37" stroke-width="2"/></svg><span class="church">Igreja Demonstração</span></div>
+      <div><p class="hello">Boa noite, Marta</p><p class="hello-sub">Terça, 25 de novembro</p></div>
+    </section>
+    <div class="stats">${stats.map(([l, v, i, t, money], k) => `<button class="stat" style="--i:${k};${tint(t)}" data-act="soon"><span class="chipic">${ic(i)}</span><span class="num" data-count="${v}" data-money="${money ? 1 : ''}">${money ? brl(v) : v}</span><span class="lbl">${l}</span></button>`).join('')}</div>
+    <h2 class="sec-title">Próximos dias</h2>
+    <div class="agenda">${evs.map(([d, w, n, t, c], k) => `<div class="ev" style="--i:${k};${tint(c)}"><span class="day"><small>${w}</small><span>${d}</span></span><span><b>${n}</b><small class="t">${t}</small></span></div>`).join('')}</div>`;
+  }
+  function countUp() {
+    if (reduced()) return;
+    document.querySelectorAll('[data-count]').forEach(el => {
+      const to = +el.dataset.count, money = !!el.dataset.money, t0 = performance.now();
+      const step = t => { const p = Math.min(1, (t - t0) / 600), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = money ? brl(v) : v; if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
+  function membrosHTML() {
+    return `<header class="top"><div class="top-row"><h1 class="h1">Membros (${MEMBERS.length})</h1><button class="icon-btn" data-act="soon" aria-label="Novo membro">${ic('plus')}</button></div>
+      <label class="pill-search">${ic('search')}<input type="search" placeholder="Buscar por nome" aria-label="Buscar por nome"></label></header>
+      <div class="list">${MEMBERS.map((n, i) => `<article class="row" style="--i:${i}"><div class="row-main"><span class="avatar" style="${tint(tintOf(n))}">${initials(n)}</span><span class="who"><b>${n}</b><small>Membro desde ${2010 + (i * 7) % 15}</small></span><span></span></div></article>`).join('')}</div>`;
+  }
+  function soonHTML(s) {
+    const it = [...NAVS.cantina, ...NAVS.secretaria].find(x => x.id === s);
+    return `<header class="top"><div class="top-row"><h1 class="h1">${it ? it.label : ''}</h1></div></header>
+      <div class="soon"><span class="chipic" style="${tint('lilac')}">${ic(it ? it.icon : 'list')}</span><b>Fora do protótipo</b><span>Esta tela segue o mesmo padrão e entra na aplicação, tela por tela.</span></div>`;
+  }
+
+  /* ---------- Folhas de baixo ---------- */
+  let lastFocus = null;
+  function openSheet(title, body, label) {
+    lastFocus = document.activeElement;
+    $('#layer').innerHTML = `<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label || title)}">
+      <span class="grab" aria-hidden="true"></span>
+      <div class="sheet-head"><h2>${title}</h2><button class="icon-btn" data-close aria-label="Fechar">${ic('x')}</button></div>
+      <div id="sheet-body" style="display:grid;gap:14px">${body}</div></div>`;
+    $('.sheet button:not([data-close]), .sheet [data-close]')?.focus();
+  }
+  function closeLayer() { if (!$('#layer').innerHTML) return; $('#layer').innerHTML = ''; lastFocus?.focus?.(); }
+  $('#layer').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeLayer(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer(); });
+
+  function openMore() {
+    openSheet('Tudo', `<div class="more-grid">${MORE[state.role].map(([l, i, t, to], k) => `<button style="--i:${k};${tint(t)}" data-more="${to || ''}"><span class="chipic">${ic(i)}</span>${l}</button>`).join('')}</div>`, 'Todas as telas');
+  }
+  function openLancar() {
+    openSheet('Novo lançamento', `<div class="more-grid" style="grid-template-columns:1fr 1fr">
+      <button style="--i:0;${tint('mint')}" data-act="soon"><span class="chipic">${ic('plus')}</span>Entrada</button>
+      <button style="--i:1;${tint('rose')}" data-act="soon"><span class="chipic">${ic('minus')}</span>Saída</button></div>
+      <p class="fine" style="margin:0">Na Tesouraria, o botão do centro abre o lançamento. Quem não tem uma ação principal fica sem botão central.</p>`);
+  }
+  function openClient() {
+    const opts = MEMBERS.map(n => `<button data-pick="${esc(n)}"><span class="avatar" style="${tint(tintOf(n))}">${initials(n)}</span><span class="who"><b>${n}</b><small>${debtOf(n) ? (blocked(n) ? 'Fiado bloqueado: deve há mais de 30 dias' : 'Deve ' + brl(debtOf(n).owed - debtOf(n).paid)) : 'Sem fiado em aberto'}</small></span></button>`).join('');
+    openSheet('Quem está comprando?', `<button class="btn ghost block" data-pick="">Cliente geral (sem nome)</button><div class="picker">${opts}</div>`);
+  }
+  function checkoutBody() {
+    const total = cartTotal();
+    const lines = [...state.cart].map(([id, n]) => { const p = PRODUCTS.find(x => x.id === id); return `<div class="line"><b>${esc(p.name)}</b><span class="stepper"><button data-ssub="${id}" aria-label="Tirar um">${ic('minus')}</button><span>${n}</span><button data-sadd="${id}" aria-label="Pôr mais um">${ic('plus')}</button></span><b>${brl(p.cents * n)}</b></div>`; }).join('');
+    const M = [['dinheiro', 'Dinheiro'], ['pix', 'PIX'], ['cartao', 'Cartão'], ['fiado', 'Fiado']];
+    let extra = '', ok = true;
+    if (state.method === 'dinheiro') {
+      const opts = [['exato', 'Exato', total], ...[1000, 2000, 5000, 10000].filter(v => v > total).slice(0, 3).map(v => [String(v), brl(v), v])];
+      const rec = state.received;
+      extra = `<div class="quick" role="group" aria-label="Valor recebido">${opts.map(([k, l, v]) => `<button data-rec="${v}" aria-pressed="${rec === v}">${l}</button>`).join('')}</div>`;
+      if (rec != null) extra += `<div class="change ${rec < total ? 'short' : ''}"><span>${rec < total ? 'Faltam' : 'Troco'}</span><span>${brl(Math.abs(rec - total))}</span></div>`;
+    } else if (state.method === 'fiado') {
+      if (!state.client) { ok = false; extra = `<p class="info">Fiado só para membro. Escolha quem está comprando em "Cliente".</p>`; }
+      else if (blocked(state.client)) { ok = false; const d = debtOf(state.client); extra = `<p class="warn">${esc(state.client.split(' ')[0])} deve ${brl(d.owed - d.paid)} desde ${fmtDate(d.since)}, há mais de 30 dias: fiado bloqueado. À vista continua liberado.</p>`; }
+      else extra = `<p class="info">Vai para o fiado de ${esc(state.client)}.</p>`;
+    }
+    return `<div class="lines">${lines}</div>
+      <div class="pay" role="group" aria-label="Forma de pagamento">${M.map(([k, l]) => `<button data-method="${k}" aria-pressed="${state.method === k}">${l}</button>`).join('')}</div>
+      ${extra}
+      <button class="btn gold block" data-act="finish" ${ok ? '' : 'disabled'}>${ic('check')}Concluir venda · ${brl(total)}</button>`;
+  }
+  function openCheckout() { openSheet('Cobrar', checkoutBody(), 'Cobrar a venda'); }
+  function refreshCheckout() {
+    if (!cartCount()) { closeLayer(); return; }
+    const body = $('#sheet-body'); if (body) body.innerHTML = checkoutBody();
+  }
+
+  function toast(title, sub) {
+    $('#toast-host').innerHTML = `<div class="toast"><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.8"/></svg></span><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast-host').innerHTML = ''; }, 2600);
+  }
+
+  function finish() {
+    const cents = cartTotal(), items = cartCount(), method = state.method, client = state.client;
+    // A venda grava e limpa na hora; a animação só acompanha.
+    state.sales.push({ cents, items, method, client, time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) });
+    if (method === 'fiado') {
+      const d = debtOf(client);
+      if (d) { d.owed += cents; d.buys++; } else state.debts.push({ id: Date.now(), name: client, owed: cents, paid: 0, since: TODAY, buys: 1 });
+    }
+    state.cart.clear(); state.client = null; state.method = 'dinheiro'; state.received = null;
+    closeLayer(); renderScreen();
+    const L = { dinheiro: 'em dinheiro', pix: 'no PIX', cartao: 'no cartão', fiado: 'no fiado de ' + (client || '').split(' ')[0] };
+    toast(`Venda de ${brl(cents)} registrada`, `${items} ${items === 1 ? 'item' : 'itens'} ${L[method]}`);
+  }
+
+  function openReceive(id) {
+    const d = state.debts.find(x => x.id === id), left = d.owed - d.paid;
+    openSheet(`Receber de ${esc(d.name.split(' ')[0])}`, `<p class="sub" style="margin:0;font-weight:700;color:var(--soft)">Deve ${brl(left)}. O pagamento quita da compra mais antiga para a mais nova.</p>
+      <div class="quick">${[left, Math.min(1000, left), Math.min(500, left)].filter((v, i, a) => a.indexOf(v) === i).map(v => `<button data-pay="${id}:${v}">${v === left ? 'Tudo · ' : ''}${brl(v)}</button>`).join('')}</div>`, 'Receber pagamento');
+  }
+  function pay(id, cents) {
+    const d = state.debts.find(x => x.id === id);
+    d.paid += cents; state.received_fiado += cents; closeLayer();
+    const done = d.paid >= d.owed;
+    toast(`${brl(cents)} recebido de ${d.name.split(' ')[0]}`, done ? 'Fiado quitado' : `Falta ${brl(d.owed - d.paid)}`);
+    if (done) {
+      const row = $(`[data-row="${id}"]`);
+      const out = () => { state.debts = state.debts.filter(x => x !== d); state.paidOff.unshift({ id, name: d.name, owed: d.owed, since: d.since }); state.openRow = null; renderScreen(); };
+      if (row && !reduced()) { row.classList.add('leaving'); setTimeout(out, 300); } else out();
+    } else { state.openRow = null; renderScreen(); }
+  }
+
+  /* ---------- Eventos da tela ---------- */
+  const screen = $('#screen');
+  screen.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    const d = t.dataset;
+    if (d.add) { state.cart.set(d.add, (state.cart.get(d.add) || 0) + 1); refreshTile(d.add, 'add'); }
+    else if (d.sub) { const n = (state.cart.get(d.sub) || 0) - 1; n > 0 ? state.cart.set(d.sub, n) : state.cart.delete(d.sub); refreshTile(d.sub, 'sub'); }
+    else if (d.cat) { state.cat = d.cat; screen.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-selected', b === t)); placeInk(); $('#grid').innerHTML = gridHTML(); }
+    else if (d.ftab) { state.fiadoTab = d.ftab; renderScreen(); }
+    else if (d.toggle) { state.openRow = state.openRow === +d.toggle ? null : +d.toggle; const keep = screen.scrollTop; screen.querySelector('.list').innerHTML = state.debts.map((x, i) => debtRowHTML(x, i)).join(''); screen.querySelectorAll('.row').forEach(r => r.style.animation = 'none'); screen.scrollTop = keep; }
+    else if (d.receive) openReceive(+d.receive);
+    else if (d.act === 'client') openClient();
+    else if (d.act === 'soon') toast('Fora do protótipo', 'Entra na aplicação, tela por tela');
+  });
+  screen.addEventListener('input', e => { if (e.target.id === 'q') { state.q = e.target.value; $('#grid').innerHTML = gridHTML(); } });
+  $('#cartbar-host').addEventListener('click', e => { if (e.target.closest('[data-act="checkout"]')) openCheckout(); });
+  $('#layer').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if ('pick' in d) { state.client = d.pick || null; if (!state.client && state.method === 'fiado') state.method = 'dinheiro'; closeLayer(); renderScreen(); }
+    else if (d.method) { state.method = d.method; state.received = null; refreshCheckout(); }
+    else if (d.rec) { state.received = +d.rec; refreshCheckout(); }
+    else if (d.sadd) { state.cart.set(d.sadd, state.cart.get(d.sadd) + 1); state.received = null; refreshCheckout(); refreshTile(d.sadd); }
+    else if (d.ssub) { const n = state.cart.get(d.ssub) - 1; n > 0 ? state.cart.set(d.ssub, n) : state.cart.delete(d.ssub); state.received = null; refreshCheckout(); refreshTile(d.ssub); }
+    else if (d.act === 'finish') finish();
+    else if (d.pay) { const [id, v] = d.pay.split(':').map(Number); pay(id, v); }
+    else if ('more' in d) { if (d.more) go(d.more); else { closeLayer(); toast('Fora do protótipo', 'Entra na aplicação, tela por tela'); } }
+    else if (d.act === 'soon') { closeLayer(); toast('Fora do protótipo', 'Entra na aplicação, tela por tela'); }
+  });
+
+  /* ---------- Controles do protótipo ---------- */
+  function setRole(r) {
+    state.role = r; $('#role-cantina').setAttribute('aria-pressed', r === 'cantina'); $('#role-secretaria').setAttribute('aria-pressed', r === 'secretaria');
+    state.screen = ''; go(r === 'cantina' ? 'vender' : 'inicio');
+  }
+  $('#role-cantina').onclick = () => setRole('cantina');
+  $('#role-secretaria').onclick = () => setRole('secretaria');
+  const setMotion = on => { document.documentElement.classList.toggle('reduce', !on); $('#motion-on').setAttribute('aria-pressed', on); $('#motion-off').setAttribute('aria-pressed', !on); };
+  $('#motion-on').onclick = () => setMotion(true);
+  $('#motion-off').onclick = () => setMotion(false);
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) setMotion(false); } catch {}
+
+  const start = (location.hash || '').slice(1);
+  if (['inicio', 'membros', 'agenda'].includes(start)) state.role = 'secretaria';
+  if ([...ORDER].includes(start)) state.screen = start;
+  $('#role-cantina').setAttribute('aria-pressed', state.role === 'cantina'); $('#role-secretaria').setAttribute('aria-pressed', state.role === 'secretaria');
+  renderScreen(); renderNav();
+  addEventListener('resize', () => placeInk(false));
+})();
+</script>
