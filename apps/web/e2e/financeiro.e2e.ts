@@ -752,8 +752,12 @@ test('H · Celular e identidade da igreja', async ({ page }) => {
   await test.step('H3 marca na entrada e na aba', async () => {
     await visit(page, '/entrar');
     await expect(page).toHaveTitle('Assembleia de Deus em Santa Alexandrina');
+    // A entrada tem duas marcas (a compacta do celular e a grande do computador, ADR 0034): vale a que está à vista.
     await expect(
-      page.getByText('Assembleia de Deus em Santa Alexandrina').first(),
+      page
+        .getByText('Assembleia de Deus em Santa Alexandrina')
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
     await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
       'href',

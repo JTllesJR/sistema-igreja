@@ -22,12 +22,16 @@ export const dangerButtonClass = `${buttonBase} bg-red-700 text-white hover:bg-r
 /** O lado "não" de uma decisão (recusar), ao lado de um botão principal: destrutivo, mas sem competir com ele. */
 export const dangerOutlineButtonClass = `${buttonBase} border border-alert-line bg-surface text-alert-ink hover:bg-alert-tint`;
 
-/** Botão menor para ações dentro de listas (continua com alvo de toque de 40px). */
+/** Botão menor para ações dentro de listas: 44 px no celular (alvo de toque mínimo) e 40 px no computador. */
 export const smallButtonClass =
-  'inline-flex h-10 items-center justify-center rounded-xl bg-track px-3 text-sm font-semibold text-ink hover:bg-hairline disabled:cursor-not-allowed disabled:opacity-45';
+  'inline-flex h-11 items-center justify-center rounded-xl bg-track px-3 text-sm font-semibold text-ink transition-transform hover:bg-hairline active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 lg:h-10';
 
-/** O "voltar" do topo da tela: seta e texto, alvo de 44 px, sem sublinhado; o recuo à esquerda alinha a seta ao título. */
+/**
+ * O "voltar" do topo da tela: seta e texto, alvo de 44 px, sem sublinhado; o recuo à esquerda alinha a seta ao título. No
+ * celular ele sai do fluxo e vai para o canto esquerdo do cabeçalho compacto (`shell/TopBar`, ADR 0034): vira um botão
+ * redondo só com a seta. O texto continua lá (letra zero), e é o nome que o leitor de tela anuncia.
+ */
 export const backLinkClass =
-  '-ml-2 inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-soft-ink hover:bg-hairline/50 hover:text-ink active:bg-hairline';
+  '-ml-2 inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-soft-ink hover:bg-hairline/50 hover:text-ink active:bg-hairline max-lg:fixed max-lg:top-[calc(env(safe-area-inset-top)+4px)] max-lg:left-2 max-lg:z-40 max-lg:ml-0 max-lg:w-11 max-lg:justify-center max-lg:rounded-full max-lg:px-0 max-lg:text-[0px] max-lg:text-ink max-lg:[&_svg]:size-6';
 
 export const cardClass = 'rounded-[18px] bg-surface p-5';

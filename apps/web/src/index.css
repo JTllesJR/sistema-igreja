@@ -143,6 +143,24 @@
 }
 
 @layer base {
+  html {
+    /* Sem o retângulo cinza que o Android pinta a cada toque: o retorno do toque é o `active:` de cada botão. */
+    -webkit-tap-highlight-color: transparent;
+    /* O iPhone não aumenta a letra sozinho ao virar a tela. */
+    -webkit-text-size-adjust: 100%;
+  }
+  /*
+   * Com uma janela modal aberta (folha de baixo, confirmação, tutorial), a página de trás não rola: o dedo rola só a
+   * folha, e ao chegar no fim dela a rolagem não "vaza" para o fundo. O espaço da barra de rolagem fica reservado, para a
+   * página não pular de lado no computador.
+   */
+  html:has(dialog:modal) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  dialog {
+    overscroll-behavior: contain;
+  }
   body {
     @apply bg-canvas text-ink;
     /* Números alinhados em colunas de valores. */

@@ -24,8 +24,10 @@ import {
 import { useMember, useMemberMutations } from '../members/queries';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
+import { Icon } from '../ui/Icon';
 import { Notice } from '../ui/Notice';
 import {
+  backLinkClass,
   cardClass,
   dangerButtonClass,
   fieldClass,
@@ -206,6 +208,11 @@ function Ficha({
 
   return (
     <div className="space-y-4">
+      {/* No celular este "voltar" vai para o cabeçalho compacto (ADR 0034). */}
+      <Link to="/membros" className={backLinkClass}>
+        <Icon name="back" />
+        Voltar para os membros
+      </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">{member.fullName}</h1>
@@ -216,9 +223,6 @@ function Ficha({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/membros" className={secondaryButtonClass}>
-            Voltar
-          </Link>
           {session.status === 'authenticated' &&
             hasPermission(session.user, 'access:manage-users') &&
             !member.anonymized && <SystemAccess memberId={member.id} />}

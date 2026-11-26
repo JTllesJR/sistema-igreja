@@ -109,7 +109,7 @@ function OfficesScreen({ user }: { user: CurrentUser }) {
               )}
               {past.length > 0 && (
                 <details className="mt-3 text-sm">
-                  <summary className="cursor-pointer text-muted">
+                  <summary className="cursor-pointer py-3 text-muted">
                     Anteriores ({past.length})
                   </summary>
                   <ul className="mt-1 space-y-1">

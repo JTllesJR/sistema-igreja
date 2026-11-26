@@ -17,6 +17,7 @@ import {
 } from '../finance/queries';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
+import { ActionSheet } from '../ui/MobileSheets';
 import { MoneyField } from '../ui/MoneyField';
 import { formatMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
@@ -126,17 +127,18 @@ function AccountsCard({ user }: { user: CurrentUser }) {
                 <span className="mr-2 font-semibold whitespace-nowrap">
                   {formatMoney(account.balanceCents)}
                 </span>
-                {canWrite(account) && account.status === 'ACTIVE' && (
-                  <button
-                    type="button"
-                    className={smallButtonClass}
-                    onClick={() => setAction({ kind: 'opening', account })}
-                  >
-                    Saldo inicial
-                  </button>
-                )}
                 {canWrite(account) && (
-                  <>
+                  // `contents`: no computador os botões seguem na mesma linha do saldo.
+                  <ActionSheet title={account.name} className="contents">
+                    {account.status === 'ACTIVE' && (
+                      <button
+                        type="button"
+                        className={smallButtonClass}
+                        onClick={() => setAction({ kind: 'opening', account })}
+                      >
+                        Saldo inicial
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={smallButtonClass}
@@ -151,7 +153,7 @@ function AccountsCard({ user }: { user: CurrentUser }) {
                     >
                       {account.status === 'ACTIVE' ? 'Arquivar' : 'Reativar'}
                     </button>
-                  </>
+                  </ActionSheet>
                 )}
               </div>
             </li>

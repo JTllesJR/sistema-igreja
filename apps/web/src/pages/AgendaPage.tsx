@@ -6,6 +6,8 @@ import type {
 } from '@igreja/contracts';
 import { EVENT_CATEGORIES } from '@igreja/contracts';
 import { useState } from 'react';
+import { Icon } from '../ui/Icon';
+import { ActionMenu, FilterSheet } from '../ui/MobileSheets';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { hasPermissionAnywhere } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
@@ -99,14 +101,18 @@ function AgendaScreen({ user }: { user: CurrentUser }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold">Agenda</h1>
           <p className="mt-1 text-sm text-muted print:hidden">
             Cultos, reuniões e eventos. Para o relatório do período, use
             Imprimir.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
+        <ActionMenu
+          label="Opções"
+          icon="more"
+          className="flex flex-wrap gap-2 print:hidden"
+        >
           {canCreate && (
             <Link
               to={`/agenda/novo?dia=${anchor}`}
@@ -122,24 +128,29 @@ function AgendaScreen({ user }: { user: CurrentUser }) {
           >
             Imprimir
           </button>
-        </div>
+        </ActionMenu>
       </div>
 
       {notice && <Notice>{notice}</Notice>}
 
       <section
         aria-label="Período e filtros"
-        className={`${cardClass} space-y-4 print:hidden`}
+        className={`${cardClass} print:hidden`}
       >
+        {/* Uma linha só no computador; no celular a visão ocupa a primeira linha e o período e os filtros, a segunda. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label="Visão" className="flex gap-1">
+          <div
+            role="group"
+            aria-label="Visão"
+            className="flex rounded-[14px] bg-track p-1 max-lg:w-full"
+          >
             {VIEWS.map((v) => (
               <button
                 key={v.key}
                 type="button"
                 aria-pressed={v.key === view.key}
                 onClick={() => go({ view: v.key })}
-                className={`${smallButtonClass} aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white`}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-semibold text-soft-ink transition-colors aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm lg:h-9 lg:flex-none"
               >
                 {v.label}
               </button>
@@ -151,7 +162,9 @@ function AgendaScreen({ user }: { user: CurrentUser }) {
               className={smallButtonClass}
               onClick={() => go({ anchor: shiftAnchor(view.key, anchor, -1) })}
             >
-              Anterior
+              {/* No celular só a seta; o nome continua para o leitor de tela. */}
+              <Icon name="back" />
+              <span className="max-lg:sr-only">Anterior</span>
             </button>
             <button
               type="button"
@@ -165,58 +178,67 @@ function AgendaScreen({ user }: { user: CurrentUser }) {
               className={smallButtonClass}
               onClick={() => go({ anchor: shiftAnchor(view.key, anchor, 1) })}
             >
-              Próximo
+              <span className="max-lg:sr-only">Próximo</span>
+              <Icon name="arrow" />
             </button>
           </div>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {names.size > 1 && (
-            <Field id="filtro-congregacao" label="Congregação">
-              {(props) => (
-                <select
-                  {...props}
-                  value={filters.congregationId ?? ''}
-                  onChange={(e) => setFilter('congregationId', e.target.value)}
-                  className={fieldClass}
-                >
-                  <option value="">Todas</option>
-                  {(congregations.data ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+          <FilterSheet
+            compact
+            active={Object.values(filters).filter(Boolean).length}
+          >
+            {/* w-full: no computador os campos descem para uma linha só deles. */}
+            <div className="grid w-full gap-3 sm:grid-cols-3">
+              {names.size > 1 && (
+                <Field id="filtro-congregacao" label="Congregação">
+                  {(props) => (
+                    <select
+                      {...props}
+                      value={filters.congregationId ?? ''}
+                      onChange={(e) =>
+                        setFilter('congregationId', e.target.value)
+                      }
+                      className={fieldClass}
+                    >
+                      <option value="">Todas</option>
+                      {(congregations.data ?? []).map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
               )}
-            </Field>
-          )}
-          <Field id="filtro-categoria" label="Categoria">
-            {(props) => (
-              <select
-                {...props}
-                value={filters.category ?? ''}
-                onChange={(e) => setFilter('category', e.target.value)}
-                className={fieldClass}
-              >
-                <option value="">Todas</option>
-                {EVENT_CATEGORIES.map((c: EventCategory) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field id="filtro-departamento" label="Departamento">
-            {(props) => (
-              <input
-                {...props}
-                type="search"
-                value={filters.department ?? ''}
-                onChange={(e) => setFilter('department', e.target.value)}
-                className={fieldClass}
-              />
-            )}
-          </Field>
+              <Field id="filtro-categoria" label="Categoria">
+                {(props) => (
+                  <select
+                    {...props}
+                    value={filters.category ?? ''}
+                    onChange={(e) => setFilter('category', e.target.value)}
+                    className={fieldClass}
+                  >
+                    <option value="">Todas</option>
+                    {EVENT_CATEGORIES.map((c: EventCategory) => (
+                      <option key={c} value={c}>
+                        {CATEGORY_LABELS[c]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field id="filtro-departamento" label="Departamento">
+                {(props) => (
+                  <input
+                    {...props}
+                    type="search"
+                    value={filters.department ?? ''}
+                    onChange={(e) => setFilter('department', e.target.value)}
+                    className={fieldClass}
+                  />
+                )}
+              </Field>
+            </div>
+          </FilterSheet>
         </div>
       </section>
 
@@ -287,7 +309,7 @@ function DayList({
             {group.items.map((o) => (
               <li
                 key={`${o.eventId}-${o.date}`}
-                className="flex flex-wrap items-start justify-between gap-2 py-2.5"
+                className="relative flex flex-wrap items-start justify-between gap-2 py-2.5 active:bg-track"
               >
                 <div className="min-w-0">
                   <p className="text-sm">
@@ -296,7 +318,8 @@ function DayList({
                     </span>{' '}
                     <Link
                       to={link(o)}
-                      className={`font-medium underline-offset-2 hover:underline ${o.status === 'CANCELLED' ? 'line-through' : ''}`}
+                      // A linha inteira é o alvo de toque (o ::after cobre o <li>), não só o título.
+                      className={`font-medium underline-offset-2 after:absolute after:inset-0 hover:underline ${o.status === 'CANCELLED' ? 'line-through' : ''}`}
                     >
                       {o.title}
                     </Link>

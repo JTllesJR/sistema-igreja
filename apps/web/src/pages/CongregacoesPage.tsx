@@ -104,7 +104,7 @@ export function CongregacoesPage() {
             type="button"
             aria-pressed={filter === option.value}
             onClick={() => setFilter(option.value)}
-            className={`h-10 rounded-lg border px-3 text-sm font-medium ${
+            className={`h-11 rounded-lg border px-3 text-sm font-medium lg:h-10 ${
               filter === option.value
                 ? 'border-ink bg-ink text-white'
                 : 'border-control bg-surface text-ink hover:bg-canvas'

@@ -28,6 +28,7 @@ import {
 } from '../finance/queries';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
+import { ActionMenu, FilterSheet } from '../ui/MobileSheets';
 import { formatMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
@@ -144,14 +145,14 @@ function EntriesScreen({ user }: { user: CurrentUser }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold">Lançamentos</h1>
           <p className="mt-1 text-sm text-muted">
             Do mais recente para o mais antigo.
           </p>
         </div>
         {canWrite && (
-          <div className="flex flex-wrap gap-2">
+          <ActionMenu label="Novo lançamento">
             <Link
               to="/financeiro/lancamentos/entrada"
               className={primaryButtonClass}
@@ -170,89 +171,91 @@ function EntriesScreen({ user }: { user: CurrentUser }) {
             >
               Pedir repasse
             </Link>
-          </div>
+          </ActionMenu>
         )}
       </div>
 
       {notice && <Notice>{notice}</Notice>}
 
-      <section aria-label="Filtros" className={cardClass}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Field id="filtro-conta" label="Conta">
-            {(props) => (
-              <select
-                {...props}
-                value={filters.accountId ?? ''}
-                onChange={(e) => setFilter('accountId', e.target.value)}
-                className={fieldClass}
-              >
-                <option value="">Todas</option>
-                {(accounts.data ?? []).map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field id="filtro-categoria" label="Categoria">
-            {(props) => (
-              <select
-                {...props}
-                value={filters.categoryId ?? ''}
-                onChange={(e) => setFilter('categoryId', e.target.value)}
-                className={fieldClass}
-              >
-                <option value="">Todas</option>
-                {(categories.data ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field id="filtro-situacao" label="Situação">
-            {(props) => (
-              <select
-                {...props}
-                value={filters.status ?? ''}
-                onChange={(e) => setFilter('status', e.target.value)}
-                className={fieldClass}
-              >
-                <option value="">Todas</option>
-                {ENTRY_STATUSES.map((s: EntryStatus) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field id="filtro-de" label="De">
-            {(props) => (
-              <input
-                {...props}
-                type="date"
-                value={filters.from ?? ''}
-                onChange={(e) => setFilter('from', e.target.value)}
-                className={fieldClass}
-              />
-            )}
-          </Field>
-          <Field id="filtro-ate" label="Até">
-            {(props) => (
-              <input
-                {...props}
-                type="date"
-                value={filters.to ?? ''}
-                onChange={(e) => setFilter('to', e.target.value)}
-                className={fieldClass}
-              />
-            )}
-          </Field>
-        </div>
-      </section>
+      <FilterSheet active={Object.values(filters).filter(Boolean).length}>
+        <section aria-label="Filtros" className={cardClass}>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <Field id="filtro-conta" label="Conta">
+              {(props) => (
+                <select
+                  {...props}
+                  value={filters.accountId ?? ''}
+                  onChange={(e) => setFilter('accountId', e.target.value)}
+                  className={fieldClass}
+                >
+                  <option value="">Todas</option>
+                  {(accounts.data ?? []).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field id="filtro-categoria" label="Categoria">
+              {(props) => (
+                <select
+                  {...props}
+                  value={filters.categoryId ?? ''}
+                  onChange={(e) => setFilter('categoryId', e.target.value)}
+                  className={fieldClass}
+                >
+                  <option value="">Todas</option>
+                  {(categories.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field id="filtro-situacao" label="Situação">
+              {(props) => (
+                <select
+                  {...props}
+                  value={filters.status ?? ''}
+                  onChange={(e) => setFilter('status', e.target.value)}
+                  className={fieldClass}
+                >
+                  <option value="">Todas</option>
+                  {ENTRY_STATUSES.map((s: EntryStatus) => (
+                    <option key={s} value={s}>
+                      {STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field id="filtro-de" label="De">
+              {(props) => (
+                <input
+                  {...props}
+                  type="date"
+                  value={filters.from ?? ''}
+                  onChange={(e) => setFilter('from', e.target.value)}
+                  className={fieldClass}
+                />
+              )}
+            </Field>
+            <Field id="filtro-ate" label="Até">
+              {(props) => (
+                <input
+                  {...props}
+                  type="date"
+                  value={filters.to ?? ''}
+                  onChange={(e) => setFilter('to', e.target.value)}
+                  className={fieldClass}
+                />
+              )}
+            </Field>
+          </div>
+        </section>
+      </FilterSheet>
 
       <section aria-label="Lançamentos" className={`${cardClass} p-0`}>
         {entries.isPending ? (

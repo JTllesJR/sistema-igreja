@@ -17,7 +17,9 @@ const PATHS: Record<
   | 'dollar'
   | 'minus'
   | 'receipt'
-  | 'wallet',
+  | 'wallet'
+  | 'filter'
+  | 'more',
   string[]
 > = {
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
@@ -74,6 +76,13 @@ const PATHS: Record<
   eye: [
     'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z',
     'M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  ],
+  filter: ['M4 6h16', 'M7 12h10', 'M10 18h4'],
+  // Três pontos: círculos de raio 1, engrossados pelo traço.
+  more: [
+    'M6 12a1 1 0 11-2 0 1 1 0 012 0z',
+    'M13 12a1 1 0 11-2 0 1 1 0 012 0z',
+    'M20 12a1 1 0 11-2 0 1 1 0 012 0z',
   ],
   eyeOff: [
     'M3 3l18 18',

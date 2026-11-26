@@ -1,5 +1,6 @@
 import type { CurrentUser, DashboardQuery } from '@igreja/contracts';
 import { useState } from 'react';
+import { FilterSheet } from '../ui/MobileSheets';
 import { Link } from 'react-router';
 import { hasPermission, hasPermissionAnywhere } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
@@ -67,51 +68,53 @@ function Summary({ user }: { user: CurrentUser }) {
         </p>
       </div>
 
-      <section aria-label="Período" className={cardClass}>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field id="resumo-de" label="De" hint="Padrão: início do mês">
-            {(props) => (
-              <input
-                {...props}
-                type="date"
-                value={query.from ?? ''}
-                onChange={(e) => set('from', e.target.value)}
-                className={fieldClass}
-              />
-            )}
-          </Field>
-          <Field id="resumo-ate" label="Até" hint="Padrão: hoje">
-            {(props) => (
-              <input
-                {...props}
-                type="date"
-                value={query.to ?? ''}
-                onChange={(e) => set('to', e.target.value)}
-                className={fieldClass}
-              />
-            )}
-          </Field>
-          {readable.length > 1 && (
-            <Field id="resumo-congregacao" label="Congregação">
+      <FilterSheet active={Object.values(query).filter(Boolean).length}>
+        <section aria-label="Período" className={cardClass}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field id="resumo-de" label="De" hint="Padrão: início do mês">
               {(props) => (
-                <select
+                <input
                   {...props}
-                  value={query.congregationId ?? ''}
-                  onChange={(e) => set('congregationId', e.target.value)}
+                  type="date"
+                  value={query.from ?? ''}
+                  onChange={(e) => set('from', e.target.value)}
                   className={fieldClass}
-                >
-                  <option value="">Todas as que você vê</option>
-                  {readable.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                />
               )}
             </Field>
-          )}
-        </div>
-      </section>
+            <Field id="resumo-ate" label="Até" hint="Padrão: hoje">
+              {(props) => (
+                <input
+                  {...props}
+                  type="date"
+                  value={query.to ?? ''}
+                  onChange={(e) => set('to', e.target.value)}
+                  className={fieldClass}
+                />
+              )}
+            </Field>
+            {readable.length > 1 && (
+              <Field id="resumo-congregacao" label="Congregação">
+                {(props) => (
+                  <select
+                    {...props}
+                    value={query.congregationId ?? ''}
+                    onChange={(e) => set('congregationId', e.target.value)}
+                    className={fieldClass}
+                  >
+                    <option value="">Todas as que você vê</option>
+                    {readable.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
+          </div>
+        </section>
+      </FilterSheet>
 
       {dashboard.isPending ? (
         <p role="status" className="text-sm text-muted">
@@ -138,7 +141,10 @@ function Summary({ user }: { user: CurrentUser }) {
                 ? '1 pedido aguarda a sede.'
                 : `${data!.pendingApprovals} pedidos aguardam a sede.`}{' '}
               {canApprove && (
-                <Link to="/financeiro/aprovacoes" className="underline">
+                <Link
+                  to="/financeiro/aprovacoes"
+                  className="inline-flex min-h-11 items-center underline"
+                >
                   Ver a fila
                 </Link>
               )}

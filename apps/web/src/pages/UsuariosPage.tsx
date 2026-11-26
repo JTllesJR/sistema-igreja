@@ -23,6 +23,7 @@ import {
   isWholeChurchOnly,
   toAssignmentRequest,
 } from '../users/logic';
+import { ActionSheet } from '../ui/MobileSheets';
 import { Avatar } from '../users/Avatar';
 import { MemberPick } from '../users/MemberPick';
 import { useRoles, useUserMutations, useUsers } from '../users/queries';
@@ -292,7 +293,7 @@ function UserItem({
             Ficha de membro:{' '}
             <Link
               to={`/membros/${user.memberId}`}
-              className="font-medium underline"
+              className="inline-flex min-h-11 items-center font-medium underline"
             >
               ver a ficha
             </Link>
@@ -330,7 +331,10 @@ function UserItem({
         </ul>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <ActionSheet
+        title={displayName(user)}
+        className="mt-4 flex flex-wrap gap-2"
+      >
         <button
           type="button"
           className={smallButtonClass}
@@ -372,7 +376,7 @@ function UserItem({
             {linking ? 'Cancelar' : 'Ligar a um membro'}
           </button>
         )}
-      </div>
+      </ActionSheet>
 
       {linking && !user.memberId && (
         <div className="mt-4 rounded-lg border border-hairline p-3">

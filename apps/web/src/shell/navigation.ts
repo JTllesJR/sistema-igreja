@@ -308,3 +308,45 @@ export function bottomBarFor(
   ).slice(0, center ? 3 : 4);
   return { shortcuts, center };
 }
+
+// Campos que não abrem teclado: escolher num menu, marcar, enviar arquivo.
+const NO_KEYBOARD = new Set([
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'file',
+  'range',
+  'color',
+  'image',
+]);
+
+/**
+ * O campo em foco abre o teclado do celular? Enquanto abre, a barra de baixo some: no iPhone ela subiria grudada no teclado
+ * e cobriria o campo; no Android ocuparia a pouca altura que sobra. `select` abre uma lista, não o teclado.
+ */
+export function opensKeyboard(
+  element: {
+    tagName: string;
+    type?: string;
+    isContentEditable?: boolean;
+  } | null,
+): boolean {
+  if (!element) return false;
+  if (element.isContentEditable) return true;
+  if (element.tagName === 'TEXTAREA') return true;
+  return element.tagName === 'INPUT' && !NO_KEYBOARD.has(element.type ?? '');
+}
+
+/**
+ * O teclado está aberto: um campo de digitar em foco E a área visível (`visualViewport`) encolheu mais que 150 px. Só o
+ * foco não basta: no computador, ou com teclado físico, a barra sumiria sem motivo.
+ */
+export function keyboardOpen(
+  focused: Parameters<typeof opensKeyboard>[0],
+  visibleHeight: number,
+  layoutHeight: number,
+): boolean {
+  return opensKeyboard(focused) && layoutHeight - visibleHeight > 150;
+}

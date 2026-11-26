@@ -51,15 +51,19 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="flex min-h-dvh flex-col bg-brand lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:bg-surface">
+      {/* No celular, uma faixa baixa (brasão pequeno e o nome): o formulário aparece inteiro sem rolar. */}
       <aside
-        className="relative flex items-center justify-center overflow-hidden bg-brand px-6 py-10 text-on-brand lg:min-h-screen lg:py-16"
+        className="relative flex items-center overflow-hidden bg-brand px-6 pt-[max(24px,env(safe-area-inset-top))] pb-10 text-on-brand lg:min-h-dvh lg:justify-center lg:py-16"
         style={{
           backgroundImage:
             'radial-gradient(circle at 50% 38%, rgb(212 175 55 / 0.22), transparent 55%), radial-gradient(circle at 15% 110%, rgb(42 59 96 / 0.9), transparent 50%)',
         }}
       >
-        <div className="relative flex flex-col items-center gap-6 text-center">
+        <div className="relative lg:hidden [&_img]:h-14">
+          <ChurchMark tone="dark" />
+        </div>
+        <div className="relative hidden flex-col items-center gap-6 text-center lg:flex">
           <ChurchMark size="lg" tone="dark" />
           <div
             aria-hidden="true"
@@ -71,12 +75,13 @@ export function LoginPage() {
         </div>
       </aside>
 
-      <main className="flex items-center justify-center px-6 py-10 lg:py-16">
+      {/* A folha branca sobe por cima da faixa, como nos apps de celular; no computador é a coluna da direita. */}
+      <main className="relative -mt-4 flex flex-1 justify-center rounded-t-[26px] bg-surface px-6 pt-7 pb-[max(24px,env(safe-area-inset-bottom))] lg:mt-0 lg:items-center lg:rounded-none lg:py-16">
         <section aria-labelledby="entrar" className="w-full max-w-sm">
           <p className="font-display text-sm font-semibold tracking-wide text-gold-ink">
             Bem-vindo
           </p>
-          <h1 id="entrar" className="mt-1 text-3xl font-semibold">
+          <h1 id="entrar" className="mt-1 text-2xl font-semibold lg:text-3xl">
             Entrar
           </h1>
           <p className="mt-2 text-sm text-muted">
@@ -85,7 +90,7 @@ export function LoginPage() {
 
           <form
             onSubmit={(event) => void submit(event)}
-            className="mt-8 space-y-5"
+            className="mt-6 space-y-4 lg:mt-8 lg:space-y-5"
             noValidate
           >
             {error && <ErrorAlert>{error}</ErrorAlert>}
@@ -96,6 +101,9 @@ export function LoginPage() {
                   type="email"
                   name="email"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
@@ -109,6 +117,7 @@ export function LoginPage() {
                   {...props}
                   name="password"
                   autoComplete="current-password"
+                  enterKeyHint="go"
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -124,7 +133,7 @@ export function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-8 space-y-2 border-t border-hairline pt-5 text-sm text-muted">
+          <div className="mt-6 space-y-2 border-t border-hairline pt-5 text-sm text-muted">
             <p>
               Esqueceu a senha? Peça ao administrador da sua igreja para
               redefini-la.

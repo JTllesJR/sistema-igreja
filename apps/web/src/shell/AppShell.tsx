@@ -12,6 +12,7 @@ import { tintClass, tintFor } from '../ui/tint';
 import { Avatar } from '../users/Avatar';
 import { displayName } from '../users/logic';
 import { BottomBar } from './BottomBar';
+import { TopBar } from './TopBar';
 import { activeItem, describeRoles, navigationFor } from './navigation';
 
 /**
@@ -48,10 +49,10 @@ function Shell({ user }: { user: CurrentUser }) {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr] print:block">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr] print:block">
       {/* Computador: menu fixo à esquerda, da altura da tela. */}
       <aside
-        className={`sticky top-0 hidden h-screen flex-col bg-brand text-on-brand lg:flex print:hidden ${onBrand}`}
+        className={`sticky top-0 hidden h-dvh flex-col bg-brand text-on-brand lg:flex print:hidden ${onBrand}`}
       >
         <Link to="/" className="block border-b border-brand-line px-5 py-5">
           <ChurchMark tone="dark" />
@@ -94,8 +95,10 @@ function Shell({ user }: { user: CurrentUser }) {
         </BottomSheet>
       )}
 
+      {/* Celular: o cabeçalho compacto, com o voltar e o título ao rolar (ADR 0034). */}
+      <TopBar />
       {/* Embaixo, espaço para a barra do celular não cobrir o fim da página. */}
-      <main className="min-w-0 px-4 pt-6 pb-[calc(112px+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:py-8">
+      <main className="min-w-0 px-4 pt-2 pb-[calc(112px+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:py-8">
         <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>

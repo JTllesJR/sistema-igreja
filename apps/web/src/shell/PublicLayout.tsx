@@ -4,7 +4,7 @@ import { ChurchMark } from '../ui/ChurchMark';
 /** Páginas abertas a quem não entrou (entrada, andamento): só o nome do sistema e o conteúdo, sem menu. */
 export function PublicLayout() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <header className="bg-brand text-on-brand [&_:focus-visible]:outline-gold">
         <div className="mx-auto flex h-14 max-w-5xl items-center px-4">
           <Link

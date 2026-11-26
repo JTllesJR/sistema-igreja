@@ -1,6 +1,6 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { describe, expect, it } from 'vitest';
-import { bottomBarFor } from './navigation';
+import { bottomBarFor, keyboardOpen, opensKeyboard } from './navigation';
 
 const role = (
   roleName: string,
@@ -120,5 +120,48 @@ describe('bottomBarFor (ADR 0032, item 3)', () => {
       shortcuts: [],
       center: null,
     });
+  });
+});
+
+describe('opensKeyboard (a barra some enquanto o teclado está aberto)', () => {
+  it('texto, e-mail, número, data, área de texto e editável abrem o teclado', () => {
+    for (const type of [
+      'text',
+      'email',
+      'tel',
+      'number',
+      'search',
+      'password',
+      'date',
+    ])
+      expect(opensKeyboard({ tagName: 'INPUT', type })).toBe(true);
+    expect(opensKeyboard({ tagName: 'TEXTAREA' })).toBe(true);
+    expect(opensKeyboard({ tagName: 'DIV', isContentEditable: true })).toBe(
+      true,
+    );
+  });
+
+  it('caixa de marcar, opção, arquivo, botão, lista e nada em foco não abrem', () => {
+    for (const type of ['checkbox', 'radio', 'file', 'submit', 'button'])
+      expect(opensKeyboard({ tagName: 'INPUT', type })).toBe(false);
+    expect(opensKeyboard({ tagName: 'SELECT', type: 'select-one' })).toBe(
+      false,
+    );
+    expect(opensKeyboard({ tagName: 'BUTTON', type: 'submit' })).toBe(false);
+    expect(opensKeyboard(null)).toBe(false);
+  });
+});
+
+describe('keyboardOpen', () => {
+  const input = { tagName: 'INPUT', type: 'text' };
+  it('campo de digitar em foco e a tela visível encolheu: aberto', () => {
+    expect(keyboardOpen(input, 420, 812)).toBe(true);
+  });
+  it('campo em foco sem a tela encolher (computador, teclado físico): fechado', () => {
+    expect(keyboardOpen(input, 812, 812)).toBe(false);
+    expect(keyboardOpen(input, 700, 812)).toBe(false);
+  });
+  it('tela encolheu sem campo de digitar em foco: fechado', () => {
+    expect(keyboardOpen({ tagName: 'BUTTON' }, 420, 812)).toBe(false);
   });
 });

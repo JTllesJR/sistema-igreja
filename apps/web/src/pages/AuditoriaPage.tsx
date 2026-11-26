@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { FilterSheet } from '../ui/MobileSheets';
 import {
   actionLabel,
   AUDIT_MODULES,
@@ -66,54 +67,61 @@ export function AuditoriaPage() {
         afetado. Esta consulta também fica registrada.
       </Notice>
 
-      <form
-        onSubmit={apply}
-        aria-label="Filtros"
-        className={`${cardClass} grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4`}
+      <FilterSheet
+        ownSubmit
+        active={
+          [applied.module, applied.from, applied.to].filter(Boolean).length
+        }
       >
-        <Field id="trilha-modulo" label="Módulo">
-          {(props) => (
-            <select
-              {...props}
-              value={form.module}
-              onChange={(e) => set('module', e.target.value)}
-              className={fieldClass}
-            >
-              <option value="">Todos</option>
-              {AUDIT_MODULES.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field id="trilha-de" label="De">
-          {(props) => (
-            <input
-              {...props}
-              type="date"
-              value={form.from}
-              onChange={(e) => set('from', e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
-        <Field id="trilha-ate" label="Até" error={errors['to']}>
-          {(props) => (
-            <input
-              {...props}
-              type="date"
-              value={form.to}
-              onChange={(e) => set('to', e.target.value)}
-              className={fieldClass}
-            />
-          )}
-        </Field>
-        <button type="submit" className={primaryButtonClass}>
-          Filtrar
-        </button>
-      </form>
+        <form
+          onSubmit={apply}
+          aria-label="Filtros"
+          className={`${cardClass} grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4`}
+        >
+          <Field id="trilha-modulo" label="Módulo">
+            {(props) => (
+              <select
+                {...props}
+                value={form.module}
+                onChange={(e) => set('module', e.target.value)}
+                className={fieldClass}
+              >
+                <option value="">Todos</option>
+                {AUDIT_MODULES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field id="trilha-de" label="De">
+            {(props) => (
+              <input
+                {...props}
+                type="date"
+                value={form.from}
+                onChange={(e) => set('from', e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field id="trilha-ate" label="Até" error={errors['to']}>
+            {(props) => (
+              <input
+                {...props}
+                type="date"
+                value={form.to}
+                onChange={(e) => set('to', e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <button type="submit" className={primaryButtonClass}>
+            Filtrar
+          </button>
+        </form>
+      </FilterSheet>
 
       {applied.actorId && (
         <div className="flex flex-wrap items-center gap-3 text-sm">

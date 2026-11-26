@@ -201,7 +201,7 @@ export function MembrosImportarPage() {
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={congregationId === '' || busy}
               onChange={(e) => void onFile(e)}
-              className="mt-1 block w-full max-w-full text-sm"
+              className="mt-1 block w-full max-w-full text-sm file:mr-3 file:h-11 file:rounded-xl file:border-0 file:bg-track file:px-3 file:font-semibold file:text-ink"
             />
           </div>
         </div>

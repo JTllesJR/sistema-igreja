@@ -18,6 +18,7 @@ import {
 import { ErrorAlert, Field } from '../ui/Field';
 import { formatMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
+import { ActionMenu } from '../ui/MobileSheets';
 import {
   cardClass,
   fieldClass,
@@ -52,14 +53,14 @@ function EbdScreen({ user }: { user: CurrentUser }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold">Escola Bíblica Dominical</h1>
           <p className="mt-1 text-sm text-muted">
             Classes, alunos, professores e cargos
             {choice.selected ? ` da ${choice.selected.name}` : ''}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <ActionMenu label="Gerenciar" icon="more">
           <Link to={`/ebd/cargos${suffix}`} className={secondaryButtonClass}>
             Cargos e mandatos
           </Link>
@@ -69,7 +70,7 @@ function EbdScreen({ user }: { user: CurrentUser }) {
           <Link to={`/ebd/revistas${suffix}`} className={secondaryButtonClass}>
             Revistas
           </Link>
-        </div>
+        </ActionMenu>
       </div>
 
       <CongregationSelect choice={choice} />
@@ -106,11 +107,11 @@ function EbdScreen({ user }: { user: CurrentUser }) {
               {classes.data.map((c) => (
                 <li
                   key={c.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2 py-0.5"
                 >
                   <Link
                     to={`/ebd/classes/${c.id}`}
-                    className="font-medium underline-offset-2 hover:underline"
+                    className="inline-flex min-h-11 items-center font-medium underline-offset-2 hover:underline"
                   >
                     {c.name}
                   </Link>
@@ -178,11 +179,11 @@ function LessonsSection({ congregationId }: { congregationId: string }) {
           {lessons.data.map((l) => (
             <li
               key={l.date}
-              className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-2 py-0.5"
             >
               <Link
                 to={link(l.date)}
-                className="font-medium underline-offset-2 hover:underline"
+                className="inline-flex min-h-11 items-center font-medium underline-offset-2 hover:underline"
               >
                 {brDate(l.date)}
               </Link>

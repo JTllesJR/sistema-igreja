@@ -1,10 +1,15 @@
 import type { CurrentUser } from '@igreja/contracts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Icon } from '../ui/Icon';
 import { tintClass, tintFor } from '../ui/tint';
-import { activeItem, bottomBarFor, type NavItem } from './navigation';
+import {
+  activeItem,
+  bottomBarFor,
+  keyboardOpen,
+  type NavItem,
+} from './navigation';
 
 /**
  * A barra de baixo do celular (ADR 0032, item 3): atalhos do papel, o botão redondo do centro com a ação principal
@@ -21,6 +26,7 @@ export function BottomBar({
 }) {
   const { pathname } = useLocation();
   const [choosing, setChoosing] = useState(false);
+  const typing = useKeyboardOpen();
   const { shortcuts, center } = bottomBarFor(user, headquartersId);
   const targets = [
     ...shortcuts,
@@ -35,7 +41,8 @@ export function BottomBar({
   return (
     <nav
       aria-label="Atalhos"
-      className="fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col items-end bg-surface pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-hairline)] lg:hidden print:hidden"
+      // Com o teclado aberto a barra sai do caminho (ver keyboardOpen).
+      className={`fixed inset-x-0 bottom-0 z-20 ${typing ? 'hidden' : 'grid'} auto-cols-fr grid-flow-col items-end bg-surface pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-hairline)] lg:hidden print:hidden`}
     >
       {left.map((item) => (
         <Shortcut key={item.to} item={item} current={item.to === active} />
@@ -98,6 +105,31 @@ export function BottomBar({
       )}
     </nav>
   );
+}
+
+/** Acompanha o foco e o tamanho da área visível: o teclado do celular abre e fecha sem avisar de outro jeito. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const update = () =>
+      setOpen(
+        keyboardOpen(
+          document.activeElement as HTMLInputElement | null,
+          viewport?.height ?? window.innerHeight,
+          window.innerHeight,
+        ),
+      );
+    document.addEventListener('focusin', update);
+    document.addEventListener('focusout', update);
+    viewport?.addEventListener('resize', update);
+    return () => {
+      document.removeEventListener('focusin', update);
+      document.removeEventListener('focusout', update);
+      viewport?.removeEventListener('resize', update);
+    };
+  }, []);
+  return open;
 }
 
 // O botão do centro sobe 26 px acima da barra, com um anel branco que o separa do conteúdo.

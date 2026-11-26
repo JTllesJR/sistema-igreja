@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ActionMenu, FilterSheet } from '../ui/MobileSheets';
 import { Link, useLocation } from 'react-router';
 import type { MemberStatus } from '@igreja/contracts';
 import { ApiError } from '../auth/http';
@@ -64,7 +65,7 @@ export function MembrosPage() {
   return (
     <section aria-labelledby="membros" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 id="membros" className="text-xl font-semibold">
             Membros
           </h1>
@@ -73,14 +74,14 @@ export function MembrosPage() {
           </p>
         </div>
         {canWrite && (
-          <div className="flex flex-wrap gap-2">
-            <Link to="/membros/importar" className={secondaryButtonClass}>
-              Importar planilha
-            </Link>
+          <ActionMenu label="Adicionar">
             <Link to="/membros/novo" className={primaryButtonClass}>
               Novo membro
             </Link>
-          </div>
+            <Link to="/membros/importar" className={secondaryButtonClass}>
+              Importar planilha
+            </Link>
+          </ActionMenu>
         )}
       </div>
 
@@ -97,48 +98,50 @@ export function MembrosPage() {
             />
           )}
         </Field>
-        <Field id="situacao" label="Situação">
-          {(props) => (
-            <select
-              {...props}
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value as MemberStatus | '');
-                setOffset(0);
-              }}
-              className={fieldClass}
-            >
-              <option value="">Todas</option>
-              {STATUSES.map((value) => (
-                <option key={value} value={value}>
-                  {STATUS_LABELS[value]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {(congregations.data?.length ?? 0) > 0 && (
-          <Field id="congregacao" label="Congregação">
+        <FilterSheet active={[status, congregationId].filter(Boolean).length}>
+          <Field id="situacao" label="Situação">
             {(props) => (
               <select
                 {...props}
-                value={congregationId}
+                value={status}
                 onChange={(e) => {
-                  setCongregationId(e.target.value);
+                  setStatus(e.target.value as MemberStatus | '');
                   setOffset(0);
                 }}
                 className={fieldClass}
               >
                 <option value="">Todas</option>
-                {congregations.data?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
+                {STATUSES.map((value) => (
+                  <option key={value} value={value}>
+                    {STATUS_LABELS[value]}
                   </option>
                 ))}
               </select>
             )}
           </Field>
-        )}
+          {(congregations.data?.length ?? 0) > 0 && (
+            <Field id="congregacao" label="Congregação">
+              {(props) => (
+                <select
+                  {...props}
+                  value={congregationId}
+                  onChange={(e) => {
+                    setCongregationId(e.target.value);
+                    setOffset(0);
+                  }}
+                  className={fieldClass}
+                >
+                  <option value="">Todas</option>
+                  {congregations.data?.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+        </FilterSheet>
       </div>
 
       {query.isError && (
