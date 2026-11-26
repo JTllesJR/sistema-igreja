@@ -3,16 +3,29 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Put,
   Query,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   type CanteenCongregation,
   type CanteenQuery,
+  type CanteenCategoryView,
+  type CreateCanteenCategoryRequest,
+  type UpdateCanteenCategoryRequest,
+  canteenCategoryListSchema,
+  canteenCategorySchema,
+  createCanteenCategoryRequestSchema,
+  updateCanteenCategoryRequestSchema,
   type CreateProductRequest,
   type CreateSupplyRequest,
   type ProductView,
@@ -40,6 +53,8 @@ import {
 import { ZodValidationPipe } from '../../../../platform/http/zod-validation.pipe.js';
 import { ApiDoc } from '../../../../platform/openapi/api-doc.decorator.js';
 import type { RequestContext } from '../../../../shared/application/request-context.js';
+import { ValidationError } from '../../../../shared/domain/domain-error.js';
+import { MAX_IMAGE_BYTES } from '../../../../shared/domain/image.js';
 // Só a API pública do módulo `identity-access` (ADR 0001).
 import {
   type AccessPolicy,
@@ -47,9 +62,16 @@ import {
   Permission,
 } from '../../../identity-access/index.js';
 import {
+  CreateCategoryUseCase,
   CreateProductUseCase,
   CreateSupplyUseCase,
+  DeleteCategoryUseCase,
+  GetProductPhotoUseCase,
   GetStockUseCase,
+  ListCategoriesUseCase,
+  RemoveProductPhotoUseCase,
+  SetProductPhotoUseCase,
+  UpdateCategoryUseCase,
   ListCanteenCongregationsUseCase,
   ListProductsUseCase,
   RecordMovementUseCase,
@@ -110,7 +132,176 @@ export class CanteenController {
     private readonly recordMovement: RecordMovementUseCase,
     @Inject(RemoveMovementUseCase)
     private readonly removeMovement: RemoveMovementUseCase,
+    @Inject(ListCategoriesUseCase)
+    private readonly listCategories: ListCategoriesUseCase,
+    @Inject(CreateCategoryUseCase)
+    private readonly createCategory: CreateCategoryUseCase,
+    @Inject(UpdateCategoryUseCase)
+    private readonly updateCategory: UpdateCategoryUseCase,
+    @Inject(DeleteCategoryUseCase)
+    private readonly deleteCategory: DeleteCategoryUseCase,
+    @Inject(SetProductPhotoUseCase)
+    private readonly setProductPhoto: SetProductPhotoUseCase,
+    @Inject(RemoveProductPhotoUseCase)
+    private readonly removeProductPhoto: RemoveProductPhotoUseCase,
+    @Inject(GetProductPhotoUseCase)
+    private readonly getProductPhoto: GetProductPhotoUseCase,
   ) {}
+
+  // --- Categorias (ADR 0033) -----------------------------------------------------------------------------------------
+
+  @RequirePermission(CANTEEN_READ)
+  @ApiDoc({
+    summary:
+      'As categorias do cardápio, na ordem das abas, com quantos produtos cada uma tem.',
+    response: canteenCategoryListSchema,
+  })
+  @Get('categories')
+  categories(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Query(new ZodValidationPipe(canteenQuerySchema)) query: CanteenQuery,
+  ): Promise<CanteenCategoryView[]> {
+    return this.listCategories.execute(
+      context,
+      canteenAccessFrom(policy),
+      query,
+    );
+  }
+
+  @RequirePermission(CANTEEN_MANAGE)
+  @ApiDoc({
+    summary:
+      'Cria uma categoria (entra no fim das abas). Nome repetido na congregação, sem caixa nem acento: 409.',
+    response: canteenCategorySchema,
+  })
+  @Post('categories')
+  addCategory(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Body(new ZodValidationPipe(createCanteenCategoryRequestSchema))
+    body: CreateCanteenCategoryRequest,
+  ): Promise<CanteenCategoryView> {
+    return this.createCategory.execute(
+      context,
+      canteenAccessFrom(policy),
+      body,
+    );
+  }
+
+  @RequirePermission(CANTEEN_MANAGE)
+  @ApiDoc({
+    summary: 'Renomeia ou muda a posição de uma categoria.',
+    response: null,
+  })
+  @Patch('categories/:id')
+  @HttpCode(204)
+  async changeCategory(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(updateCanteenCategoryRequestSchema))
+    body: UpdateCanteenCategoryRequest,
+  ): Promise<void> {
+    await this.updateCategory.execute(
+      context,
+      canteenAccessFrom(policy),
+      id,
+      body,
+    );
+  }
+
+  @RequirePermission(CANTEEN_MANAGE)
+  @ApiDoc({
+    summary: 'Apaga uma categoria vazia.',
+    description:
+      'Com produtos dentro, 409 com quantos são: tire-os da categoria antes.',
+    response: null,
+  })
+  @Delete('categories/:id')
+  @HttpCode(204)
+  async removeCategory(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Param('id', idPipe) id: string,
+  ): Promise<void> {
+    await this.deleteCategory.execute(context, canteenAccessFrom(policy), id);
+  }
+
+  // --- Foto do produto (ADR 0033; mesmo formato da foto de perfil, ADR 0029) ------------------------------------------
+
+  // multipart/form-data, campo `photo`. O multer guarda em memória e corta em 2 MB (413); o tipo de verdade é conferido
+  // pelo domínio na assinatura dos bytes.
+  @RequirePermission(CANTEEN_MANAGE)
+  @ApiDoc({
+    summary: 'Põe ou troca a foto de um produto.',
+    description:
+      'Corpo multipart/form-data com o arquivo no campo `photo`: JPEG, PNG ou WebP (pelos bytes), até 2 MB. A foto anterior é apagada.',
+    response: productSchema,
+  })
+  @Put('products/:id/photo')
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: MAX_IMAGE_BYTES, files: 1, fields: 0, parts: 1 },
+    }),
+  )
+  replaceProductPhoto(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Param('id', idPipe) id: string,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+  ): Promise<ProductView> {
+    if (!file) throw new ValidationError('photo', 'Escolha uma foto.');
+    return this.setProductPhoto.execute(
+      context,
+      canteenAccessFrom(policy),
+      id,
+      new Uint8Array(file.buffer),
+    );
+  }
+
+  @RequirePermission(CANTEEN_MANAGE)
+  @ApiDoc({
+    summary: 'Tira a foto de um produto (volta às iniciais).',
+    response: productSchema,
+  })
+  @Delete('products/:id/photo')
+  @HttpCode(200)
+  dropProductPhoto(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Param('id', idPipe) id: string,
+  ): Promise<ProductView> {
+    return this.removeProductPhoto.execute(
+      context,
+      canteenAccessFrom(policy),
+      id,
+    );
+  }
+
+  // `no-cache`: o navegador pode guardar, mas confere antes de reusar (a tela usa o `photoId` como chave).
+  @RequirePermission(CANTEEN_READ)
+  @ApiDoc({
+    summary: 'Devolve a foto de um produto.',
+    description:
+      'Os bytes da imagem. 404 se o produto não tem foto, é de outra igreja ou de congregação que você não vê.',
+    response: z.string().meta({ format: 'binary' }),
+    contentType: 'image/*',
+  })
+  @Get('products/:id/photo')
+  @Header('Cache-Control', 'private, no-cache')
+  async productPhoto(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Param('id', idPipe) id: string,
+  ): Promise<StreamableFile> {
+    const photo = await this.getProductPhoto.execute(
+      context,
+      canteenAccessFrom(policy),
+      id,
+    );
+    return new StreamableFile(photo.bytes, { type: photo.contentType });
+  }
 
   @RequirePermission(CANTEEN_READ)
   @ApiDoc({

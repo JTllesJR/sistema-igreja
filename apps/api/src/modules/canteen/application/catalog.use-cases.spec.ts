@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InMemoryFileStorage } from '../../files/testing/in-memory-file-storage.js';
 import type { RequestContext } from '../../../shared/application/request-context.js';
 import {
   ActorId,
@@ -10,6 +11,8 @@ import { SequentialIdGenerator } from '../../../shared/testing/sequential-id-gen
 import { uuidFor } from '../../../shared/testing/uuid-for.js';
 import {
   CanteenAccessDeniedError,
+  CategoryInUseError,
+  CategoryNotFoundError,
   CongregationUnavailableError,
   InsufficientStockError,
   NameInUseError,
@@ -17,12 +20,20 @@ import {
 } from '../domain/errors.js';
 import { congId, orgId } from '../domain/testing/fixtures.js';
 import {
+  InMemoryCategoryRepository,
   InMemoryProductRepository,
   InMemoryStockMovementRepository,
   InMemorySupplyRepository,
 } from '../domain/testing/in-memory-canteen.repositories.js';
 import {
+  CreateCategoryUseCase,
   CreateProductUseCase,
+  DeleteCategoryUseCase,
+  GetProductPhotoUseCase,
+  ListCategoriesUseCase,
+  RemoveProductPhotoUseCase,
+  SetProductPhotoUseCase,
+  UpdateCategoryUseCase,
   CreateSupplyUseCase,
   GetStockUseCase,
   ListCanteenCongregationsUseCase,
@@ -53,6 +64,8 @@ const readOnly = access([congId(1)], []);
 
 function bed() {
   const products = new InMemoryProductRepository();
+  const categories = new InMemoryCategoryRepository();
+  const files = new InMemoryFileStorage();
   const supplies = new InMemorySupplyRepository();
   const movements = new InMemoryStockMovementRepository();
   const audit = new InMemoryAuditLog();
@@ -91,10 +104,23 @@ function bed() {
   };
   return {
     audit,
+    files,
+    listCategories: new ListCategoriesUseCase(categories, products),
+    createCategory: new CreateCategoryUseCase(
+      categories,
+      directory,
+      ids,
+      audit,
+    ),
+    updateCategory: new UpdateCategoryUseCase(categories, audit),
+    deleteCategory: new DeleteCategoryUseCase(categories, products, audit),
+    setPhoto: new SetProductPhotoUseCase(products, files, ids, audit),
+    removePhoto: new RemoveProductPhotoUseCase(products, files, audit),
+    getPhoto: new GetProductPhotoUseCase(products, files),
     congregations: new ListCanteenCongregationsUseCase(directory),
     listProducts: new ListProductsUseCase(products),
     createProduct: new CreateProductUseCase(products, directory, ids, audit),
-    updateProduct: new UpdateProductUseCase(products, audit),
+    updateProduct: new UpdateProductUseCase(products, categories, audit),
     stock: new GetStockUseCase(supplies, movements),
     createSupply: new CreateSupplyUseCase(supplies, directory, ids, audit),
     move: new RecordMovementUseCase(supplies, movements, ids, audit),
@@ -261,5 +287,181 @@ describe('estoque', () => {
       (await b.stock.execute(context, sede, { congregationId: congId(1) }))
         .supplies[0]?.balanceMilli,
     ).toBe(0);
+  });
+});
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+
+describe('categorias (ADR 0033)', () => {
+  it('cria no fim da fila, renomeia, reordena e lista com a contagem de produtos; trilha sem nomes', async () => {
+    const b = bed();
+    const drinks = await b.createCategory.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Bebidas',
+    });
+    const snacks = await b.createCategory.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Lanches',
+    });
+    expect([drinks.position, snacks.position]).toEqual([0, 1]);
+    const juice = await b.createProduct.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Suco',
+      priceCents: 600,
+    });
+    await b.updateProduct.execute(context, sede, juice.id, {
+      name: 'Suco',
+      priceCents: 600,
+      active: true,
+      categoryId: drinks.id,
+    });
+    await b.updateCategory.execute(context, sede, snacks.id, {
+      name: 'Salgados',
+      position: 0,
+    });
+    await b.updateCategory.execute(context, sede, drinks.id, {
+      name: 'Bebidas',
+      position: 1,
+    });
+    expect(
+      await b.listCategories.execute(context, sede, {
+        congregationId: congId(1),
+      }),
+    ).toEqual([
+      expect.objectContaining({ name: 'Salgados', productCount: 0 }),
+      expect.objectContaining({ name: 'Bebidas', productCount: 1 }),
+    ]);
+    expect(b.audit.entries.map((e) => e.action)).toContain(
+      'canteen.category_created',
+    );
+    expect(JSON.stringify(b.audit.entries)).not.toContain('Bebidas');
+  });
+
+  it('apagar categoria com produtos é recusado com a contagem; vazia, apaga', async () => {
+    const b = bed();
+    const drinks = await b.createCategory.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Bebidas',
+    });
+    for (const name of ['Suco', 'Água']) {
+      const p = await b.createProduct.execute(context, sede, {
+        congregationId: congId(1),
+        name,
+        priceCents: 300,
+      });
+      await b.updateProduct.execute(context, sede, p.id, {
+        name,
+        priceCents: 300,
+        active: true,
+        categoryId: drinks.id,
+      });
+    }
+    const refused = await rejectionOf(() =>
+      b.deleteCategory.execute(context, sede, drinks.id),
+    );
+    expect(refused).toBeInstanceOf(CategoryInUseError);
+    expect(refused).toMatchObject({ count: 2 });
+    expect(
+      await b.listCategories.execute(context, sede, {
+        congregationId: congId(1),
+      }),
+    ).toHaveLength(1);
+    const empty = await b.createCategory.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Doces',
+    });
+    await b.deleteCategory.execute(context, sede, empty.id);
+    expect(
+      await b.listCategories.execute(context, sede, {
+        congregationId: congId(1),
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('produto não entra em categoria de outra congregação; quem só vê não cria categoria', async () => {
+    const b = bed();
+    const north = await b.createCategory.execute(context, access(null), {
+      congregationId: congId(2),
+      name: 'Bebidas',
+    });
+    const juice = await b.createProduct.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Suco',
+      priceCents: 600,
+    });
+    expect(
+      await rejectionOf(() =>
+        b.updateProduct.execute(context, sede, juice.id, {
+          name: 'Suco',
+          priceCents: 600,
+          active: true,
+          categoryId: north.id,
+        }),
+      ),
+    ).toBeInstanceOf(CategoryNotFoundError);
+    expect(
+      await rejectionOf(() =>
+        b.createCategory.execute(context, readOnly, {
+          congregationId: congId(1),
+          name: 'Doces',
+        }),
+      ),
+    ).toBeInstanceOf(CanteenAccessDeniedError);
+  });
+});
+
+describe('foto do produto (ADR 0033)', () => {
+  it('põe, troca (a anterior some do armazenamento), lê e tira', async () => {
+    const b = bed();
+    const juice = await b.createProduct.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Suco',
+      priceCents: 600,
+    });
+    const first = await b.setPhoto.execute(context, sede, juice.id, PNG);
+    expect(first.photoId).not.toBeNull();
+    const second = await b.setPhoto.execute(context, sede, juice.id, PNG);
+    expect(await b.files.get(orgId(1), first.photoId!)).toBeNull();
+    expect(await b.getPhoto.execute(context, sede, juice.id)).toMatchObject({
+      contentType: 'image/png',
+    });
+    const removed = await b.removePhoto.execute(context, sede, juice.id);
+    expect(removed.photoId).toBeNull();
+    expect(await b.files.get(orgId(1), second.photoId!)).toBeNull();
+    expect(
+      await rejectionOf(() => b.getPhoto.execute(context, sede, juice.id)),
+    ).toBeInstanceOf(ProductNotFoundError);
+    expect(b.audit.entries.map((e) => e.action)).toContain(
+      'canteen.product_photo_changed',
+    );
+  });
+
+  it('não é imagem: recusa sem guardar nada; quem só vê não troca; de outra congregação é "não existe"', async () => {
+    const b = bed();
+    const juice = await b.createProduct.execute(context, sede, {
+      congregationId: congId(1),
+      name: 'Suco',
+      priceCents: 600,
+    });
+    expect(
+      await rejectionOf(() =>
+        b.setPhoto.execute(
+          context,
+          sede,
+          juice.id,
+          new TextEncoder().encode('%PDF'),
+        ),
+      ),
+    ).toMatchObject({ field: 'photo' });
+    expect(
+      await rejectionOf(() =>
+        b.setPhoto.execute(context, readOnly, juice.id, PNG),
+      ),
+    ).toBeInstanceOf(CanteenAccessDeniedError);
+    expect(
+      await rejectionOf(() =>
+        b.getPhoto.execute(context, access([congId(2)]), juice.id),
+      ),
+    ).toBeInstanceOf(ProductNotFoundError);
   });
 });

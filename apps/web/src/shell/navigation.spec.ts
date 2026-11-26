@@ -96,13 +96,22 @@ describe('navigationFor', () => {
       labels(
         user(role('Cantina', ['canteen:read', 'canteen:cash-read'], 'c1')),
       ),
-    ).toEqual(['Cantina']);
+    ).not.toContain('Caixa da Cantina');
   });
 
-  it('quem tem só a Cantina vê só a Cantina, nem o Início (ADR 0027)', () => {
+  it('quem tem só a Cantina vê só as partes da Cantina, nem o Início (ADR 0027 e 0032)', () => {
     expect(
       labels(user(role('Cantina', ['canteen:read', 'canteen:manage'], 'c1'))),
-    ).toEqual(['Cantina']);
+    ).toEqual([
+      'Cantina',
+      'Vender',
+      'Caixa',
+      'Fiado',
+      'Cardápio',
+      'Estoque',
+      'Fechamentos',
+      'Relatórios',
+    ]);
     // Com outro papel junto, o menu volta ao normal e a Cantina entra nele.
     expect(
       labels(

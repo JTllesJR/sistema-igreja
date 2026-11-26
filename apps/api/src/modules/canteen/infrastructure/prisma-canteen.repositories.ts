@@ -8,23 +8,31 @@ import {
 } from '../../../shared/domain/identifiers.js';
 import { comparisonKey } from '../../../shared/domain/text.js';
 import {
+  Category,
   Product,
   StockMovement,
   Supply,
   type Unit,
 } from '../domain/catalog.js';
 import type {
+  CategoryRepository,
   CongregationScope,
   ProductRepository,
   StockMovementRepository,
   SupplyRepository,
 } from '../domain/canteen.repositories.js';
 import {
+  CategoryNotFoundError,
   NameInUseError,
   ProductNotFoundError,
   SupplyNotFoundError,
 } from '../domain/errors.js';
-import { ProductId, StockMovementId, SupplyId } from '../domain/ids.js';
+import {
+  CategoryId,
+  ProductId,
+  StockMovementId,
+  SupplyId,
+} from '../domain/ids.js';
 
 const isUniqueViolation = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -63,6 +71,8 @@ function toProduct(row: Prisma.CanteenProductGetPayload<object>): Product {
     name: row.name,
     priceCents: row.priceCents,
     active: row.active,
+    categoryId: row.categoryId ? CategoryId.of(row.categoryId) : null,
+    photoId: row.photoFileId,
     version: row.version,
   });
 }
@@ -81,6 +91,8 @@ export class PrismaProductRepository implements ProductRepository {
           nameKey: comparisonKey(p.name),
           priceCents: p.priceCents,
           active: p.active,
+          categoryId: p.categoryId,
+          photoFileId: p.photoId,
           version: 0,
         },
       }),
@@ -101,6 +113,8 @@ export class PrismaProductRepository implements ProductRepository {
           nameKey: comparisonKey(p.name),
           priceCents: p.priceCents,
           active: p.active,
+          categoryId: p.categoryId,
+          photoFileId: p.photoId,
           version: { increment: 1 },
         },
       }));
@@ -129,6 +143,92 @@ export class PrismaProductRepository implements ProductRepository {
     });
     // Ordem em português (a do banco depende da collation instalada).
     return byName(rows.map(toProduct));
+  }
+
+  countByCategory(organizationId: OrganizationId, categoryId: CategoryId) {
+    return this.prisma.canteenProduct.count({
+      where: { organizationId, categoryId },
+    });
+  }
+}
+
+function toCategory(row: Prisma.CanteenCategoryGetPayload<object>): Category {
+  return Category.restore({
+    id: CategoryId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    name: row.name,
+    position: row.position,
+    version: row.version,
+  });
+}
+
+export class PrismaCategoryRepository implements CategoryRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  add(c: Category): Promise<void> {
+    return namedWrite(() =>
+      this.prisma.canteenCategory.create({
+        data: {
+          id: c.id,
+          organizationId: c.organizationId,
+          congregationId: c.congregationId,
+          name: c.name,
+          nameKey: comparisonKey(c.name),
+          position: c.position,
+          version: 0,
+        },
+      }),
+    );
+  }
+
+  async save(c: Category): Promise<void> {
+    let count = 0;
+    await namedWrite(async () => {
+      ({ count } = await this.prisma.canteenCategory.updateMany({
+        where: {
+          id: c.id,
+          organizationId: c.organizationId,
+          version: c.version,
+        },
+        data: {
+          name: c.name,
+          nameKey: comparisonKey(c.name),
+          position: c.position,
+          version: { increment: 1 },
+        },
+      }));
+    });
+    if (count === 0) {
+      await failedSave(
+        this.prisma.canteenCategory.findFirst({
+          where: { id: c.id, organizationId: c.organizationId },
+          select: { id: true },
+        }),
+        () => new CategoryNotFoundError(),
+      );
+    }
+  }
+
+  async remove(organizationId: OrganizationId, id: CategoryId): Promise<void> {
+    await this.prisma.canteenCategory.deleteMany({
+      where: { id, organizationId },
+    });
+  }
+
+  async findById(organizationId: OrganizationId, id: CategoryId) {
+    const row = await this.prisma.canteenCategory.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toCategory(row) : null;
+  }
+
+  async list(organizationId: OrganizationId, scope: CongregationScope) {
+    const rows = await this.prisma.canteenCategory.findMany({
+      where: { organizationId, ...inScope(scope) },
+    });
+    // Nome em português primeiro; a ordenação estável por posição o mantém como desempate.
+    return byName(rows.map(toCategory)).sort((x, y) => x.position - y.position);
   }
 }
 

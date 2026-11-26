@@ -1,11 +1,17 @@
 import type { AuditLog } from '../../../shared/application/audit-log.js';
+import type {
+  FileStorage,
+  StoredFile,
+} from '../../../shared/application/file-storage.js';
 import type { IdGenerator } from '../../../shared/application/id-generator.js';
 import type { RequestContext } from '../../../shared/application/request-context.js';
 import { CalendarDate } from '../../../shared/domain/calendar-date.js';
 import { CongregationId } from '../../../shared/domain/identifiers.js';
 import {
+  Category,
   type MovementReason,
   Product,
+  ProductPhoto,
   StockMovement,
   Supply,
   type Unit,
@@ -13,19 +19,27 @@ import {
   stockBalances,
 } from '../domain/catalog.js';
 import type {
+  CategoryRepository,
   ProductRepository,
   StockMovementRepository,
   SupplyRepository,
 } from '../domain/canteen.repositories.js';
 import {
   CanteenAccessDeniedError,
+  CategoryInUseError,
+  CategoryNotFoundError,
   CongregationUnavailableError,
   InsufficientStockError,
   ProductNotFoundError,
   StockMovementNotFoundError,
   SupplyNotFoundError,
 } from '../domain/errors.js';
-import { ProductId, StockMovementId, SupplyId } from '../domain/ids.js';
+import {
+  CategoryId,
+  ProductId,
+  StockMovementId,
+  SupplyId,
+} from '../domain/ids.js';
 import type { CanteenAccess, CongregationDirectory } from './ports.js';
 
 export const audited = (
@@ -117,6 +131,8 @@ export interface ProductView {
   name: string;
   priceCents: number;
   active: boolean;
+  categoryId: string | null;
+  photoId: string | null;
 }
 
 const toProductView = (p: Product): ProductView => ({
@@ -125,6 +141,8 @@ const toProductView = (p: Product): ProductView => ({
   name: p.name,
   priceCents: p.priceCents,
   active: p.active,
+  categoryId: p.categoryId,
+  photoId: p.photoId,
 });
 
 export class ListProductsUseCase {
@@ -186,6 +204,7 @@ export class CreateProductUseCase {
 export class UpdateProductUseCase {
   constructor(
     private readonly products: ProductRepository,
+    private readonly categories: CategoryRepository,
     private readonly audit: AuditLog,
   ) {}
 
@@ -193,14 +212,34 @@ export class UpdateProductUseCase {
     context: RequestContext,
     access: CanteenAccess,
     id: string,
-    command: { name: string; priceCents: number; active: boolean },
+    command: {
+      name: string;
+      priceCents: number;
+      active: boolean;
+      /** Ausente, fica como está; `null` tira da categoria. */
+      categoryId?: string | null;
+    },
   ): Promise<ProductView> {
     const product = writable(
       await this.products.findById(context.organizationId, ProductId.of(id)),
       access,
       () => new ProductNotFoundError(),
     );
-    product.update(command);
+    let categoryId: CategoryId | null | undefined = undefined;
+    if (command.categoryId !== undefined && command.categoryId !== null) {
+      const category = await this.categories.findById(
+        context.organizationId,
+        CategoryId.of(command.categoryId),
+      );
+      // Categoria de outra congregação é "não existe" (o banco também recusaria, pela chave composta).
+      if (!category || category.congregationId !== product.congregationId) {
+        throw new CategoryNotFoundError();
+      }
+      categoryId = category.id;
+    } else if (command.categoryId === null) {
+      categoryId = null;
+    }
+    product.update({ ...command, categoryId });
     await this.products.save(product);
     await audited(
       this.audit,
@@ -214,6 +253,272 @@ export class UpdateProductUseCase {
       },
     );
     return toProductView(product);
+  }
+}
+
+// --- Foto do produto (ADR 0033) ---------------------------------------------------------------------------------------
+
+/** Lê o produto que a pessoa vê; senão, "não existe". */
+async function visibleProduct(
+  products: ProductRepository,
+  context: RequestContext,
+  access: CanteenAccess,
+  id: string,
+): Promise<Product> {
+  const product = await products.findById(
+    context.organizationId,
+    ProductId.of(id),
+  );
+  if (!product || !access.canRead(product.congregationId)) {
+    throw new ProductNotFoundError();
+  }
+  return product;
+}
+
+/** Põe ou troca a foto: guarda a nova, aponta o produto para ela e SÓ ENTÃO apaga a anterior (nunca fica sem nenhuma). */
+export class SetProductPhotoUseCase {
+  constructor(
+    private readonly products: ProductRepository,
+    private readonly files: FileStorage,
+    private readonly ids: IdGenerator,
+    private readonly audit: AuditLog,
+  ) {}
+
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    id: string,
+    bytes: Uint8Array,
+  ): Promise<ProductView> {
+    const product = writable(
+      await this.products.findById(context.organizationId, ProductId.of(id)),
+      access,
+      () => new ProductNotFoundError(),
+    );
+    const photo = ProductPhoto.create(bytes);
+    const fileId = this.ids.next();
+    await this.files.put({
+      organizationId: context.organizationId,
+      id: fileId,
+      contentType: photo.contentType,
+      bytes: photo.bytes,
+    });
+    const previous = product.setPhoto(fileId);
+    await this.products.save(product);
+    if (previous) await this.files.delete(context.organizationId, previous);
+    await audited(
+      this.audit,
+      context,
+      'canteen.product_photo_changed',
+      'canteen_product',
+      product.id,
+    );
+    return toProductView(product);
+  }
+}
+
+export class RemoveProductPhotoUseCase {
+  constructor(
+    private readonly products: ProductRepository,
+    private readonly files: FileStorage,
+    private readonly audit: AuditLog,
+  ) {}
+
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    id: string,
+  ): Promise<ProductView> {
+    const product = writable(
+      await this.products.findById(context.organizationId, ProductId.of(id)),
+      access,
+      () => new ProductNotFoundError(),
+    );
+    const previous = product.setPhoto(null);
+    if (previous) {
+      await this.products.save(product);
+      await this.files.delete(context.organizationId, previous);
+      await audited(
+        this.audit,
+        context,
+        'canteen.product_photo_removed',
+        'canteen_product',
+        product.id,
+      );
+    }
+    return toProductView(product);
+  }
+}
+
+/** Os bytes da foto, para quem vê o produto; sem foto (ou produto invisível), "não existe". */
+export class GetProductPhotoUseCase {
+  constructor(
+    private readonly products: ProductRepository,
+    private readonly files: FileStorage,
+  ) {}
+
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    id: string,
+  ): Promise<StoredFile> {
+    const product = await visibleProduct(this.products, context, access, id);
+    const file = product.photoId
+      ? await this.files.get(context.organizationId, product.photoId)
+      : null;
+    if (!file) throw new ProductNotFoundError();
+    return file;
+  }
+}
+
+// --- Categorias (ADR 0033) ---------------------------------------------------------------------------------------------
+
+export interface CategoryView {
+  id: string;
+  congregationId: string;
+  name: string;
+  position: number;
+  /** Quantos produtos (ativos ou não) estão nela: apagar só com zero. */
+  productCount: number;
+}
+
+const toCategoryView = (c: Category, productCount: number): CategoryView => ({
+  id: c.id,
+  congregationId: c.congregationId,
+  name: c.name,
+  position: c.position,
+  productCount,
+});
+
+export class ListCategoriesUseCase {
+  constructor(
+    private readonly categories: CategoryRepository,
+    private readonly products: ProductRepository,
+  ) {}
+
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    query: { congregationId: string },
+  ): Promise<CategoryView[]> {
+    const congregationId = readable(access, query.congregationId);
+    const [categories, products] = await Promise.all([
+      this.categories.list(context.organizationId, [congregationId]),
+      this.products.list(context.organizationId, [congregationId]),
+    ]);
+    return categories.map((c) =>
+      toCategoryView(c, products.filter((p) => p.categoryId === c.id).length),
+    );
+  }
+}
+
+export class CreateCategoryUseCase {
+  constructor(
+    private readonly categories: CategoryRepository,
+    private readonly directory: CongregationDirectory,
+    private readonly ids: IdGenerator,
+    private readonly audit: AuditLog,
+  ) {}
+
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    command: { congregationId: string; name: string },
+  ): Promise<CategoryView> {
+    const congregationId = await manageable(
+      this.directory,
+      context,
+      access,
+      command.congregationId,
+    );
+    const existing = await this.categories.list(context.organizationId, [
+      congregationId,
+    ]);
+    // A nova entra no fim das abas.
+    const position = existing.reduce(
+      (max, c) => Math.max(max, c.position + 1),
+      0,
+    );
+    const category = Category.create({
+      id: CategoryId.of(this.ids.next()),
+      organizationId: context.organizationId,
+      congregationId,
+      name: command.name,
+      position,
+    });
+    await this.categories.add(category);
+    await audited(
+      this.audit,
+      context,
+      'canteen.category_created',
+      'canteen_category',
+      category.id,
+    );
+    return toCategoryView(category, 0);
+  }
+}
+
+export class UpdateCategoryUseCase {
+  constructor(
+    private readonly categories: CategoryRepository,
+    private readonly audit: AuditLog,
+  ) {}
+
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    id: string,
+    command: { name: string; position: number },
+  ): Promise<void> {
+    const category = writable(
+      await this.categories.findById(context.organizationId, CategoryId.of(id)),
+      access,
+      () => new CategoryNotFoundError(),
+    );
+    category.rename(command.name);
+    category.moveTo(command.position);
+    await this.categories.save(category);
+    await audited(
+      this.audit,
+      context,
+      'canteen.category_updated',
+      'canteen_category',
+      category.id,
+      { position: category.position },
+    );
+  }
+}
+
+export class DeleteCategoryUseCase {
+  constructor(
+    private readonly categories: CategoryRepository,
+    private readonly products: ProductRepository,
+    private readonly audit: AuditLog,
+  ) {}
+
+  async execute(
+    context: RequestContext,
+    access: CanteenAccess,
+    id: string,
+  ): Promise<void> {
+    const category = writable(
+      await this.categories.findById(context.organizationId, CategoryId.of(id)),
+      access,
+      () => new CategoryNotFoundError(),
+    );
+    const count = await this.products.countByCategory(
+      context.organizationId,
+      category.id,
+    );
+    if (count > 0) throw new CategoryInUseError(count);
+    await this.categories.remove(context.organizationId, category.id);
+    await audited(
+      this.audit,
+      context,
+      'canteen.category_deleted',
+      'canteen_category',
+      category.id,
+    );
   }
 }
 

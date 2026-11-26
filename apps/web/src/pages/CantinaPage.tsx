@@ -38,10 +38,16 @@ export function CantinaPage() {
           className="grid gap-3 sm:grid-cols-2"
         >
           {/* Texto fixo de propósito: ler o caixa ou o fiado aqui leria nomes de membros só por abrir a tela. */}
+          <Link to={`/cantina/vender${suffix}`} className={tileClass}>
+            <span className="text-lg font-semibold">Vender</span>
+            <span className="text-sm text-muted">
+              Escolher os itens e cobrar
+            </span>
+          </Link>
           <Link to={`/cantina/caixa${suffix}`} className={tileClass}>
             <span className="text-lg font-semibold">Caixa</span>
             <span className="text-sm text-muted">
-              Vender, abrir o caixa e ver as vendas do dia
+              Abrir o caixa, movimentos, vendas do dia e fechamento
             </span>
           </Link>
           <Link to={`/cantina/fiado${suffix}`} className={tileClass}>

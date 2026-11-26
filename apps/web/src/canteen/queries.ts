@@ -3,6 +3,7 @@ import type {
   CanteenPeriod,
   CashEntryRequest,
   CloseRegisterRequest,
+  CreateCanteenCategoryRequest,
   CreateProductRequest,
   CreateSupplyRequest,
   CreditLimitRequest,
@@ -10,6 +11,7 @@ import type {
   ReceivePaymentRequest,
   RecordMovementRequest,
   SellRequest,
+  UpdateCanteenCategoryRequest,
   UpdateProductRequest,
   UpdateSupplyRequest,
 } from '@igreja/contracts';
@@ -55,6 +57,16 @@ export function useProducts(congregationId: string | null) {
   return useQuery({
     queryKey: [...CANTEEN_KEY, 'products', congregationId],
     queryFn: () => canteen.products(congregationId!),
+    enabled: congregationId !== null,
+  });
+}
+
+/** As categorias do cardápio (ADR 0033), na ordem das abas. */
+export function useCategories(congregationId: string | null) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'categories', congregationId],
+    queryFn: () => canteen.categories(congregationId!),
     enabled: congregationId !== null,
   });
 }
@@ -152,6 +164,29 @@ export function useCanteenMutations() {
     updateProduct: useMutation({
       mutationFn: (i: { id: string; request: UpdateProductRequest }) =>
         canteen.updateProduct(i.id, i.request),
+      ...on,
+    }),
+    createCategory: useMutation({
+      mutationFn: (r: CreateCanteenCategoryRequest) =>
+        canteen.createCategory(r),
+      ...on,
+    }),
+    updateCategory: useMutation({
+      mutationFn: (i: { id: string; request: UpdateCanteenCategoryRequest }) =>
+        canteen.updateCategory(i.id, i.request),
+      ...on,
+    }),
+    deleteCategory: useMutation({
+      mutationFn: (id: string) => canteen.deleteCategory(id),
+      ...on,
+    }),
+    changeProductPhoto: useMutation({
+      mutationFn: (i: { id: string; photo: Blob }) =>
+        canteen.changeProductPhoto(i.id, i.photo),
+      ...on,
+    }),
+    removeProductPhoto: useMutation({
+      mutationFn: (id: string) => canteen.removeProductPhoto(id),
       ...on,
     }),
     createSupply: useMutation({

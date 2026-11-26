@@ -5,7 +5,9 @@ import {
   aMovement,
   aSupply,
 } from '../src/modules/canteen/domain/testing/fixtures.js';
+import { PrismaFileStorage } from '../src/modules/files/infrastructure/prisma-file-storage.js';
 import {
+  PrismaCategoryRepository,
   PrismaProductRepository,
   PrismaStockMovementRepository,
   PrismaSupplyRepository,
@@ -39,6 +41,8 @@ async function seeded() {
   await seedCongregations(prisma, 2, [10]);
   return {
     products: new PrismaProductRepository(prisma),
+    categories: new PrismaCategoryRepository(prisma),
+    files: new PrismaFileStorage(prisma),
     supplies: new PrismaSupplyRepository(prisma),
     movements: new PrismaStockMovementRepository(prisma),
   };

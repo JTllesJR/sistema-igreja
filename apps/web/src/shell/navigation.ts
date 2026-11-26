@@ -18,7 +18,8 @@ export type IconName =
   | 'cup'
   | 'tag'
   | 'dollar'
-  | 'plus';
+  | 'plus'
+  | 'receipt';
 
 export interface NavItem {
   to: string;
@@ -44,8 +45,55 @@ export function navigationFor(
     icon: 'cup',
     description: 'Cardápio, estoque e insumos da cantina.',
   };
-  // Quem tem só a Cantina vê só ela, nem o Início (ADR 0027, item 5): o celular dela abre direto no que usa.
-  if (isCanteenOnly(user)) return [canteen];
+  // Quem tem só a Cantina vê só ela, nem o Início (ADR 0027, item 5): o celular dela abre direto no que usa. As partes
+  // vêm uma a uma (ADR 0032): no "Mais" do celular e no menu lateral, um item só ("Cantina") deixava tudo escondido.
+  if (isCanteenOnly(user)) {
+    return [
+      canteen,
+      {
+        to: '/cantina/vender',
+        label: 'Vender',
+        icon: 'dollar',
+        description: 'Escolher os itens e cobrar.',
+      },
+      {
+        to: '/cantina/caixa',
+        label: 'Caixa',
+        icon: 'receipt',
+        description: 'Abrir, movimentos, vendas do dia e fechamento.',
+      },
+      {
+        to: '/cantina/fiado',
+        label: 'Fiado',
+        icon: 'users',
+        description: 'Quem deve, receber e o limite.',
+      },
+      {
+        to: '/cantina/cardapio',
+        label: 'Cardápio',
+        icon: 'tag',
+        description: 'Produtos e preços.',
+      },
+      {
+        to: '/cantina/estoque',
+        label: 'Estoque',
+        icon: 'list',
+        description: 'Insumos, compras e saídas.',
+      },
+      {
+        to: '/cantina/caixas',
+        label: 'Fechamentos',
+        icon: 'receipt',
+        description: 'Os caixas de cada dia.',
+      },
+      {
+        to: '/cantina/relatorios',
+        label: 'Relatórios',
+        icon: 'chart',
+        description: 'Vendas por forma, por dia e por produto.',
+      },
+    ];
+  }
   const items: NavItem[] = [
     {
       to: '/',
@@ -272,7 +320,7 @@ export function bottomBarFor(
             kind: 'link',
             label: 'Vender',
             icon: 'dollar',
-            to: '/cantina/caixa',
+            to: '/cantina/vender',
           }
         : null,
     };

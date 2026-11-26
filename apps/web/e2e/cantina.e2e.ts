@@ -14,6 +14,30 @@ test.beforeAll(() => {
 });
 
 const main = (page: Page) => page.getByRole('main');
+// PNG de 1 pixel (o mesmo do e2e da foto de perfil).
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+  'base64',
+);
+// No celular, o painel da Cantina se abre pelo atalho da barra de baixo (o "voltar" só aparece no computador, ADR 0032).
+const toCanteen = (page: Page) =>
+  page
+    .getByRole('navigation', { name: 'Atalhos' })
+    .getByRole('link', { name: 'Cantina', exact: true })
+    .click();
+// Vender e Caixa são telas separadas (ADR 0033): o botão do centro leva ao Vender; o Caixa fica no menu "Mais".
+const toSell = (page: Page) =>
+  page
+    .getByRole('navigation', { name: 'Atalhos' })
+    .getByRole('link', { name: 'Vender' })
+    .click();
+async function toRegister(page: Page) {
+  await page.getByRole('button', { name: 'Mais', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Caixa', exact: true })
+    .click();
+}
 const products = (page: Page) =>
   page.getByRole('list', { name: 'Produtos do cardápio' });
 const supplies = (page: Page) => page.getByRole('list', { name: 'Insumos' });
@@ -31,7 +55,16 @@ test('C1 · Cantina no celular: só a Cantina, cardápio e estoque', async ({
     await page.getByRole('button', { name: 'Mais', exact: true }).click();
     await expect(
       page.getByRole('navigation', { name: 'Principal' }).getByRole('link'),
-    ).toHaveText(['Cantina']);
+    ).toHaveText([
+      'Cantina',
+      'Vender',
+      'Caixa',
+      'Fiado',
+      'Cardápio',
+      'Estoque',
+      'Fechamentos',
+      'Relatórios',
+    ]);
     await page.keyboard.press('Escape');
     // Nada de rolagem para o lado no celular.
     expect(
@@ -78,7 +111,7 @@ test('C1 · Cantina no celular: só a Cantina, cardápio e estoque', async ({
   });
 
   await test.step('C1.4 estoque: insumo, compra, saída maior que o saldo recusada, alerta de mínimo', async () => {
-    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await toCanteen(page);
     await main(page)
       .getByRole('link', { name: /Estoque/ })
       .click();
@@ -168,7 +201,43 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
       await page.getByRole('button', { name: 'Salvar' }).click();
       await expect(products(page)).toContainText(name);
     }
-    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await toCanteen(page);
+  });
+
+  await test.step('C2.1b categoria e foto: o Suco vai para "Bebidas", com foto (ADR 0033)', async () => {
+    await main(page)
+      .getByRole('link', { name: /Cardápio/ })
+      .click();
+    await page.getByRole('tab', { name: 'Categorias' }).click();
+    await page.getByLabel('Nova categoria').fill('Bebidas');
+    await page.getByRole('button', { name: 'Criar' }).click();
+    await expect(
+      page.getByRole('list', { name: 'Categorias do cardápio' }),
+    ).toContainText('Bebidas');
+
+    await page.getByRole('tab', { name: 'Produtos' }).click();
+    await page.getByRole('button', { name: 'Editar Suco' }).click();
+    await page
+      .getByRole('region', { name: 'Foto de Suco' })
+      .locator('input[type="file"]')
+      .setInputFiles({
+        name: 'suco.png',
+        mimeType: 'image/png',
+        buffer: PIXEL,
+      });
+    const modal = page.getByRole('dialog', { name: 'Ajustar a foto' });
+    await modal.getByRole('button', { name: 'Salvar a foto' }).click();
+    await expect(modal).toHaveCount(0);
+    await page.getByLabel('Categoria').selectOption({ label: 'Bebidas' });
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(products(page)).toContainText('Bebidas');
+    await expect(products(page).getByTestId('produto-foto')).toHaveCount(1);
+
+    // Categoria com produto não se apaga: a tela diz quantos usam.
+    await page.getByRole('tab', { name: 'Categorias' }).click();
+    await page.getByRole('button', { name: 'Apagar Bebidas' }).click();
+    await expect(main(page)).toContainText('1 produto usa esta categoria');
+    await toCanteen(page);
   });
 
   await test.step('C2.2 abre o caixa com R$ 50 de troco', async () => {
@@ -176,7 +245,10 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await page.getByLabel('Troco na gaveta (R$)').fill('50');
     await page.getByRole('button', { name: 'Abrir o caixa' }).click();
     await expect(main(page)).toContainText('Caixa aberto');
-    // O produto fora do cardápio (o Pastel da C1) não aparece no caixa.
+    // O Caixa não mostra produto nenhum: vender é na tela do Vender (ADR 0033).
+    await expect(grid(page)).toHaveCount(0);
+    await toSell(page);
+    // O produto fora do cardápio (o Pastel da C1) não aparece no Vender.
     await expect(grid(page)).not.toContainText('Pastel');
   });
 
@@ -201,6 +273,13 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     ).toBeLessThanOrEqual(320);
     await page.setViewportSize({ width: 375, height: 812 });
 
+    // A aba "Bebidas" mostra só o Suco, com a foto; "Todos" volta a grade inteira.
+    await page.getByRole('tab', { name: 'Bebidas' }).click();
+    await expect(grid(page).getByRole('listitem')).toHaveCount(1);
+    await expect(grid(page).getByTestId('produto-foto')).toHaveCount(1);
+    await page.getByRole('tab', { name: 'Todos' }).click();
+    await expect(grid(page).getByRole('listitem')).toHaveCount(2);
+
     // A busca em pílula filtra a grade; sem resultado, diz o que procurou.
     await page.getByLabel('Buscar produto').fill('xyz');
     await expect(main(page)).toContainText('Nenhum produto com “xyz”.');
@@ -215,6 +294,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await pay.getByRole('button', { name: 'Confirmar venda' }).click();
     await expect(main(page)).toContainText('Troco: R$');
     await expect(bar(page)).toHaveCount(0);
+    await toRegister(page);
     await expect(
       page.getByRole('region', { name: 'Resumo do caixa' }),
     ).toContainText(brl('66,50'));
@@ -223,6 +303,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
   await test.step('C2.4 vende fiado para a Ana Teste, com "reduzir movimento" ligado', async () => {
     // Quem pediu ao celular menos movimento vende do mesmo jeito (ADR 0032, item 4).
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toSell(page);
     await grid(page)
       .getByRole('button', { name: /^Coxinha/ })
       .click();
@@ -237,6 +318,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await expect(pay).toContainText('Não deve nada na Cantina.');
     await pay.getByRole('button', { name: 'Confirmar venda' }).click();
     await expect(main(page)).toContainText('(Fiado)');
+    await toRegister(page);
     await expect(sales(page)).toContainText('Ana Teste');
     await page.emulateMedia({ reducedMotion: null });
   });
@@ -259,7 +341,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
   });
 
   await test.step('C2.6 fiado: limite de R$ 5, recebe R$ 2 da Ana por PIX', async () => {
-    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await toCanteen(page);
     await main(page).getByRole('link', { name: /Fiado/ }).click();
     await expect(main(page)).toContainText('Sem limite');
     await page.getByRole('button', { name: 'Alterar' }).click();
@@ -290,8 +372,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
   });
 
   await test.step('C2.7 o fiado que passaria do limite é recusado, com o motivo', async () => {
-    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
-    await main(page).getByRole('link', { name: /Caixa/ }).click();
+    await toSell(page);
     await grid(page)
       .getByRole('button', { name: /^Coxinha/ })
       .click();
@@ -388,13 +469,13 @@ test('C3 · Cantina no celular: movimentos, fechamento, relatório e a Tesoureir
   });
 
   await test.step('C3.3 os fechamentos e o relatório de vendas', async () => {
-    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await toCanteen(page);
     await page.getByRole('link', { name: /Fechamentos/ }).click();
     const days = page.getByRole('list', { name: 'Caixas do período' });
     await expect(days).toContainText(/Falta de R\$\s?1,00/);
     await expect(days).toContainText('faltou uma moeda');
 
-    await page.getByRole('link', { name: 'Voltar para a Cantina' }).click();
+    await toCanteen(page);
     await main(page)
       .getByRole('link', { name: /Relatórios/ })
       .click();

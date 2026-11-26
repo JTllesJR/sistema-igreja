@@ -16,6 +16,7 @@ import {
   CashEntryId,
   CashSessionId,
   CreditPaymentId,
+  CategoryId,
   ProductId,
   SaleId,
   StockMovementId,
@@ -35,6 +36,8 @@ export const congId = (n: number): CongregationId =>
   CongregationId.of(uuidFor(1000 + n));
 export const productId = (n: number): ProductId =>
   ProductId.of(uuidFor(11_000 + n));
+export const categoryId = (n: number): CategoryId =>
+  CategoryId.of(uuidFor(19_000 + n));
 export const supplyId = (n: number): SupplyId =>
   SupplyId.of(uuidFor(12_000 + n));
 export const movementId = (n: number): StockMovementId =>

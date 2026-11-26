@@ -47,6 +47,7 @@ model Organization {
   sundaySchoolCash      SundaySchoolCashEntry[]
   sundaySchoolMagazines SundaySchoolMagazineMovement[]
   canteenProducts       CanteenProduct[]
+  canteenCategories     CanteenCategory[]
   canteenSupplies       CanteenSupply[]
   canteenMovements      CanteenStockMovement[]
   canteenSessions       CanteenCashSession[]
@@ -85,6 +86,7 @@ model Congregation {
   sundaySchoolCash      SundaySchoolCashEntry[]
   sundaySchoolMagazines SundaySchoolMagazineMovement[]
   canteenProducts       CanteenProduct[]
+  canteenCategories     CanteenCategory[]
   canteenSupplies       CanteenSupply[]
   canteenMovements      CanteenStockMovement[]
   canteenSessions       CanteenCashSession[]
@@ -804,17 +806,47 @@ model CanteenProduct {
   nameKey        String   @map("name_key")
   priceCents     Int      @map("price_cents")
   active         Boolean  @default(true)
+  /// A aba do Vender (ADR 0033). Mesma congregação do produto: a chave composta garante.
+  categoryId     String?  @map("category_id") @db.Uuid
+  /// A foto (ADR 0029/0033): o arquivo fica em `stored_file`, como a foto de perfil.
+  photoFileId    String?  @map("photo_file_id") @db.Uuid
   version        Int      @default(0)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   congregation Congregation      @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  category     CanteenCategory?  @relation(fields: [organizationId, congregationId, categoryId], references: [organizationId, congregationId, id], onDelete: Restrict)
+  photoFile    StoredFile?       @relation(fields: [organizationId, photoFileId], references: [organizationId, id], onDelete: Restrict)
   saleItems    CanteenSaleItem[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, congregationId, nameKey])
+  @@index([organizationId, categoryId])
   @@map("canteen_product")
+}
+
+/// Categoria do cardápio (ADR 0033): vira uma aba do Vender, na ordem de `position`.
+model CanteenCategory {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  congregationId String   @map("congregation_id") @db.Uuid
+  name           String
+  /// `comparisonKey(name)`: único na congregação sem caixa nem acento.
+  nameKey        String   @map("name_key")
+  position       Int      @default(0)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation     @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  products     CanteenProduct[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, congregationId, id])
+  @@unique([organizationId, congregationId, nameKey])
+  @@map("canteen_category")
 }
 
 /// Insumo do estoque. Quantidades em MILÉSIMOS da unidade (1,5 kg = 1500).
@@ -1046,8 +1078,9 @@ model StoredFile {
   bytes          Bytes
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  userPhotos   UserAccount[]
+  organization  Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  userPhotos    UserAccount[]
+  productPhotos CanteenProduct[]
 
   @@unique([organizationId, id])
   @@map("stored_file")

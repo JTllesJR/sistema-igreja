@@ -6,7 +6,9 @@ import type { Clock } from '../../shared/application/clock.js';
 import type { IdGenerator } from '../../shared/application/id-generator.js';
 import { SystemClock } from '../../shared/infrastructure/system-clock.js';
 import { UuidV7IdGenerator } from '../../shared/infrastructure/uuid-v7-id-generator.js';
+import type { FileStorage } from '../../shared/application/file-storage.js';
 import { AUDIT_LOG, AuditModule } from '../audit/index.js';
+import { FILE_STORAGE, FilesModule } from '../files/index.js';
 import { MEMBER_QUERIES, MembersModule } from '../members/index.js';
 import type { MemberQueries } from '../members/index.js';
 import {
@@ -15,9 +17,16 @@ import {
 } from '../organization/index.js';
 import type { OrganizationQueries } from '../organization/index.js';
 import {
+  CreateCategoryUseCase,
   CreateProductUseCase,
   CreateSupplyUseCase,
+  DeleteCategoryUseCase,
+  GetProductPhotoUseCase,
   GetStockUseCase,
+  ListCategoriesUseCase,
+  RemoveProductPhotoUseCase,
+  SetProductPhotoUseCase,
+  UpdateCategoryUseCase,
   ListCanteenCongregationsUseCase,
   ListProductsUseCase,
   RecordMovementUseCase,
@@ -50,6 +59,7 @@ import {
 } from './application/sales.use-cases.js';
 import type {
   CashEntryRepository,
+  CategoryRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
@@ -59,6 +69,7 @@ import type {
   SupplyRepository,
 } from './domain/canteen.repositories.js';
 import {
+  PrismaCategoryRepository,
   PrismaProductRepository,
   PrismaStockMovementRepository,
   PrismaSupplyRepository,
@@ -75,6 +86,7 @@ import { CanteenSalesController } from './presentation/http/canteen-sales.contro
 import { CanteenController } from './presentation/http/canteen.controller.js';
 
 const PRODUCTS = Symbol('CanteenProductRepository');
+const CATEGORIES = Symbol('CanteenCategoryRepository');
 const SUPPLIES = Symbol('CanteenSupplyRepository');
 const MOVEMENTS = Symbol('CanteenStockMovementRepository');
 const SESSIONS = Symbol('CanteenCashSessionRepository');
@@ -89,6 +101,8 @@ const CLOCK = Symbol('CanteenClock');
 
 type Deps = {
   products: ProductRepository;
+  categories: CategoryRepository;
+  files: FileStorage;
   supplies: SupplyRepository;
   movements: StockMovementRepository;
   sessions: CashSessionRepository;
@@ -104,6 +118,8 @@ type Deps = {
 };
 const ALL = [
   PRODUCTS,
+  CATEGORIES,
+  FILE_STORAGE,
   SUPPLIES,
   MOVEMENTS,
   SESSIONS,
@@ -126,6 +142,8 @@ const useCase = <T>(
   inject: ALL,
   useFactory: (
     products: ProductRepository,
+    categories: CategoryRepository,
+    files: FileStorage,
     supplies: SupplyRepository,
     movements: StockMovementRepository,
     sessions: CashSessionRepository,
@@ -141,6 +159,8 @@ const useCase = <T>(
   ) =>
     build({
       products,
+      categories,
+      files,
       supplies,
       movements,
       sessions,
@@ -166,7 +186,13 @@ const prismaRepository = <T>(
 
 // Raiz de composição: os casos de uso não têm decorators do Nest (a camada application é pura).
 @Module({
-  imports: [DatabaseModule, OrganizationModule, MembersModule, AuditModule],
+  imports: [
+    DatabaseModule,
+    OrganizationModule,
+    MembersModule,
+    AuditModule,
+    FilesModule,
+  ],
   controllers: [
     CanteenController,
     CanteenSalesController,
@@ -174,6 +200,7 @@ const prismaRepository = <T>(
   ],
   providers: [
     prismaRepository(PRODUCTS, PrismaProductRepository),
+    prismaRepository(CATEGORIES, PrismaCategoryRepository),
     prismaRepository(SUPPLIES, PrismaSupplyRepository),
     prismaRepository(MOVEMENTS, PrismaStockMovementRepository),
     prismaRepository(SESSIONS, PrismaCashSessionRepository),
@@ -216,7 +243,36 @@ const prismaRepository = <T>(
     ),
     useCase(
       UpdateProductUseCase,
-      (d) => new UpdateProductUseCase(d.products, d.audit),
+      (d) => new UpdateProductUseCase(d.products, d.categories, d.audit),
+    ),
+    useCase(
+      ListCategoriesUseCase,
+      (d) => new ListCategoriesUseCase(d.categories, d.products),
+    ),
+    useCase(
+      CreateCategoryUseCase,
+      (d) =>
+        new CreateCategoryUseCase(d.categories, d.directory, d.ids, d.audit),
+    ),
+    useCase(
+      UpdateCategoryUseCase,
+      (d) => new UpdateCategoryUseCase(d.categories, d.audit),
+    ),
+    useCase(
+      DeleteCategoryUseCase,
+      (d) => new DeleteCategoryUseCase(d.categories, d.products, d.audit),
+    ),
+    useCase(
+      SetProductPhotoUseCase,
+      (d) => new SetProductPhotoUseCase(d.products, d.files, d.ids, d.audit),
+    ),
+    useCase(
+      RemoveProductPhotoUseCase,
+      (d) => new RemoveProductPhotoUseCase(d.products, d.files, d.audit),
+    ),
+    useCase(
+      GetProductPhotoUseCase,
+      (d) => new GetProductPhotoUseCase(d.products, d.files),
     ),
     useCase(
       GetStockUseCase,

@@ -46,11 +46,14 @@ export function PhotoEditor({
   busy,
   onSave,
   onCancel,
+  shape = 'circle',
 }: {
   file: File;
   busy: boolean;
   onSave: (crop: PhotoCrop) => void;
   onCancel: () => void;
+  /** O desenho do recorte: círculo no perfil, quadrado no produto (ADR 0033). A foto salva é quadrada nos dois. */
+  shape?: 'circle' | 'square';
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -183,7 +186,7 @@ export function PhotoEditor({
           aria-hidden="true"
           data-testid="foto-circulo"
           style={{ inset: PAD }}
-          className="pointer-events-none absolute rounded-full shadow-[0_0_0_9999px_rgb(15_23_42/0.55)] ring-2 ring-white"
+          className={`pointer-events-none absolute shadow-[0_0_0_9999px_rgb(15_23_42/0.55)] ring-2 ring-white ${shape === 'circle' ? 'rounded-full' : 'rounded-[13px]'}`}
         />
       </button>
 

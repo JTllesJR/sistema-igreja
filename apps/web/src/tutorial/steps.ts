@@ -24,7 +24,7 @@ const CANTEEN: readonly TutorialStep[] = [
   {
     title: 'Abrir o caixa do dia',
     items: [
-      'No menu, toque em "Cantina" e depois em "Caixa".',
+      'No botão "Mais", toque em "Caixa".',
       'Em "Abrir o caixa de hoje", informe o "Troco na gaveta (R$)", o dinheiro que já está na gaveta.',
       'Toque em "Abrir o caixa". Sem o caixa aberto, não há venda.',
     ],
@@ -32,10 +32,10 @@ const CANTEEN: readonly TutorialStep[] = [
   {
     title: 'Vender',
     items: [
-      'Na tela do Caixa, toque nos produtos para pôr no carrinho. Use os botões de menos e mais para mudar a quantidade.',
+      'Toque no botão dourado "Vender", no centro da barra de baixo, e depois nos produtos para pôr no carrinho. O "−" tira um. Use a busca ou as abas para achar mais rápido.',
       'Toque em "Cobrar" e escolha a "Forma de pagamento": Dinheiro, PIX ou Cartão.',
       'Em dinheiro, digite o "Valor recebido (R$)" para ver o troco. Toque em "Confirmar venda".',
-      'Errou? Em "Vendas de hoje", toque em "Cancelar" na venda e informe o motivo.',
+      'Errou? No Caixa, em "Vendas de hoje", toque em "Cancelar" na venda e informe o motivo.',
     ],
   },
   {

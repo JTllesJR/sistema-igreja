@@ -110,6 +110,8 @@ describe('statusForDomainError (código de domínio -> status HTTP)', () => {
       'canteen.register_closed': 422,
       'canteen.cash_entry_not_found': 404,
       'canteen.cash_entry_not_reversible': 422,
+      'canteen.category_in_use': 409,
+      'canteen.category_not_found': 404,
       'audit.access_denied': 403,
       'identity.invalid_credentials': 401,
       'identity.session_invalid': 401,

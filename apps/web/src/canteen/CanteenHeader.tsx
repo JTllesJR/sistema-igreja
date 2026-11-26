@@ -22,15 +22,21 @@ export function CanteenHeader({
   return (
     <div className="space-y-3">
       {back && (
-        <Link to={`/cantina${suffix}`} className={backLinkClass}>
+        // No celular a barra de baixo já leva a qualquer parte da Cantina: o "voltar" só aparece no computador (ADR 0032).
+        <Link
+          to={`/cantina${suffix}`}
+          className={`${backLinkClass} max-lg:hidden`}
+        >
           <Icon name="back" />
           Voltar para a Cantina
         </Link>
       )}
       <div>
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tight">{title}</h1>
         {choice.selected && choice.options.length < 2 && (
-          <p className="text-sm text-muted">{choice.selected.name}</p>
+          <p className="text-sm font-semibold text-soft-ink">
+            {choice.selected.name}
+          </p>
         )}
       </div>
       {/* Sem congregação (a API respondeu "sem acesso" ou a pessoa não atua em nenhuma): diz o porquê, não deixa a tela vazia. */}

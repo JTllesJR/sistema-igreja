@@ -36,7 +36,7 @@ describe('bottomBarFor (ADR 0032, item 3)', () => {
       kind: 'link',
       label: 'Vender',
       icon: 'dollar',
-      to: '/cantina/caixa',
+      to: '/cantina/vender',
     });
     expect(shortcuts(canteen)).toEqual(['Cantina', 'Fiado', 'Cardápio']);
   });
