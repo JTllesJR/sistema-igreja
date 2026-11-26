@@ -73,9 +73,14 @@ export function MembrosPage() {
           </p>
         </div>
         {canWrite && (
-          <Link to="/membros/novo" className={primaryButtonClass}>
-            Novo membro
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/membros/importar" className={secondaryButtonClass}>
+              Importar planilha
+            </Link>
+            <Link to="/membros/novo" className={primaryButtonClass}>
+              Novo membro
+            </Link>
+          </div>
         )}
       </div>
 

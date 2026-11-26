@@ -3,6 +3,7 @@ import type {
   CongregationId,
   OrganizationId,
 } from '../../../../shared/domain/identifiers.js';
+import type { DuplicateKey } from '../duplicate-member.js';
 import { MemberNotFoundError } from '../errors.js';
 import type { MemberId } from '../ids.js';
 import { Member, type MemberProps } from '../member.js';
@@ -174,6 +175,42 @@ export class InMemoryMemberRepository implements MemberRepository {
       counts.set(key, found);
     }
     return Promise.resolve([...counts.values()]);
+  }
+
+  findDuplicateCandidates(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    nameKeys: readonly string[],
+  ): Promise<DuplicateKey[]> {
+    const found: DuplicateKey[] = [];
+    for (const { props } of this.#store.values()) {
+      if (
+        props.organizationId === organizationId &&
+        props.congregationId === congregationId &&
+        props.anonymizedAt === null &&
+        nameKeys.includes(props.fullName.searchKey)
+      ) {
+        found.push({
+          nameKey: props.fullName.searchKey,
+          email: props.email?.value ?? null,
+          birthDate: props.birthDate?.value ?? null,
+        });
+      }
+    }
+    return Promise.resolve(found);
+  }
+
+  addMany(members: readonly Member[]): Promise<void> {
+    // Como a chave primária do banco: um id repetido derruba o lote inteiro, antes de gravar qualquer um.
+    const ids = members.map((member) => member.id);
+    if (
+      ids.some((id) => this.#store.has(id)) ||
+      new Set(ids).size !== ids.length
+    ) {
+      return Promise.reject(new Error('Membro com id já gravado.'));
+    }
+    for (const member of members) void this.add(member);
+    return Promise.resolve();
   }
 }
 

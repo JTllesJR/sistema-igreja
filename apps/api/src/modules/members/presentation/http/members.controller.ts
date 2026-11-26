@@ -12,6 +12,12 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   type ChangeMemberStatusRequest,
+  type ImportMembersRequest,
+  type ImportMembersResponse,
+  type ImportPreviewResponse,
+  importMembersRequestSchema,
+  importMembersResponseSchema,
+  importPreviewResponseSchema,
   changeMemberStatusRequestSchema,
   type ListMembersQuery,
   listMembersQuerySchema,
@@ -49,6 +55,7 @@ import {
 import { AnonymizeMemberUseCase } from '../../application/anonymize-member.use-case.js';
 import { ChangeMemberStatusUseCase } from '../../application/change-member-status.use-case.js';
 import { GetMemberUseCase } from '../../application/get-member.use-case.js';
+import { ImportMembersUseCase } from '../../application/import-members.use-case.js';
 import { ListMembersUseCase } from '../../application/list-members.use-case.js';
 import { GetMemberStatsUseCase } from '../../application/member-stats.use-case.js';
 import { RecordMemberEventUseCase } from '../../application/record-member-event.use-case.js';
@@ -97,6 +104,8 @@ export class MembersController {
     private readonly anonymizeMember: AnonymizeMemberUseCase,
     @Inject(GetMemberStatsUseCase)
     private readonly memberStats: GetMemberStatsUseCase,
+    @Inject(ImportMembersUseCase)
+    private readonly importMembers: ImportMembersUseCase,
   ) {}
 
   @RequirePermission(MEMBERS_READ)
@@ -130,6 +139,43 @@ export class MembersController {
     body: RegisterMemberRequest,
   ): Promise<MemberCreated> {
     return this.registerMember.execute(context, memberAccessFrom(policy), body);
+  }
+
+  @RequirePermission(MEMBERS_WRITE)
+  // É uma leitura: "já existe" confirma dados de alguém. Mesmo limite da ficha, contra testar valores em massa.
+  @Throttle(READ_LIMIT)
+  @ApiDoc({
+    summary:
+      'Prévia da importação por planilha: valida cada linha sem gravar (ADR 0031).',
+    description:
+      'Exige também members:read na congregação: a prévia revela quem já está cadastrado. Registra a consulta na trilha de auditoria antes de devolver (só contagens).',
+    response: importPreviewResponseSchema,
+  })
+  @Post('import/preview')
+  @HttpCode(200)
+  previewImport(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Body(new ZodValidationPipe(importMembersRequestSchema))
+    body: ImportMembersRequest,
+  ): Promise<ImportPreviewResponse> {
+    return this.importMembers.preview(context, memberAccessFrom(policy), body);
+  }
+
+  @RequirePermission(MEMBERS_WRITE)
+  @ApiDoc({
+    summary:
+      'Importa membros de uma planilha, tudo ou nada (ADR 0031). Com qualquer linha errada, 422 e nada gravado.',
+    response: importMembersResponseSchema,
+  })
+  @Post('import')
+  runImport(
+    @CurrentContext() context: RequestContext,
+    @CurrentPolicy() policy: AccessPolicy,
+    @Body(new ZodValidationPipe(importMembersRequestSchema))
+    body: ImportMembersRequest,
+  ): Promise<ImportMembersResponse> {
+    return this.importMembers.execute(context, memberAccessFrom(policy), body);
   }
 
   // Declarada ANTES de `:id`: senão o Nest casaria "stats" como um id e o validaria como UUID (400).

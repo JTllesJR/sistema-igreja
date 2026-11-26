@@ -49,6 +49,28 @@ export class MemberAlreadyInCongregationError extends DomainError {
   }
 }
 
+/** Um problema de uma linha da planilha importada: o campo e a mensagem do domínio. */
+export interface ImportRowError {
+  field: string;
+  message: string;
+}
+
+/** O relatório de uma linha da planilha. `errors` vazio = a linha entra. */
+export interface ImportRowReport {
+  line: number;
+  errors: ImportRowError[];
+}
+
+/** Importação tudo ou nada (ADR 0031): alguma linha tem erro, então nada foi gravado. Leva o relatório de cada linha. */
+export class ImportHasErrorsError extends DomainError {
+  constructor(readonly rows: ImportRowReport[]) {
+    super(
+      'members.import_has_errors',
+      'A planilha tem linhas com erro; nenhum membro foi importado.',
+    );
+  }
+}
+
 /** A congregação informada não existe nesta igreja ou está desativada: não recebe novos membros. */
 export class CongregationUnavailableError extends DomainError {
   constructor() {

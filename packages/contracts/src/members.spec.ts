@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MEMBER_POSITIONS,
   changeMemberStatusRequestSchema,
+  importMembersRequestSchema,
   listMembersQuerySchema,
   recordMemberEventRequestSchema,
   registerMemberRequestSchema,
@@ -154,5 +155,51 @@ describe('listMembersQuerySchema', () => {
     ['congregação que não é UUID', { congregationId: 'x' }],
   ])('recusa %s', (_nome, query) => {
     expect(listMembersQuerySchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('importMembersRequestSchema (ADR 0031)', () => {
+  const row = (line: number) => ({ line, fullName: `Pessoa ${line}` });
+
+  it('aceita de 1 a 500 linhas e recusa 0 e 501', () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => row(i + 2));
+    expect(
+      importMembersRequestSchema.safeParse({ congregationId, rows: rows(500) })
+        .success,
+    ).toBe(true);
+    expect(
+      importMembersRequestSchema.safeParse({ congregationId, rows: rows(0) })
+        .success,
+    ).toBe(false);
+    expect(
+      importMembersRequestSchema.safeParse({ congregationId, rows: rows(501) })
+        .success,
+    ).toBe(false);
+  });
+
+  it('valores da planilha chegam como texto: quem recusa situação, data ou UF é o domínio, por linha', () => {
+    const result = importMembersRequestSchema.safeParse({
+      congregationId,
+      rows: [
+        {
+          line: 2,
+          fullName: 'Ana',
+          status: 'Ativa',
+          position: 'Bispo',
+          birthDate: '01/02/1980',
+          address: { street: 'Rua A', city: 'Recife', state: 'Pernambuco' },
+        },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('exige o número da linha', () => {
+    expect(
+      importMembersRequestSchema.safeParse({
+        congregationId,
+        rows: [{ fullName: 'Ana' }],
+      }).success,
+    ).toBe(false);
   });
 });

@@ -1,9 +1,14 @@
 import {
+  importMembersResponseSchema,
+  importPreviewResponseSchema,
   memberCreatedSchema,
   memberDetailSchema,
   memberListResponseSchema,
   memberStatsResponseSchema,
   type ChangeMemberStatusRequest,
+  type ImportMembersRequest,
+  type ImportMembersResponse,
+  type ImportPreviewResponse,
   type ListMembersQuery,
   type MemberCreated,
   type MemberDetail,
@@ -27,6 +32,10 @@ export interface MembersApi {
   transfer(id: string, request: TransferMemberRequest): Promise<void>;
   recordEvent(id: string, request: RecordMemberEventRequest): Promise<void>;
   anonymize(id: string): Promise<void>;
+  /** Importação por planilha (ADR 0031): valida as linhas sem gravar. */
+  importPreview(request: ImportMembersRequest): Promise<ImportPreviewResponse>;
+  /** Grava tudo ou nada; com qualquer linha errada, ApiError 422 `members.import_has_errors`. */
+  importMembers(request: ImportMembersRequest): Promise<ImportMembersResponse>;
 }
 
 /** Só inclui na URL o que foi informado (nada de `?search=undefined`). */
@@ -64,6 +73,18 @@ export function createMembersApi(api: AuthorizedApi): MembersApi {
       ),
     detail: (id) =>
       api.request(path(id), { method: 'GET' }, memberDetailSchema),
+    importPreview: (request) =>
+      api.request(
+        '/members/import/preview',
+        { method: 'POST', body: request },
+        importPreviewResponseSchema,
+      ),
+    importMembers: (request) =>
+      api.request(
+        '/members/import',
+        { method: 'POST', body: request },
+        importMembersResponseSchema,
+      ),
     create: (request) =>
       api.request(
         '/members',

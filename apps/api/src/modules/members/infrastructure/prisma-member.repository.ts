@@ -11,6 +11,7 @@ import {
 } from '../../../shared/domain/identifiers.js';
 import { CalendarDate } from '../../../shared/domain/calendar-date.js';
 import { ContactEmail } from '../domain/contact-email.js';
+import type { DuplicateKey } from '../domain/duplicate-member.js';
 import { MemberNotFoundError } from '../domain/errors.js';
 import { MemberEventId, MemberId } from '../domain/ids.js';
 import { Member } from '../domain/member.js';
@@ -200,6 +201,48 @@ export class PrismaMemberRepository implements MemberRepository {
       status: group.status,
       count: group._count._all,
     }));
+  }
+
+  async findDuplicateCandidates(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    nameKeys: readonly string[],
+  ): Promise<DuplicateKey[]> {
+    if (nameKeys.length === 0) return [];
+    // Só as três colunas da regra de duplicado: nenhum outro dado pessoal sai do banco.
+    const rows = await this.prisma.member.findMany({
+      where: {
+        organizationId,
+        congregationId,
+        anonymizedAt: null,
+        nameKey: { in: [...nameKeys] },
+      },
+      select: { nameKey: true, email: true, birthDate: true },
+    });
+    return rows.map((row) => ({
+      nameKey: row.nameKey,
+      email: row.email,
+      birthDate: row.birthDate
+        ? CalendarDate.fromStoredDate(row.birthDate).value
+        : null,
+    }));
+  }
+
+  async addMany(members: readonly Member[]): Promise<void> {
+    if (members.length === 0) return;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.member.createMany({
+        data: members.map((member) => ({
+          id: member.id,
+          organizationId: member.organizationId,
+          version: member.version,
+          ...toColumns(member),
+        })),
+      });
+      await tx.memberHistoryEvent.createMany({
+        data: members.flatMap(eventData),
+      });
+    });
   }
 }
 

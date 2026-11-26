@@ -573,6 +573,83 @@ export function describeMemberRepositoryContract(
         expect(await repository.countByStatus(org, [])).toEqual([]);
       });
     });
+
+    describe('findDuplicateCandidates (importação, ADR 0031)', () => {
+      it('devolve nome, e-mail e nascimento só da congregação e igreja pedidas, sem anonimizados', async () => {
+        const full = aMember(1, { full: true, name: 'Ana Souza' });
+        await repository.add(full);
+        await repository.add(
+          aMember(2, { name: 'Ana Souza', congregation: 2 }),
+        );
+        await repository.add(aMember(3, { name: 'Ana Souza' }));
+        await repository.add(aMember(4, { name: 'Bruno Lima' }));
+        await repository.add(
+          aMember(5, { name: 'Ana Souza', organization: 2, congregation: 10 }),
+        );
+        const anonymous = (await repository.findById(org, memberId(3)))!;
+        anonymous.anonymize(eventId(90), after(NOW, 1_000));
+        await repository.save(anonymous);
+
+        const found = await repository.findDuplicateCandidates(org, congId(1), [
+          'ana souza',
+        ]);
+
+        expect(found).toEqual([
+          {
+            nameKey: 'ana souza',
+            email: full.email!.value,
+            birthDate: '1990-05-10',
+          },
+        ]);
+        // Anonimizado nunca conta, nem pelo nome que ficou no lugar.
+        expect(
+          await repository.findDuplicateCandidates(org, congId(1), [
+            'membro anonimizado',
+          ]),
+        ).toEqual([]);
+      });
+
+      it('membro sem e-mail nem nascimento volta com os dois nulos; lista vazia devolve nada', async () => {
+        await repository.add(aMember(1, { name: 'Ana Souza' }));
+
+        expect(
+          await repository.findDuplicateCandidates(org, congId(1), [
+            'ana souza',
+          ]),
+        ).toEqual([{ nameKey: 'ana souza', email: null, birthDate: null }]);
+        expect(
+          await repository.findDuplicateCandidates(org, congId(1), []),
+        ).toEqual([]);
+      });
+    });
+
+    describe('addMany (importação, ADR 0031)', () => {
+      it('grava todos os membros e o evento REGISTERED de cada um', async () => {
+        await repository.addMany([aMember(1), aMember(2, { full: true })]);
+
+        expect(
+          snapshot((await repository.findById(org, memberId(2)))!),
+        ).toEqual(snapshot(aMember(2, { full: true })));
+        const history = await repository.listHistory(org, memberId(1));
+        expect(history.map((event) => event.type)).toEqual(['REGISTERED']);
+      });
+
+      it('tudo ou nada: se um falha (id já gravado), nenhum dos outros fica', async () => {
+        await repository.add(aMember(2));
+
+        const error = await thrownByAsync(() =>
+          repository.addMany([aMember(1), aMember(2), aMember(3)]),
+        );
+
+        expect(error).toBeDefined();
+        expect(await repository.findById(org, memberId(1))).toBeNull();
+        expect(await repository.findById(org, memberId(3))).toBeNull();
+      });
+
+      it('lista vazia não falha', async () => {
+        await expect(repository.addMany([])).resolves.toBeUndefined();
+      });
+    });
   });
 }
 

@@ -2,6 +2,7 @@ import type {
   CongregationId,
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
+import type { DuplicateKey } from './duplicate-member.js';
 import type { MemberId } from './ids.js';
 import type { Member } from './member.js';
 import type { MemberHistoryEvent } from './member-history-event.js';
@@ -82,4 +83,15 @@ export interface MemberRepository {
     organizationId: OrganizationId,
     congregationIds: readonly CongregationId[] | null,
   ): Promise<MemberStatusCount[]>;
+  /**
+   * Importação (ADR 0031): só os campos da regra de duplicado dos membros NÃO anonimizados desta igreja e congregação
+   * cujo nome normalizado está em `nameKeys` (lista vazia = nada), em qualquer ordem.
+   */
+  findDuplicateCandidates(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    nameKeys: readonly string[],
+  ): Promise<DuplicateKey[]>;
+  /** Importação (ADR 0031): grava todos os membros e seus eventos numa transação; se um falha, nenhum fica. */
+  addMany(members: readonly Member[]): Promise<void>;
 }

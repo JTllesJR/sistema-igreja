@@ -33,6 +33,30 @@ const STATES = new Set([
 
 const POSTAL_CODE = /^\d{5}-?\d{3}$/;
 
+/**
+ * Os mesmos limites do contrato (`addressSchema`). No domínio valem também para a planilha (ADR 0031), cujas linhas
+ * chegam sem esses limites para o erro aparecer naquela linha, e não como 400 do lote.
+ */
+const MAX_LENGTH = {
+  street: 200,
+  number: 20,
+  complement: 100,
+  district: 100,
+  city: 100,
+} as const;
+
+function assertMaxLength(
+  field: keyof typeof MAX_LENGTH,
+  value: string | null,
+): void {
+  if (value !== null && value.length > MAX_LENGTH[field]) {
+    throw new ValidationError(
+      field,
+      `Use no máximo ${MAX_LENGTH[field]} caracteres.`,
+    );
+  }
+}
+
 /** Dados de entrada: aceita o texto "como o usuário digitou". */
 export interface AddressInput {
   street: string;
@@ -80,11 +104,20 @@ export class Address {
       throw new ValidationError('postalCode', 'O CEP deve ter 8 dígitos.');
     }
 
+    const number = optionalText(input.number);
+    const complement = optionalText(input.complement);
+    const district = optionalText(input.district);
+    assertMaxLength('street', street);
+    assertMaxLength('number', number);
+    assertMaxLength('complement', complement);
+    assertMaxLength('district', district);
+    assertMaxLength('city', city);
+
     return new Address({
       street,
-      number: optionalText(input.number),
-      complement: optionalText(input.complement),
-      district: optionalText(input.district),
+      number,
+      complement,
+      district,
       city,
       state,
       postalCode:

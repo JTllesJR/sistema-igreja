@@ -4,7 +4,10 @@ import type { IdGenerator } from '../../../shared/application/id-generator.js';
 import type { RequestContext } from '../../../shared/application/request-context.js';
 import { Address, type AddressInput } from '../../../shared/domain/address.js';
 import { ValidationError } from '../../../shared/domain/domain-error.js';
-import { CongregationId } from '../../../shared/domain/identifiers.js';
+import {
+  CongregationId,
+  type OrganizationId,
+} from '../../../shared/domain/identifiers.js';
 import { CalendarDate } from '../../../shared/domain/calendar-date.js';
 import { ContactEmail } from '../domain/contact-email.js';
 import { MemberAccessDeniedError } from '../domain/errors.js';
@@ -33,6 +36,43 @@ export interface RegisterMemberCommand {
   position?: string;
 }
 
+/**
+ * Monta um membro novo a partir do que a pessoa digitou, com TODAS as validações do domínio (lança `ValidationError`).
+ * Única fábrica do cadastro: o manual e a importação por planilha (ADR 0031) passam por aqui, então as regras não se
+ * repetem. Não faz I/O nem confere permissão.
+ */
+export function buildMember(
+  command: RegisterMemberCommand,
+  organizationId: OrganizationId,
+  ids: IdGenerator,
+  now: Date,
+): Member {
+  const status = command.status ?? 'ACTIVE';
+  if (!isMemberStatus(status)) {
+    throw new ValidationError('status', 'A situação informada não existe.');
+  }
+  const position = command.position ?? 'MEMBER';
+  if (!isMemberPosition(position)) {
+    throw new ValidationError('position', 'O cargo informado não existe.');
+  }
+  return Member.register({
+    id: MemberId.of(ids.next()),
+    organizationId,
+    congregationId: CongregationId.of(command.congregationId),
+    fullName: PersonName.create(command.fullName),
+    birthDate: optionalInput(command.birthDate, (value) =>
+      CalendarDate.parse(value, 'birthDate'),
+    ),
+    phone: optionalInput(command.phone, (value) => Phone.create(value)),
+    email: optionalInput(command.email, (value) => ContactEmail.create(value)),
+    address: command.address ? Address.create(command.address) : null,
+    status,
+    position,
+    eventId: MemberEventId.of(ids.next()),
+    now,
+  });
+}
+
 /** UC-06: cadastra um membro. Exige poder ESCREVER na congregação de destino, que precisa estar ativa. */
 export class RegisterMemberUseCase {
   constructor(
@@ -53,32 +93,12 @@ export class RegisterMemberUseCase {
     if (!access.canWrite(congregationId)) throw new MemberAccessDeniedError();
 
     // Valida tudo o que não precisa de I/O antes de consultar o banco.
-    const status = command.status ?? 'ACTIVE';
-    if (!isMemberStatus(status)) {
-      throw new ValidationError('status', 'A situação informada não existe.');
-    }
-    const position = command.position ?? 'MEMBER';
-    if (!isMemberPosition(position)) {
-      throw new ValidationError('position', 'O cargo informado não existe.');
-    }
-    const member = Member.register({
-      id: MemberId.of(this.ids.next()),
-      organizationId: context.organizationId,
-      congregationId,
-      fullName: PersonName.create(command.fullName),
-      birthDate: optionalInput(command.birthDate, (value) =>
-        CalendarDate.parse(value, 'birthDate'),
-      ),
-      phone: optionalInput(command.phone, (value) => Phone.create(value)),
-      email: optionalInput(command.email, (value) =>
-        ContactEmail.create(value),
-      ),
-      address: command.address ? Address.create(command.address) : null,
-      status,
-      position,
-      eventId: MemberEventId.of(this.ids.next()),
-      now: this.clock.now(),
-    });
+    const member = buildMember(
+      command,
+      context.organizationId,
+      this.ids,
+      this.clock.now(),
+    );
 
     await assertActiveCongregation(this.congregations, context, congregationId);
     await this.repository.add(member);

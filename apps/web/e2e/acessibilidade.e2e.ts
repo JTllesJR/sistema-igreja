@@ -78,6 +78,7 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
     `/financeiro/contribuicoes/${run.members.ana}`,
     '/membros',
     '/membros/novo',
+    '/membros/importar',
     '/agenda',
     '/agenda/novo',
     '/ebd',

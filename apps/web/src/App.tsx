@@ -32,6 +32,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MembroFichaPage } from './pages/MembroFichaPage';
 import { MembroFormPage } from './pages/MembroFormPage';
 import { MembrosPage } from './pages/MembrosPage';
+import { MembrosImportarPage } from './pages/MembrosImportarPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PapeisPage } from './pages/PapeisPage';
 import { PapelFormPage } from './pages/PapelFormPage';
@@ -96,6 +97,7 @@ export function App() {
             <Route path="conta" element={<ContaPage />} />
             <Route path="membros" element={<MembrosPage />} />
             <Route path="membros/novo" element={<MembroFormPage />} />
+            <Route path="membros/importar" element={<MembrosImportarPage />} />
             <Route path="membros/:id" element={<MembroFichaPage />} />
             <Route path="membros/:id/editar" element={<MembroFormPage />} />
             <Route path="agenda" element={<AgendaPage />} />

@@ -14,6 +14,7 @@ import { AnonymizeMemberUseCase } from '../anonymize-member.use-case.js';
 import { ChangeMemberStatusUseCase } from '../change-member-status.use-case.js';
 import type { CongregationDirectory } from '../congregation-directory.js';
 import { GetMemberUseCase } from '../get-member.use-case.js';
+import { ImportMembersUseCase } from '../import-members.use-case.js';
 import { ListMembersUseCase } from '../list-members.use-case.js';
 import type { MemberAccess } from '../member-access.js';
 import { GetMemberStatsUseCase } from '../member-stats.use-case.js';
@@ -150,5 +151,12 @@ export function aMembersBed() {
     get: new GetMemberUseCase(repository, audit),
     list: new ListMembersUseCase(repository, audit),
     stats: new GetMemberStatsUseCase(repository, audit),
+    importMembers: new ImportMembersUseCase(
+      repository,
+      congregations,
+      ids,
+      clock,
+      audit,
+    ),
   };
 }

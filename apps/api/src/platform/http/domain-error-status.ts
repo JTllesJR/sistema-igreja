@@ -25,6 +25,8 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'members.already_in_status': 409,
   'members.already_in_congregation': 409,
   'members.congregation_unavailable': 422,
+  // A planilha tem linhas com erro: nada foi importado (ADR 0031). A web refaz a prévia para mostrar quais.
+  'members.import_has_errors': 422,
 
   // Financeiro (ADR 0015). 404: não existe ou o usuário não pode nem ver (a resposta é a mesma, de propósito).
   'finance.account_not_found': 404,

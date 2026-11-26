@@ -1,4 +1,6 @@
 import {
+  importMembersResponseSchema,
+  importPreviewResponseSchema,
   memberDetailSchema,
   memberListResponseSchema,
   memberStatsResponseSchema,
@@ -930,5 +932,145 @@ describe('isolamento entre igrejas (ADR 0003)', () => {
       version: 0,
     });
     expect(untouched?.fullName.value).toBe('Maria de Outra Igreja');
+  });
+});
+
+describe('POST /members/import e /members/import/preview (ADR 0031)', () => {
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      line: i + 2,
+      fullName: `Pessoa Importada ${i + 2}`,
+    }));
+
+  it('prévia (200) mostra o erro de cada linha e não grava; importar com erro dá 422 e não grava', async () => {
+    const started = await start();
+    const { secretary1 } = await users(started.app);
+    const body = {
+      congregationId: C1,
+      rows: [
+        { line: 2, fullName: 'Ana Souza' },
+        { line: 3, fullName: 'Bruno Lima', phone: '123' },
+      ],
+    };
+
+    const preview = await request(started.app.server)
+      .post('/members/import/preview')
+      .set(secretary1)
+      .send(body)
+      .expect(200);
+    expect(importPreviewResponseSchema.parse(preview.body).rows).toEqual([
+      { line: 2, errors: [] },
+      { line: 3, errors: [{ field: 'phone', message: expect.any(String) }] },
+    ]);
+
+    const rejected = await request(started.app.server)
+      .post('/members/import')
+      .set(secretary1)
+      .send(body)
+      .expect(422);
+    expect(rejected.body.code).toBe('members.import_has_errors');
+    // Só a consulta da prévia ficou na trilha; nenhum membro gravado.
+    expect(started.audit.entries.map((e) => e.action)).toEqual([
+      'member.import_previewed',
+    ]);
+  });
+
+  it('a prévia é uma leitura: a 61ª em um minuto recebe 429', async () => {
+    const started = await start();
+    const { secretary1 } = await users(started.app);
+
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i += 1) {
+      statuses.push(
+        (
+          await request(started.app.server)
+            .post('/members/import/preview')
+            .set(secretary1)
+            .send({ congregationId: C1, rows: rows(1) })
+        ).status,
+      );
+    }
+
+    expect(statuses.slice(0, 60).every((s) => s === 200)).toBe(true);
+    expect(statuses[60]).toBe(429);
+  });
+
+  it('importa (201) quando todas as linhas estão certas', async () => {
+    const started = await start();
+    const { secretary1 } = await users(started.app);
+
+    const response = await request(started.app.server)
+      .post('/members/import')
+      .set(secretary1)
+      .send({ congregationId: C1, rows: rows(3) })
+      .expect(201);
+
+    expect(importMembersResponseSchema.parse(response.body)).toEqual({
+      imported: 3,
+    });
+  });
+
+  it('permissão: sem members:write, escrita sem leitura e fora do escopo dão 403', async () => {
+    const started = await start();
+    const { reader1, writerNoRead, secretary1 } = await users(started.app);
+    const send = (auth: { Authorization: string }, congregationId = C1) =>
+      request(started.app.server)
+        .post('/members/import/preview')
+        .set(auth)
+        .send({ congregationId, rows: rows(1) });
+
+    await send(reader1).expect(403);
+    await send(writerNoRead).expect(403);
+    await send(secretary1, C2).expect(403);
+  });
+
+  it('limites: 501 linhas dão 400; até 1 MB entra só na importação (o resto continua em 100 kb)', async () => {
+    const started = await start();
+    const { secretary1 } = await users(started.app);
+
+    await request(started.app.server)
+      .post('/members/import/preview')
+      .set(secretary1)
+      .send({ congregationId: C1, rows: rows(501) })
+      .expect(400);
+
+    // ~200 kb: acima do limite geral, abaixo do da importação.
+    const padded = {
+      congregationId: C1,
+      rows: rows(400).map((row) => ({ ...row, email: 'x'.repeat(280) })),
+    };
+    await request(started.app.server)
+      .post('/members/import/preview')
+      .set(secretary1)
+      .send(padded)
+      .expect(200);
+    await request(started.app.server)
+      .post('/members')
+      .set(secretary1)
+      .send({ congregationId: C1, fullName: 'x'.repeat(200_000) })
+      .expect(413);
+
+    const huge = {
+      congregationId: C1,
+      rows: rows(500).map((row) => ({
+        ...row,
+        address: {
+          street: 'x'.repeat(200),
+          number: 'x'.repeat(200),
+          complement: 'x'.repeat(200),
+          district: 'x'.repeat(200),
+          city: 'x'.repeat(200),
+          state: 'x'.repeat(200),
+          postalCode: 'x'.repeat(200),
+        },
+        email: 'x'.repeat(300),
+        fullName: 'x'.repeat(300),
+      })),
+    };
+    await request(started.app.server)
+      .post('/members/import/preview')
+      .set(secretary1)
+      .send(huge)
+      .expect(413);
   });
 });

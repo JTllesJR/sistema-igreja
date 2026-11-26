@@ -1,10 +1,14 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { json } from 'express';
 import helmet from 'helmet';
 import type { Env } from '../config/env.js';
 import { requestIdMiddleware } from './request-id.js';
 
 /** Limite do corpo JSON (ADR 0011). Nenhuma tela do sistema envia nada parecido com isso; arquivos terão rota própria. */
 const JSON_BODY_LIMIT = '100kb';
+const IMPORT_BODY_LIMIT = '1mb';
+/** Prefixo: casa também `/members/import/preview`. */
+const IMPORT_PATH = '/members/import';
 
 /**
  * Configuração HTTP que não pertence a nenhum módulo: identificador da requisição, cabeçalhos de segurança, CORS e
@@ -27,5 +31,8 @@ export function configureHttpApp(
     maxAge: 600,
   });
 
+  // Só a importação por planilha (até 500 linhas, ADR 0031) passa de 100 kb. Registrado ANTES do parser geral: o corpo
+  // já lido aqui não é lido de novo por ele.
+  app.use(IMPORT_PATH, json({ limit: IMPORT_BODY_LIMIT }));
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
 }

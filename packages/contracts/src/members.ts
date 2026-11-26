@@ -60,6 +60,57 @@ export const registerMemberRequestSchema = z.object({
 });
 export type RegisterMemberRequest = z.infer<typeof registerMemberRequestSchema>;
 
+/** Linhas por envio da importação (ADR 0031). A web divide arquivos maiores; a API recusa acima disto. */
+export const IMPORT_MAX_ROWS = 500;
+
+/**
+ * Uma linha da planilha (ADR 0031): os campos do cadastro como TEXTO (situação, cargo, data e UF incluídos). Um valor
+ * errado não derruba o lote com 400: o domínio o recusa, e a prévia mostra o erro naquela linha.
+ */
+export const importMemberRowSchema = z.object({
+  line: z.number().int().min(1),
+  fullName: text(300),
+  birthDate: text(40).nullish(),
+  phone: text(40).nullish(),
+  email: text(300).nullish(),
+  address: z
+    .object({
+      street: text(200),
+      number: text(200).nullish(),
+      complement: text(200).nullish(),
+      district: text(200).nullish(),
+      city: text(200),
+      state: text(200),
+      postalCode: text(200).nullish(),
+    })
+    .nullish(),
+  status: text(40).optional(),
+  position: text(40).optional(),
+});
+export type ImportMemberRowRequest = z.infer<typeof importMemberRowSchema>;
+
+export const importMembersRequestSchema = z.object({
+  congregationId: z.uuid(),
+  rows: z.array(importMemberRowSchema).min(1).max(IMPORT_MAX_ROWS),
+});
+export type ImportMembersRequest = z.infer<typeof importMembersRequestSchema>;
+
+/** Prévia: cada linha com seus erros; `errors` vazio = a linha entra. */
+export const importPreviewResponseSchema = z.object({
+  rows: z.array(
+    z.object({
+      line: z.number().int(),
+      errors: z.array(z.object({ field: z.string(), message: z.string() })),
+    }),
+  ),
+});
+export type ImportPreviewResponse = z.infer<typeof importPreviewResponseSchema>;
+
+export const importMembersResponseSchema = z.object({
+  imported: z.number().int(),
+});
+export type ImportMembersResponse = z.infer<typeof importMembersResponseSchema>;
+
 /** Campo ausente = manter; `null` = apagar (exceto o nome, que é obrigatório). */
 export const updateMemberRequestSchema = z.object({
   fullName: text(300).optional(),

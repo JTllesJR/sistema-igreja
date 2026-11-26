@@ -50,6 +50,7 @@ describe('statusForDomainError (código de domínio -> status HTTP)', () => {
       'members.already_in_status': 409,
       'members.already_in_congregation': 409,
       'members.congregation_unavailable': 422,
+      'members.import_has_errors': 422,
       'finance.account_not_found': 404,
       'finance.category_not_found': 404,
       'finance.entry_not_found': 404,

@@ -16,6 +16,7 @@ import { AnonymizeMemberUseCase } from './application/anonymize-member.use-case.
 import { ChangeMemberStatusUseCase } from './application/change-member-status.use-case.js';
 import type { CongregationDirectory } from './application/congregation-directory.js';
 import { GetMemberUseCase } from './application/get-member.use-case.js';
+import { ImportMembersUseCase } from './application/import-members.use-case.js';
 import { ListMembersUseCase } from './application/list-members.use-case.js';
 import { RepositoryMemberQueries } from './application/member-queries.js';
 import { GetMemberStatsUseCase } from './application/member-stats.use-case.js';
@@ -106,6 +107,24 @@ function withMutationPorts<T>(
         audit: AuditLog,
       ) =>
         new RegisterMemberUseCase(repository, congregations, ids, clock, audit),
+      inject: [
+        MEMBER_REPOSITORY,
+        CONGREGATION_DIRECTORY,
+        ID_GENERATOR,
+        CLOCK,
+        AUDIT_LOG,
+      ],
+    },
+    {
+      provide: ImportMembersUseCase,
+      useFactory: (
+        repository: MemberRepository,
+        congregations: CongregationDirectory,
+        ids: IdGenerator,
+        clock: Clock,
+        audit: AuditLog,
+      ) =>
+        new ImportMembersUseCase(repository, congregations, ids, clock, audit),
       inject: [
         MEMBER_REPOSITORY,
         CONGREGATION_DIRECTORY,

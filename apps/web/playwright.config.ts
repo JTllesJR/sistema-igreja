@@ -115,13 +115,6 @@ export default defineConfig({
       dependencies: ['usuario-membro'],
       use: { viewport: { width: 375, height: 812 }, hasTouch: true },
     },
-    // A foto de perfil (ADR 0029), no celular: só precisa das pessoas da semente.
-    {
-      name: 'conta-foto',
-      testMatch: /conta-foto\.e2e\.ts/,
-      dependencies: ['semente'],
-      use: { viewport: { width: 375, height: 812 }, hasTouch: true },
-    },
     // O tutorial de primeiro acesso (ADR 0030), no celular, com uma pessoa nova da Cantina.
     {
       name: 'tutorial',
@@ -129,11 +122,25 @@ export default defineConfig({
       dependencies: ['semente'],
       use: { viewport: { width: 375, height: 812 }, hasTouch: true },
     },
+    // A foto de perfil (ADR 0029), no celular: só precisa das pessoas da semente.
+    {
+      name: 'conta-foto',
+      testMatch: /conta-foto\.e2e\.ts/,
+      dependencies: ['semente'],
+      use: { viewport: { width: 375, height: 812 }, hasTouch: true },
+    },
+    // A importação de membros por planilha (ADR 0031). Depois da Cantina: acrescenta membros, e as fatias anteriores
+    // contam os da semente (o início espera dois ativos).
+    {
+      name: 'importacao',
+      testMatch: /importacao\.e2e\.ts/,
+      dependencies: ['cantina'],
+    },
     // Por último: audita todas as telas já com os dados das fatias.
     {
       name: 'acessibilidade',
       testMatch: /acessibilidade\.e2e\.ts/,
-      dependencies: ['cantina'],
+      dependencies: ['importacao'],
     },
     // Só na demonstração: pessoas e dados nas igrejas que já existem, e a anotação dos logins para testar à mão.
     ...(demo

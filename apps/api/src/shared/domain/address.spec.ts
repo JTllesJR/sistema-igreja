@@ -98,3 +98,25 @@ describe('Address', () => {
     ).toBe(false);
   });
 });
+
+describe('Address: tamanho máximo de cada campo (o mesmo do contrato, para toda entrada, inclusive a planilha)', () => {
+  it.each([
+    ['street', 200],
+    ['number', 20],
+    ['complement', 100],
+    ['district', 100],
+    ['city', 100],
+  ] as const)(
+    '%s aceita até %i caracteres e recusa um a mais',
+    (field, max) => {
+      expect(() =>
+        Address.create({ ...minimal, [field]: 'a'.repeat(max) }),
+      ).not.toThrow();
+      const error = thrownBy(() =>
+        Address.create({ ...minimal, [field]: 'a'.repeat(max + 1) }),
+      );
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).field).toBe(field);
+    },
+  );
+});

@@ -40,6 +40,7 @@ export const ROLE_GUIDE: Record<string, { pode: string[]; naoPode: string[] }> =
     Secretário: {
       pode: [
         'Membros da igreja toda: cadastrar, editar, histórico.',
+        'Importar membros por planilha (Membros > Importar planilha): baixar o modelo, enviar, ver a prévia e importar.',
         'Agenda: cadastrar, mudar uma data, cancelar só uma data, excluir; ver o aviso de conflito de local.',
       ],
       naoPode: ['Anonimizar membro; financeiro; EBD.'],
