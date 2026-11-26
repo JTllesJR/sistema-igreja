@@ -25,6 +25,19 @@ const toCanteen = (page: Page) =>
     .getByRole('navigation', { name: 'Atalhos' })
     .getByRole('link', { name: 'Cantina', exact: true })
     .click();
+// Vender e Caixa são telas separadas (ADR 0033): o botão do centro leva ao Vender; o Caixa fica no menu "Mais".
+const toSell = (page: Page) =>
+  page
+    .getByRole('navigation', { name: 'Atalhos' })
+    .getByRole('link', { name: 'Vender' })
+    .click();
+async function toRegister(page: Page) {
+  await page.getByRole('button', { name: 'Mais', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Caixa', exact: true })
+    .click();
+}
 const products = (page: Page) =>
   page.getByRole('list', { name: 'Produtos do cardápio' });
 const supplies = (page: Page) => page.getByRole('list', { name: 'Insumos' });
@@ -45,6 +58,7 @@ test('C1 · Cantina no celular: só a Cantina, cardápio e estoque', async ({
     ).toHaveText([
       'Cantina',
       'Vender',
+      'Caixa',
       'Fiado',
       'Cardápio',
       'Estoque',
@@ -231,7 +245,10 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await page.getByLabel('Troco na gaveta (R$)').fill('50');
     await page.getByRole('button', { name: 'Abrir o caixa' }).click();
     await expect(main(page)).toContainText('Caixa aberto');
-    // O produto fora do cardápio (o Pastel da C1) não aparece no caixa.
+    // O Caixa não mostra produto nenhum: vender é na tela do Vender (ADR 0033).
+    await expect(grid(page)).toHaveCount(0);
+    await toSell(page);
+    // O produto fora do cardápio (o Pastel da C1) não aparece no Vender.
     await expect(grid(page)).not.toContainText('Pastel');
   });
 
@@ -277,6 +294,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await pay.getByRole('button', { name: 'Confirmar venda' }).click();
     await expect(main(page)).toContainText('Troco: R$');
     await expect(bar(page)).toHaveCount(0);
+    await toRegister(page);
     await expect(
       page.getByRole('region', { name: 'Resumo do caixa' }),
     ).toContainText(brl('66,50'));
@@ -285,6 +303,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
   await test.step('C2.4 vende fiado para a Ana Teste, com "reduzir movimento" ligado', async () => {
     // Quem pediu ao celular menos movimento vende do mesmo jeito (ADR 0032, item 4).
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toSell(page);
     await grid(page)
       .getByRole('button', { name: /^Coxinha/ })
       .click();
@@ -299,6 +318,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await expect(pay).toContainText('Não deve nada na Cantina.');
     await pay.getByRole('button', { name: 'Confirmar venda' }).click();
     await expect(main(page)).toContainText('(Fiado)');
+    await toRegister(page);
     await expect(sales(page)).toContainText('Ana Teste');
     await page.emulateMedia({ reducedMotion: null });
   });
@@ -352,8 +372,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
   });
 
   await test.step('C2.7 o fiado que passaria do limite é recusado, com o motivo', async () => {
-    await toCanteen(page);
-    await main(page).getByRole('link', { name: /Caixa/ }).click();
+    await toSell(page);
     await grid(page)
       .getByRole('button', { name: /^Coxinha/ })
       .click();

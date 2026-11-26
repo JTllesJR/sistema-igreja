@@ -51,10 +51,16 @@ export function navigationFor(
     return [
       canteen,
       {
-        to: '/cantina/caixa',
+        to: '/cantina/vender',
         label: 'Vender',
         icon: 'dollar',
-        description: 'Vender, abrir o caixa e ver as vendas do dia.',
+        description: 'Escolher os itens e cobrar.',
+      },
+      {
+        to: '/cantina/caixa',
+        label: 'Caixa',
+        icon: 'receipt',
+        description: 'Abrir, movimentos, vendas do dia e fechamento.',
       },
       {
         to: '/cantina/fiado',
@@ -314,7 +320,7 @@ export function bottomBarFor(
             kind: 'link',
             label: 'Vender',
             icon: 'dollar',
-            to: '/cantina/caixa',
+            to: '/cantina/vender',
           }
         : null,
     };
