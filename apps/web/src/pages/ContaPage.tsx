@@ -19,7 +19,8 @@ import {
 } from '../ui/styles';
 import { Avatar } from '../users/Avatar';
 import { displayName } from '../users/logic';
-import { cropToSquare } from '../users/photo';
+import { PhotoEditor } from '../users/PhotoEditor';
+import { cropToSquare, type PhotoCrop } from '../users/photo';
 
 export function ContaPage() {
   const session = useSession();
@@ -172,6 +173,8 @@ function PhotoForm({ user }: { user: CurrentUser }) {
   const sessionManager = useSessionManager();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // A imagem escolhida, enquanto a pessoa a enquadra (antes de enviar).
+  const [editing, setEditing] = useState<File | null>(null);
   const failed = (e: unknown) =>
     setError(
       e instanceof ApiError
@@ -180,10 +183,11 @@ function PhotoForm({ user }: { user: CurrentUser }) {
     );
   // A casca e esta tela leem a foto da sessão: depois de trocar, recarrega quem está logado.
   const change = useMutation({
-    mutationFn: async (file: File) =>
-      account.changePhoto(await cropToSquare(file)),
+    mutationFn: async ({ file, crop }: { file: File; crop: PhotoCrop }) =>
+      account.changePhoto(await cropToSquare(file, crop)),
     onSuccess: async () => {
       await sessionManager.reloadUser();
+      setEditing(null);
       setDone('Foto salva.');
     },
     onError: failed,
@@ -205,7 +209,7 @@ function PhotoForm({ user }: { user: CurrentUser }) {
     if (!file) return;
     setError(null);
     setDone(null);
-    change.mutate(file);
+    setEditing(file);
   }
 
   return (
@@ -215,41 +219,56 @@ function PhotoForm({ user }: { user: CurrentUser }) {
       </h2>
       <p className="mt-1 text-sm text-muted">
         Aparece no menu e na lista de usuários, só para quem é da sua igreja.
-        Usamos o centro da imagem, em quadrado.
+        Depois de escolher, ajuste o zoom e arraste para enquadrar.
       </p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        {/* O rótulo faz o papel do botão: abre o seletor (no celular, galeria ou câmera). */}
-        <label
-          className={`${primaryButtonClass} cursor-pointer has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2`}
-        >
-          {change.isPending
-            ? 'Enviando…'
-            : user.photoId
-              ? 'Trocar a foto'
-              : 'Escolher uma foto'}
-          <input
-            type="file"
-            accept="image/*"
-            onChange={chosen}
-            disabled={busy}
-            className="sr-only"
-          />
-        </label>
-        {user.photoId && (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setDone(null);
-              remove.mutate();
-            }}
-            disabled={busy}
-            className={secondaryButtonClass}
+      {editing ? (
+        <PhotoEditor
+          // Um editor novo por arquivo: zoom e posição recomeçam do centro.
+          key={editing.name + editing.lastModified}
+          file={editing}
+          busy={change.isPending}
+          onSave={(crop) => {
+            // Nova tentativa: o aviso da anterior (ex.: sem conexão) não pode ficar ao lado de "Foto salva".
+            setError(null);
+            setDone(null);
+            change.mutate({ file: editing, crop });
+          }}
+          onCancel={() => {
+            setEditing(null);
+            setError(null);
+          }}
+        />
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-3">
+          {/* O rótulo faz o papel do botão: abre o seletor (no celular, galeria ou câmera). */}
+          <label
+            className={`${primaryButtonClass} cursor-pointer has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2`}
           >
-            {remove.isPending ? 'Removendo…' : 'Remover a foto'}
-          </button>
-        )}
-      </div>
+            {user.photoId ? 'Trocar a foto' : 'Escolher uma foto'}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={chosen}
+              disabled={busy}
+              className="sr-only"
+            />
+          </label>
+          {user.photoId && (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setDone(null);
+                remove.mutate();
+              }}
+              disabled={busy}
+              className={secondaryButtonClass}
+            >
+              {remove.isPending ? 'Removendo…' : 'Remover a foto'}
+            </button>
+          )}
+        </div>
+      )}
       {error && (
         <div className="mt-3">
           <Notice tone="danger">{error}</Notice>

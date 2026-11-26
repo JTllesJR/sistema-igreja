@@ -27,6 +27,16 @@ test('F1 · foto de perfil: escolhe em Minha conta, aparece no menu e se remove'
       mimeType: 'image/png',
       buffer: PIXEL,
     });
+    // Antes de enviar, a pessoa enquadra: zoom e arrastar (a prévia usa a mesma conta do recorte).
+    const preview = card.getByRole('button', { name: /Prévia da foto/ });
+    await expect(card.getByTestId('foto-previa')).toBeVisible();
+    await card.getByLabel('Zoom').fill('2');
+    const box = (await preview.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2);
+    await page.mouse.up();
+    await card.getByRole('button', { name: 'Salvar a foto' }).click();
     await expect(card.getByRole('status')).toHaveText('Foto salva.');
     await expect(header.getByTestId('avatar-foto')).toBeVisible();
     await expect(card.getByText('Trocar a foto')).toBeVisible();
