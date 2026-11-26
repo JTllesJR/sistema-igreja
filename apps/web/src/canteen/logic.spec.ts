@@ -128,6 +128,24 @@ describe('filterProducts (busca do Vender)', () => {
   it('busca vazia (ou só espaços) devolve todos', () => {
     expect(filterProducts(products, '  ')).toEqual(products);
   });
+
+  it('aba de categoria (ADR 0033): "Todos" é null; a aba filtra; aba e busca combinam', () => {
+    const menu = [
+      { name: 'Coxinha', categoryId: 'lanches' },
+      { name: 'Pastel', categoryId: 'lanches' },
+      { name: 'Suco', categoryId: 'bebidas' },
+      { name: 'Pipoca', categoryId: null },
+    ];
+    expect(filterProducts(menu, '', null)).toHaveLength(4);
+    expect(filterProducts(menu, '', 'lanches').map((p) => p.name)).toEqual([
+      'Coxinha',
+      'Pastel',
+    ]);
+    expect(filterProducts(menu, 'pas', 'lanches').map((p) => p.name)).toEqual([
+      'Pastel',
+    ]);
+    expect(filterProducts(menu, 'suco', 'lanches')).toEqual([]);
+  });
 });
 
 describe('productInitials (quadrado do produto sem foto)', () => {

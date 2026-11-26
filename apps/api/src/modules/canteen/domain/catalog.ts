@@ -4,8 +4,18 @@ import type {
   CongregationId,
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
+import {
+  detectImageType,
+  MAX_IMAGE_BYTES,
+  type ImageContentType,
+} from '../../../shared/domain/image.js';
 import { collapseWhitespace } from '../../../shared/domain/text.js';
-import type { ProductId, StockMovementId, SupplyId } from './ids.js';
+import type {
+  CategoryId,
+  ProductId,
+  StockMovementId,
+  SupplyId,
+} from './ids.js';
 
 /** Teto de preço e de custo: R$ 10 mil em centavos (só barra digitação absurda numa cantina). */
 export const MAX_PRICE_CENTS = 1_000_000;
@@ -42,6 +52,8 @@ export class Product {
   #name: string;
   #priceCents: number;
   #active: boolean;
+  #categoryId: CategoryId | null;
+  #photoId: string | null;
 
   private constructor(
     readonly id: ProductId,
@@ -50,11 +62,15 @@ export class Product {
     name: string,
     priceCents: number,
     active: boolean,
+    categoryId: CategoryId | null,
+    photoId: string | null,
     readonly version: number,
   ) {
     this.#name = name;
     this.#priceCents = priceCents;
     this.#active = active;
+    this.#categoryId = categoryId;
+    this.#photoId = photoId;
   }
 
   static create(input: {
@@ -71,6 +87,8 @@ export class Product {
       itemName(input.name),
       cents(input.priceCents, 'priceCents', 1),
       true,
+      null,
+      null,
       0,
     );
   }
@@ -82,6 +100,8 @@ export class Product {
     name: string;
     priceCents: number;
     active: boolean;
+    categoryId: CategoryId | null;
+    photoId: string | null;
     version: number;
   }): Product {
     return new Product(
@@ -91,6 +111,8 @@ export class Product {
       input.name,
       input.priceCents,
       input.active,
+      input.categoryId,
+      input.photoId,
       input.version,
     );
   }
@@ -104,12 +126,134 @@ export class Product {
   get active(): boolean {
     return this.#active;
   }
+  /** A aba do Vender onde ele aparece (ADR 0033); sem categoria, só em "Todos". */
+  get categoryId(): CategoryId | null {
+    return this.#categoryId;
+  }
+  /** O arquivo da foto (porta `FileStorage`, ADR 0029); sem foto, a tela mostra as iniciais. */
+  get photoId(): string | null {
+    return this.#photoId;
+  }
 
-  update(input: { name: string; priceCents: number; active: boolean }): void {
+  update(input: {
+    name: string;
+    priceCents: number;
+    active: boolean;
+    /** Ausente, a categoria fica como está; `null` tira o produto da categoria. */
+    categoryId?: CategoryId | null;
+  }): void {
     this.#name = itemName(input.name);
     this.#priceCents = cents(input.priceCents, 'priceCents', 1);
     this.#active = input.active;
+    if (input.categoryId !== undefined) this.#categoryId = input.categoryId;
   }
+
+  /** Troca (ou tira, com `null`) a foto e devolve a anterior: quem chama apaga o arquivo velho do armazenamento. */
+  setPhoto(photoId: string | null): string | null {
+    const previous = this.#photoId;
+    this.#photoId = photoId;
+    return previous;
+  }
+}
+
+/** Foto do produto já validada: o mesmo critério da foto de perfil (`shared/domain/image.ts`). */
+export class ProductPhoto {
+  private constructor(
+    readonly contentType: ImageContentType,
+    readonly bytes: Uint8Array,
+  ) {}
+
+  static create(bytes: Uint8Array): ProductPhoto {
+    if (bytes.length > MAX_IMAGE_BYTES) {
+      throw new ValidationError('photo', 'A foto deve ter no máximo 2 MB.');
+    }
+    const type = detectImageType(bytes);
+    if (!type) {
+      throw new ValidationError(
+        'photo',
+        'Envie uma foto em JPEG, PNG ou WebP.',
+      );
+    }
+    return new ProductPhoto(type, bytes);
+  }
+}
+
+/**
+ * Categoria do cardápio (ADR 0033): só o nome, cadastrado pela Cantina; vira uma aba do Vender, na ordem de `position`.
+ * O nome é único na congregação sem caixa nem acento (o repositório confere, como no produto).
+ */
+export class Category {
+  #name: string;
+  #position: number;
+
+  private constructor(
+    readonly id: CategoryId,
+    readonly organizationId: OrganizationId,
+    readonly congregationId: CongregationId,
+    name: string,
+    position: number,
+    readonly version: number,
+  ) {
+    this.#name = name;
+    this.#position = position;
+  }
+
+  static create(input: {
+    id: CategoryId;
+    organizationId: OrganizationId;
+    congregationId: CongregationId;
+    name: string;
+    position: number;
+  }): Category {
+    return new Category(
+      input.id,
+      input.organizationId,
+      input.congregationId,
+      itemName(input.name),
+      position(input.position),
+      0,
+    );
+  }
+
+  static restore(input: {
+    id: CategoryId;
+    organizationId: OrganizationId;
+    congregationId: CongregationId;
+    name: string;
+    position: number;
+    version: number;
+  }): Category {
+    return new Category(
+      input.id,
+      input.organizationId,
+      input.congregationId,
+      input.name,
+      input.position,
+      input.version,
+    );
+  }
+
+  get name(): string {
+    return this.#name;
+  }
+  get position(): number {
+    return this.#position;
+  }
+
+  rename(name: string): void {
+    this.#name = itemName(name);
+  }
+
+  moveTo(value: number): void {
+    this.#position = position(value);
+  }
+}
+
+function position(raw: number): number {
+  if (!Number.isInteger(raw) || raw < 0 || raw > 10_000) {
+    throw new ValidationError('position', 'Posição inválida.');
+  }
+  return raw;
 }
 
 /** Insumo do estoque (CAN-01): unidade, custo de referência e estoque mínimo (abaixo dele, alerta). */

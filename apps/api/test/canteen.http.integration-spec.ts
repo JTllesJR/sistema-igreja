@@ -199,3 +199,97 @@ describe('Cantina, cardápio e estoque: API + PostgreSQL', () => {
     expect(foreign.body).toEqual({ supplies: [], movements: [] });
   });
 });
+
+describe('Cantina, categorias e fotos dos produtos (ADR 0033): API + PostgreSQL', () => {
+  // PNG de 1 pixel (o mesmo do e2e da foto de perfil).
+  const PIXEL = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+    'base64',
+  );
+
+  it('categoria com produtos não se apaga; a foto entra, sai e não vaza para outra igreja', async () => {
+    const mine = await church('Igreja Central', 'admin@central.com');
+    const other = await church('Igreja Vizinha', 'admin@vizinha.com');
+    const server = app.getHttpServer();
+    const sede = mine.headquartersId;
+
+    const drinks = await request(server)
+      .post('/canteen/categories')
+      .set(mine.auth)
+      .send({ congregationId: sede, name: 'Bebidas' })
+      .expect(201);
+    await request(server)
+      .post('/canteen/categories')
+      .set(mine.auth)
+      .send({ congregationId: sede, name: 'bebidas' })
+      .expect(409);
+    const juice = await request(server)
+      .post('/canteen/products')
+      .set(mine.auth)
+      .send({ congregationId: sede, name: 'Suco', priceCents: 600 })
+      .expect(201);
+    const id = juice.body.id as string;
+    await request(server)
+      .put(`/canteen/products/${id}`)
+      .set(mine.auth)
+      .send({
+        name: 'Suco',
+        priceCents: 600,
+        active: true,
+        categoryId: drinks.body.id,
+      })
+      .expect(200);
+    const categories = await request(server)
+      .get('/canteen/categories')
+      .query({ congregationId: sede })
+      .set(mine.auth)
+      .expect(200);
+    expect(categories.body).toEqual([
+      expect.objectContaining({ name: 'Bebidas', productCount: 1 }),
+    ]);
+    const refused = await request(server)
+      .delete(`/canteen/categories/${drinks.body.id as string}`)
+      .set(mine.auth)
+      .expect(409);
+    expect(refused.body.detail).toContain('1 produto usa esta categoria');
+
+    // Foto: PNG de verdade entra; texto com cara de foto, não.
+    const withPhoto = await request(server)
+      .put(`/canteen/products/${id}/photo`)
+      .set(mine.auth)
+      .attach('photo', PIXEL, {
+        filename: 'suco.png',
+        contentType: 'image/png',
+      })
+      .expect(200);
+    expect(withPhoto.body).toMatchObject({ categoryId: drinks.body.id });
+    expect(withPhoto.body.photoId).toEqual(expect.any(String));
+    await request(server)
+      .put(`/canteen/products/${id}/photo`)
+      .set(mine.auth)
+      .attach('photo', Buffer.from('não sou foto'), {
+        filename: 'falsa.jpg',
+        contentType: 'image/jpeg',
+      })
+      .expect(422);
+    const photo = await request(server)
+      .get(`/canteen/products/${id}/photo`)
+      .set(mine.auth)
+      .expect(200);
+    expect(photo.headers['content-type']).toContain('image/png');
+    // Outra igreja: a foto "não existe".
+    await request(server)
+      .get(`/canteen/products/${id}/photo`)
+      .set(other.auth)
+      .expect(404);
+
+    await request(server)
+      .delete(`/canteen/products/${id}/photo`)
+      .set(mine.auth)
+      .expect(200);
+    await request(server)
+      .get(`/canteen/products/${id}/photo`)
+      .set(mine.auth)
+      .expect(404);
+  });
+});

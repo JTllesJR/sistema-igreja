@@ -7,8 +7,13 @@ import {
   canteenMemberListSchema,
   debtorsSchema,
   memberCreditSchema,
+  canteenCategoryListSchema,
+  canteenCategorySchema,
   productListSchema,
   productSchema,
+  type CanteenCategoryView,
+  type CreateCanteenCategoryRequest,
+  type UpdateCanteenCategoryRequest,
   registerSchema,
   saleCreatedSchema,
   stockSchema,
@@ -41,6 +46,19 @@ export interface CanteenApi {
   /** `cash`: as congregações cujo caixa a pessoa consulta (o Tesoureiro, sem ler a Cantina). */
   congregations(which?: 'read' | 'cash'): Promise<CanteenCongregation[]>;
   products(congregationId: string): Promise<ProductView[]>;
+  categories(congregationId: string): Promise<CanteenCategoryView[]>;
+  createCategory(
+    request: CreateCanteenCategoryRequest,
+  ): Promise<CanteenCategoryView>;
+  updateCategory(
+    id: string,
+    request: UpdateCanteenCategoryRequest,
+  ): Promise<void>;
+  deleteCategory(id: string): Promise<void>;
+  /** A foto do produto (ADR 0033), já recortada pela tela. */
+  changeProductPhoto(id: string, photo: Blob): Promise<ProductView>;
+  removeProductPhoto(id: string): Promise<ProductView>;
+  productPhoto(id: string): Promise<Blob>;
   createProduct(request: CreateProductRequest): Promise<ProductView>;
   updateProduct(
     id: string,
@@ -101,6 +119,42 @@ export function createCanteenApi(api: AuthorizedApi): CanteenApi {
         `/canteen/products${toQueryString({ congregationId })}`,
         { method: 'GET' },
         productListSchema,
+      ),
+    categories: (congregationId) =>
+      api.request(
+        `/canteen/categories${toQueryString({ congregationId })}`,
+        { method: 'GET' },
+        canteenCategoryListSchema,
+      ),
+    createCategory: (request) =>
+      api.request(
+        '/canteen/categories',
+        { method: 'POST', body: request },
+        canteenCategorySchema,
+      ),
+    updateCategory: (id, request) =>
+      send(one('categories', id), 'PATCH', request),
+    deleteCategory: (id) => send(one('categories', id), 'DELETE'),
+    changeProductPhoto: (id, photo) => {
+      const form = new FormData();
+      form.append('photo', photo, 'foto');
+      return api.request(
+        `${one('products', id)}/photo`,
+        { method: 'PUT', body: form },
+        productSchema,
+      );
+    },
+    removeProductPhoto: (id) =>
+      api.request(
+        `${one('products', id)}/photo`,
+        { method: 'DELETE' },
+        productSchema,
+      ),
+    productPhoto: (id) =>
+      api.request<Blob>(
+        `${one('products', id)}/photo`,
+        { method: 'GET', responseType: 'blob' },
+        null,
       ),
     createProduct: (request) =>
       api.request(

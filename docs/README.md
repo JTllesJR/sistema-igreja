@@ -46,6 +46,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0029](adr/0029-armazenamento-de-arquivos-no-banco.md) | Arquivos no PostgreSQL (`bytea`) atrás da porta `FileStorage`; foto de perfil primeiro, recortada no navegador | aceita |
 | [0031](adr/0031-importacao-por-planilha.md) | Importação por planilha Excel: lida no navegador, prévia linha a linha, tudo ou nada; membros primeiro | aceita |
 | [0032](adr/0032-visual-vivo-e-barra-inferior.md) | Visual vivo, celular primeiro: cores de apoio, barra inferior com ação central, animação curta em CSS | aceita |
+| [0033](adr/0033-cantina-pedidos-clientes-categorias-fotos.md) | Cantina: pedido separado da venda, clientes da Cantina, categorias e fotos dos produtos (fatia 1 feita) | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,

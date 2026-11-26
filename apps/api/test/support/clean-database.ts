@@ -20,6 +20,7 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
   await prisma.canteenStockMovement.deleteMany();
   await prisma.canteenSupply.deleteMany();
   await prisma.canteenProduct.deleteMany();
+  await prisma.canteenCategory.deleteMany();
   await prisma.sundaySchoolMagazineMovement.deleteMany();
   await prisma.calendarEventOverride.deleteMany();
   await prisma.calendarEvent.deleteMany();

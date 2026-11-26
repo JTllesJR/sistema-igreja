@@ -4,19 +4,26 @@ import type {
   OrganizationId,
 } from '../../../../shared/domain/identifiers.js';
 import { comparisonKey } from '../../../../shared/domain/text.js';
-import { Product, StockMovement, Supply } from '../catalog.js';
+import { Category, Product, StockMovement, Supply } from '../catalog.js';
 import type {
+  CategoryRepository,
   CongregationScope,
   ProductRepository,
   StockMovementRepository,
   SupplyRepository,
 } from '../canteen.repositories.js';
 import {
+  CategoryNotFoundError,
   NameInUseError,
   ProductNotFoundError,
   SupplyNotFoundError,
 } from '../errors.js';
-import type { ProductId, StockMovementId, SupplyId } from '../ids.js';
+import type {
+  CategoryId,
+  ProductId,
+  StockMovementId,
+  SupplyId,
+} from '../ids.js';
 
 interface Named {
   id: string;
@@ -76,6 +83,16 @@ class NamedStore<T extends Named> {
     );
   }
 
+  remove(organizationId: OrganizationId, id: string): void {
+    if (this.#items.get(id)?.organizationId === organizationId) {
+      this.#items.delete(id);
+    }
+  }
+
+  all(): T[] {
+    return [...this.#items.values()];
+  }
+
   list(organizationId: OrganizationId, scope: CongregationScope): Promise<T[]> {
     return Promise.resolve(
       [...this.#items.values()]
@@ -100,6 +117,8 @@ export class InMemoryProductRepository implements ProductRepository {
         name: p.name,
         priceCents: p.priceCents,
         active: p.active,
+        categoryId: p.categoryId,
+        photoId: p.photoId,
         version,
       }),
     () => new ProductNotFoundError(),
@@ -110,6 +129,41 @@ export class InMemoryProductRepository implements ProductRepository {
     this.#store.findById(org, id);
   list = (org: OrganizationId, scope: CongregationScope) =>
     this.#store.list(org, scope);
+  countByCategory = (org: OrganizationId, categoryId: CategoryId) =>
+    Promise.resolve(
+      this.#store
+        .all()
+        .filter((p) => p.organizationId === org && p.categoryId === categoryId)
+        .length,
+    );
+}
+
+export class InMemoryCategoryRepository implements CategoryRepository {
+  readonly #store = new NamedStore<Category>(
+    (c, version) =>
+      Category.restore({
+        id: c.id,
+        organizationId: c.organizationId,
+        congregationId: c.congregationId,
+        name: c.name,
+        position: c.position,
+        version,
+      }),
+    () => new CategoryNotFoundError(),
+  );
+  add = (c: Category) => this.#store.add(c);
+  save = (c: Category) => this.#store.save(c);
+  remove = (org: OrganizationId, id: CategoryId) => {
+    this.#store.remove(org, id);
+    return Promise.resolve();
+  };
+  findById = (org: OrganizationId, id: CategoryId) =>
+    this.#store.findById(org, id);
+  // A lista do store já vem por nome; a ordenação estável por posição mantém o nome como desempate.
+  list = async (org: OrganizationId, scope: CongregationScope) =>
+    (await this.#store.list(org, scope)).sort(
+      (a, b) => a.position - b.position,
+    );
 }
 
 export class InMemorySupplyRepository implements SupplyRepository {

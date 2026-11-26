@@ -141,13 +141,23 @@ const fold = (text: string) =>
     .toLowerCase()
     .trim();
 
-/** A busca em pílula do Vender (ADR 0032): parte do nome, sem caixa nem acento; vazia, devolve todos. */
-export function filterProducts<T extends { name: string }>(
+/**
+ * A busca em pílula do Vender (ADR 0032): parte do nome, sem caixa nem acento; vazia, devolve todos. Com a aba de categoria
+ * (ADR 0033), só os produtos dela; `null` (ou ausente) é a aba "Todos".
+ */
+export function filterProducts<
+  T extends { name: string; categoryId?: string | null },
+>(
   products: readonly T[],
   query: string,
+  categoryId: string | null = null,
 ): T[] {
   const wanted = fold(query);
-  return products.filter((p) => fold(p.name).includes(wanted));
+  return products.filter(
+    (p) =>
+      (categoryId === null || p.categoryId === categoryId) &&
+      fold(p.name).includes(wanted),
+  );
 }
 
 /**

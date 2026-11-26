@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConcurrencyConflictError } from '../../../../shared/domain/concurrency-conflict.error.js';
+import { Category } from '../catalog.js';
 import type {
+  CategoryRepository,
   ProductRepository,
   StockMovementRepository,
   SupplyRepository,
 } from '../canteen.repositories.js';
 import {
+  CategoryNotFoundError,
   NameInUseError,
   ProductNotFoundError,
   SupplyNotFoundError,
@@ -14,6 +17,7 @@ import {
   aMovement,
   aProduct,
   aSupply,
+  categoryId,
   congId,
   movementId,
   orgId,
@@ -23,6 +27,19 @@ import {
 
 export interface CanteenRepositories {
   products: ProductRepository;
+  categories: CategoryRepository;
+  /**
+   * Só para a foto do produto existir de verdade (no banco, a coluna aponta para `stored_file`). Descrito aqui, e não com
+   * a porta `FileStorage`, porque o domínio não importa a camada de aplicação (ADR 0001).
+   */
+  files: {
+    put(file: {
+      organizationId: ReturnType<typeof orgId>;
+      id: string;
+      contentType: string;
+      bytes: Uint8Array;
+    }): Promise<void>;
+  };
   supplies: SupplyRepository;
   movements: StockMovementRepository;
 }
@@ -61,6 +78,89 @@ export function describeCanteenRepositoriesContract(
         (await repos.products.list(orgId(1), [congId(1)])).map((p) => p.name),
       ).toEqual(['Coxinha', 'Refrigerante']);
       expect(await repos.products.list(orgId(1), [])).toEqual([]);
+    });
+
+    const category = (
+      n: number,
+      name: string,
+      position: number,
+      congregation = 1,
+    ) =>
+      Category.create({
+        id: categoryId(n),
+        organizationId: orgId(),
+        congregationId: congId(congregation),
+        name,
+        position,
+      });
+
+    it('categoria: lista por posição (empate, por nome), só da igreja e do escopo; nome repetido é recusado', async () => {
+      // Posições contra o alfabeto: a ordem por posição não pode coincidir com a por nome.
+      await repos.categories.add(category(1, 'Lanches', 0));
+      await repos.categories.add(category(2, 'Doces', 1));
+      await repos.categories.add(category(3, 'Bebidas', 1));
+      await repos.categories.add(category(4, 'Almoço', 0, 2));
+      expect(
+        (await repos.categories.list(orgId(1), [congId(1)])).map((c) => c.name),
+      ).toEqual(['Lanches', 'Bebidas', 'Doces']);
+      expect(
+        await repos.categories.findById(orgId(2), categoryId(1)),
+      ).toBeNull();
+      await expect(
+        repos.categories.add(category(5, 'LANCHES', 2)),
+      ).rejects.toBeInstanceOf(NameInUseError);
+    });
+
+    it('categoria: renomear e mover com versão; apagar some da lista; inexistente é NotFound', async () => {
+      await repos.categories.add(category(1, 'Lanches', 0));
+      const saved = (await repos.categories.findById(orgId(1), categoryId(1)))!;
+      saved.rename('Salgados');
+      saved.moveTo(4);
+      await repos.categories.save(saved);
+      expect(
+        await repos.categories.findById(orgId(1), categoryId(1)),
+      ).toMatchObject({ name: 'Salgados', position: 4, version: 1 });
+      await expect(repos.categories.save(saved)).rejects.toBeInstanceOf(
+        ConcurrencyConflictError,
+      );
+      await repos.categories.remove(orgId(1), categoryId(1));
+      expect(await repos.categories.list(orgId(1), null)).toEqual([]);
+      await expect(
+        repos.categories.save(category(9, 'Nova', 0)),
+      ).rejects.toBeInstanceOf(CategoryNotFoundError);
+    });
+
+    it('produto guarda a categoria e a foto; countByCategory conta só os da categoria', async () => {
+      await repos.categories.add(category(1, 'Bebidas', 0));
+      await repos.products.add(aProduct(1, 'Suco', 600));
+      await repos.products.add(aProduct(2, 'Água', 300));
+      await repos.files.put({
+        organizationId: orgId(),
+        id: '00000000-0000-4000-8000-00000000f001',
+        contentType: 'image/png',
+        bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+      });
+      const juice = (await repos.products.findById(orgId(1), productId(1)))!;
+      juice.update({
+        name: 'Suco',
+        priceCents: 600,
+        active: true,
+        categoryId: categoryId(1),
+      });
+      juice.setPhoto('00000000-0000-4000-8000-00000000f001');
+      await repos.products.save(juice);
+      expect(
+        await repos.products.findById(orgId(1), productId(1)),
+      ).toMatchObject({
+        categoryId: categoryId(1),
+        photoId: '00000000-0000-4000-8000-00000000f001',
+      });
+      expect(
+        await repos.products.countByCategory(orgId(1), categoryId(1)),
+      ).toBe(1);
+      expect(
+        await repos.products.countByCategory(orgId(2), categoryId(1)),
+      ).toBe(0);
     });
 
     it('nome repetido na congregação (sem caixa nem acento) é recusado; noutra congregação, não', async () => {

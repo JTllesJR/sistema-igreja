@@ -80,9 +80,21 @@ export function useUserPhoto(
   photoId: string | null,
 ): string | null {
   const { users } = useApis();
+  return usePhotoUrl('user-photo', photoId, () => users.photo(userId));
+}
+
+/**
+ * O endereço de uma foto guardada (ADR 0029): de usuário ou de produto (ADR 0033). `kind` separa os caches; o `photoId`,
+ * que muda a cada troca, é a chave: foto nova nunca aparece velha.
+ */
+export function usePhotoUrl(
+  kind: string,
+  photoId: string | null,
+  fetchPhoto: () => Promise<Blob>,
+): string | null {
   const photo = useQuery({
-    queryKey: ['user-photo', photoId],
-    queryFn: () => users.photo(userId),
+    queryKey: [kind, photoId],
+    queryFn: fetchPhoto,
     enabled: photoId !== null,
     staleTime: Infinity,
     retry: false,

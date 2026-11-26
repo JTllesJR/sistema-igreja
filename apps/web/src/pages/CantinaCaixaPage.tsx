@@ -1,10 +1,11 @@
 import type {
+  CanteenCategoryView,
   PaymentMethod,
   ProductView,
   RegisterView,
   SaleView,
 } from '@igreja/contracts';
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../auth/http';
 import { hasPermission } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
@@ -18,16 +19,17 @@ import {
   filterProducts,
   type Cart,
   parseMoneyOrZero,
-  productInitials,
 } from '../canteen/logic';
 import {
   useCanteenCongregation,
   useCanteenMemberSearch,
   useCanteenMutations,
+  useCategories,
   useMemberCredit,
   useProducts,
   useRegister,
 } from '../canteen/queries';
+import { ProductPhoto } from '../canteen/ProductPhoto';
 import { ReasonDialog } from '../canteen/ReasonDialog';
 import { today } from '../finance/logic';
 import { MemberSearch, type PickedMember } from '../sunday-school/MemberSearch';
@@ -45,7 +47,6 @@ import {
   secondaryButtonClass,
   smallButtonClass,
 } from '../ui/styles';
-import { tintClass, tintFor } from '../ui/tint';
 import { Toast } from '../ui/Toast';
 
 const errorText = (error: unknown) =>
@@ -72,6 +73,7 @@ export function CantinaCaixaPage() {
   const date = today();
   const register = useRegister(congregationId, date);
   const products = useProducts(congregationId);
+  const categories = useCategories(congregationId);
   const { cancelSale } = useCanteenMutations();
   const [cart, setCart] = useState<Cart>({});
   const [paying, setPaying] = useState(false);
@@ -128,6 +130,7 @@ export function CantinaCaixaPage() {
           {selling && (
             <ProductGrid
               products={forSale}
+              categories={categories.data ?? []}
               cart={cart}
               lastAdded={lastAdded}
               onAdd={(id) => {
@@ -291,24 +294,32 @@ function OpenRegister({
 
 function ProductGrid({
   products,
+  categories,
   cart,
   lastAdded,
   onAdd,
   onRemove,
 }: {
   products: ProductView[];
+  categories: CanteenCategoryView[];
   cart: Cart;
   lastAdded: { id: string; n: number } | null;
   onAdd: (id: string) => void;
   onRemove: (id: string) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<string | null>(null);
+  // Só as abas que têm algo à venda: uma aba vazia no balcão só faz a pessoa tocar à toa.
+  const tabs = categories.filter((c) =>
+    products.some((p) => p.categoryId === c.id),
+  );
+  const current = tabs.some((c) => c.id === tab) ? tab : null;
   if (products.length === 0) {
     return (
       <Notice tone="warn">Nenhum produto à venda. Cadastre no Cardápio.</Notice>
     );
   }
-  const shown = filterProducts(products, query);
+  const shown = filterProducts(products, query, current);
   return (
     <section aria-label="Produtos" className="space-y-3">
       <label className="flex min-h-12 items-center gap-2 rounded-full bg-track px-4 text-soft-ink focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-gold-ink">
@@ -323,9 +334,18 @@ function ProductGrid({
           className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted"
         />
       </label>
+      {tabs.length > 0 && (
+        <CategoryTabs
+          tabs={[{ id: null, name: 'Todos' }, ...tabs]}
+          current={current}
+          onChange={setTab}
+        />
+      )}
       {shown.length === 0 ? (
         <p className="py-6 text-center text-soft-ink">
-          Nenhum produto com &ldquo;{query.trim()}&rdquo;.
+          {query.trim()
+            ? `Nenhum produto com “${query.trim()}”.`
+            : 'Nenhum produto nesta categoria.'}
         </p>
       ) : (
         <ul
@@ -345,12 +365,11 @@ function ProductGrid({
                   className="grid w-full gap-1 rounded-[18px] bg-surface p-1.5 text-left shadow-[0_1px_2px_rgb(15_23_42/0.06)] transition-transform active:scale-[0.96]"
                 >
                   {/* A `key` muda a cada toque: o quadrado afunda e volta de novo. Sem foto, as iniciais na cor do nome. */}
-                  <span
-                    key={quantity}
-                    aria-hidden="true"
-                    className={`grid aspect-square max-w-full place-items-center rounded-[13px] text-2xl font-extrabold tracking-tight motion-safe:animate-pop ${tintClass(tintFor(p.name))}`}
-                  >
-                    {productInitials(p.name)}
+                  <span key={quantity} className="motion-safe:animate-pop">
+                    <ProductPhoto
+                      product={p}
+                      className="aspect-square w-full max-w-full rounded-[13px] text-2xl"
+                    />
                   </span>
                   <span className="px-1 pt-0.5 text-base font-extrabold tabular-nums">
                     {formatMoney(p.priceCents)}
@@ -746,5 +765,60 @@ function PayDialog({
         </div>
       </form>
     </BottomSheet>
+  );
+}
+
+/**
+ * As abas de categoria do Vender (ADR 0033): "Todos" e uma por categoria, roláveis sem rolar a página, com o traço dourado
+ * que desliza até a aba tocada (ADR 0032). O traço mede a aba depois de desenhar; com movimento reduzido, só aparece.
+ */
+function CategoryTabs({
+  tabs,
+  current,
+  onChange,
+}: {
+  tabs: { id: string | null; name: string }[];
+  current: string | null;
+  onChange: (id: string | null) => void;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const [ink, setInk] = useState<{ left: number; width: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const active = list.current?.querySelector<HTMLElement>(
+      '[aria-selected="true"]',
+    );
+    // oxlint-disable-next-line react/set-state-in-effect -- a posição do traço vem do tamanho da aba já desenhada.
+    if (active)
+      setInk({ left: active.offsetLeft + 12, width: active.offsetWidth - 24 });
+  }, [current, tabs.length]);
+
+  return (
+    <div
+      ref={list}
+      role="tablist"
+      aria-label="Categorias"
+      className="relative -mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]"
+    >
+      {tabs.map((t) => (
+        <button
+          key={t.id ?? 'todos'}
+          type="button"
+          role="tab"
+          aria-selected={t.id === current}
+          onClick={() => onChange(t.id)}
+          className="min-h-11 flex-none px-3 font-bold whitespace-nowrap text-muted transition-colors aria-selected:text-ink"
+        >
+          {t.name}
+        </button>
+      ))}
+      {ink && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-1 h-[3px] rounded-full bg-gold transition-[left,width] duration-250 ease-[var(--ease-out-soft)]"
+          style={{ left: ink.left, width: ink.width }}
+        />
+      )}
+    </div>
   );
 }

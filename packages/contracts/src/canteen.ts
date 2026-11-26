@@ -37,6 +37,10 @@ export const productSchema = z.object({
   name: z.string(),
   priceCents: z.number().int(),
   active: z.boolean(),
+  /** A aba do Vender (ADR 0033); `null` = sem categoria. */
+  categoryId: z.uuid().nullable(),
+  /** A foto (ADR 0033): `GET /canteen/products/:id/photo`; muda a cada troca (serve de chave de cache). */
+  photoId: z.uuid().nullable(),
 });
 export type ProductView = z.infer<typeof productSchema>;
 export const productListSchema = z.array(productSchema);
@@ -52,8 +56,38 @@ export const updateProductRequestSchema = z.object({
   name: text(100),
   priceCents: z.number().int(),
   active: z.boolean(),
+  /** Ausente, a categoria fica como está; `null` tira da categoria. */
+  categoryId: z.uuid().nullable().optional(),
 });
 export type UpdateProductRequest = z.infer<typeof updateProductRequestSchema>;
+
+/** Categoria do cardápio (ADR 0033): vira uma aba do Vender, na ordem de `position`. */
+export const canteenCategorySchema = z.object({
+  id: z.uuid(),
+  congregationId: z.uuid(),
+  name: z.string(),
+  position: z.number().int(),
+  /** Quantos produtos estão nela: apagar só com zero. */
+  productCount: z.number().int(),
+});
+export type CanteenCategoryView = z.infer<typeof canteenCategorySchema>;
+export const canteenCategoryListSchema = z.array(canteenCategorySchema);
+
+export const createCanteenCategoryRequestSchema = z.object({
+  congregationId: z.uuid(),
+  name: text(100),
+});
+export type CreateCanteenCategoryRequest = z.infer<
+  typeof createCanteenCategoryRequestSchema
+>;
+
+export const updateCanteenCategoryRequestSchema = z.object({
+  name: text(100),
+  position: z.number().int().min(0),
+});
+export type UpdateCanteenCategoryRequest = z.infer<
+  typeof updateCanteenCategoryRequestSchema
+>;
 
 export const supplySchema = z.object({
   id: z.uuid(),

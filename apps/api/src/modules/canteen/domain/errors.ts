@@ -7,6 +7,22 @@ export class ProductNotFoundError extends DomainError {
   }
 }
 
+export class CategoryNotFoundError extends DomainError {
+  constructor() {
+    super('canteen.category_not_found', 'Categoria não encontrada.');
+  }
+}
+
+/** Apagar categoria com produtos deixaria produtos apontando para o nada: a pessoa tira os produtos antes. */
+export class CategoryInUseError extends DomainError {
+  constructor(readonly count: number) {
+    super(
+      'canteen.category_in_use',
+      `${count} ${count === 1 ? 'produto usa' : 'produtos usam'} esta categoria. Tire-os dela antes de apagar.`,
+    );
+  }
+}
+
 export class SupplyNotFoundError extends DomainError {
   constructor() {
     super('canteen.supply_not_found', 'Insumo não encontrado.');
