@@ -20,6 +20,7 @@ import {
 import { Avatar } from '../users/Avatar';
 import { displayName } from '../users/logic';
 import { PhotoEditor } from '../users/PhotoEditor';
+import { BottomSheet } from '../ui/BottomSheet';
 import { cropToSquare, type PhotoCrop } from '../users/photo';
 
 export function ContaPage() {
@@ -201,6 +202,10 @@ function PhotoForm({ user }: { user: CurrentUser }) {
     onError: failed,
   });
   const busy = change.isPending || remove.isPending;
+  function cancel() {
+    setEditing(null);
+    setError(null);
+  }
 
   function chosen(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -219,60 +224,61 @@ function PhotoForm({ user }: { user: CurrentUser }) {
       </h2>
       <p className="mt-1 text-sm text-muted">
         Aparece no menu e na lista de usuários, só para quem é da sua igreja.
-        Depois de escolher, ajuste o zoom e arraste para enquadrar.
+        Depois de escolher, uma janela abre para ajustar o zoom e enquadrar.
       </p>
-      {editing ? (
-        <PhotoEditor
-          // Um editor novo por arquivo: zoom e posição recomeçam do centro.
-          key={editing.name + editing.lastModified}
-          file={editing}
-          busy={change.isPending}
-          onSave={(crop) => {
-            // Nova tentativa: o aviso da anterior (ex.: sem conexão) não pode ficar ao lado de "Foto salva".
-            setError(null);
-            setDone(null);
-            change.mutate({ file: editing, crop });
-          }}
-          onCancel={() => {
-            setEditing(null);
-            setError(null);
-          }}
-        />
-      ) : (
-        <div className="mt-3 flex flex-wrap gap-3">
-          {/* O rótulo faz o papel do botão: abre o seletor (no celular, galeria ou câmera). */}
-          <label
-            className={`${primaryButtonClass} cursor-pointer has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2`}
+      <div className="mt-3 flex flex-wrap gap-3">
+        {/* O rótulo faz o papel do botão: abre o seletor (no celular, galeria ou câmera). */}
+        <label
+          className={`${primaryButtonClass} cursor-pointer has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2`}
+        >
+          {user.photoId ? 'Trocar a foto' : 'Escolher uma foto'}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={chosen}
+            disabled={busy}
+            className="sr-only"
+          />
+        </label>
+        {user.photoId && (
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setDone(null);
+              remove.mutate();
+            }}
+            disabled={busy}
+            className={secondaryButtonClass}
           >
-            {user.photoId ? 'Trocar a foto' : 'Escolher uma foto'}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={chosen}
-              disabled={busy}
-              className="sr-only"
-            />
-          </label>
-          {user.photoId && (
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setDone(null);
-                remove.mutate();
-              }}
-              disabled={busy}
-              className={secondaryButtonClass}
-            >
-              {remove.isPending ? 'Removendo…' : 'Remover a foto'}
-            </button>
-          )}
-        </div>
-      )}
-      {error && (
+            {remove.isPending ? 'Removendo…' : 'Remover a foto'}
+          </button>
+        )}
+      </div>
+      {error && !editing && (
         <div className="mt-3">
           <Notice tone="danger">{error}</Notice>
         </div>
+      )}
+      {editing && (
+        // Um modal: no celular a folha sobe de baixo; no computador, janela no meio. Esc ou o X cancelam.
+        <BottomSheet title="Ajustar a foto" onClose={cancel}>
+          <PhotoEditor
+            // Um editor novo por arquivo: zoom e posição recomeçam do centro.
+            key={editing.name + editing.lastModified}
+            file={editing}
+            busy={change.isPending}
+            onSave={(crop) => {
+              // Nova tentativa: o aviso da anterior (ex.: sem conexão) não pode ficar ao lado de "Foto salva".
+              setError(null);
+              setDone(null);
+              change.mutate({ file: editing, crop });
+            }}
+            onCancel={cancel}
+          />
+          {/* O cartão fica atrás do fundo escuro: a falha no envio aparece aqui, com o enquadramento mantido. */}
+          {error && <Notice tone="danger">{error}</Notice>}
+        </BottomSheet>
       )}
       {done && (
         <div role="status" className="mt-3">

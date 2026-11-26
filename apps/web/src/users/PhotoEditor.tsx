@@ -6,10 +6,19 @@ import {
   type PointerEvent,
 } from 'react';
 import { primaryButtonClass, secondaryButtonClass } from '../ui/styles';
-import { CENTERED, cropRect, MAX_ZOOM, type PhotoCrop } from './photo';
+import {
+  CENTERED,
+  cropRect,
+  MAX_ZOOM,
+  pinchZoom,
+  type PhotoCrop,
+} from './photo';
 
-/** Lado da prévia, em pixels: cabe com folga na tela de 375 px do celular. */
-const BOX = 240;
+/** Diâmetro do círculo de recorte, em pixels: o que fica dentro dele é a foto salva. */
+const CIRCLE = 240;
+/** Margem em volta do círculo onde a imagem aparece acinzentada (cabe na tela de 375 px do celular). */
+const PAD = 30;
+const OUTER = CIRCLE + 2 * PAD;
 /** Quanto cada seta do teclado move a foto, em pixels da prévia. */
 const KEY_STEP = 12;
 const KEY_MOVES: Record<string, [number, number]> = {
@@ -19,9 +28,17 @@ const KEY_MOVES: Record<string, [number, number]> = {
   ArrowDown: [0, -KEY_STEP],
 };
 
+type Point = { x: number; y: number };
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const middle = (a: Point, b: Point) => ({
+  x: (a.x + b.x) / 2,
+  y: (a.y + b.y) / 2,
+});
+
 /**
- * Enquadrar a foto antes de salvar: zoom no controle deslizante e arrastar (dedo ou mouse) para escolher a parte que
- * aparece. A prévia redonda usa a mesma conta do recorte (`cropRect`): o que se vê é exatamente o que é salvo.
+ * Enquadrar a foto antes de salvar. Um dedo (ou o mouse) arrasta; dois dedos fazem pinça para o zoom; o controle
+ * deslizante e as setas do teclado fazem o mesmo para quem não usa toque. O círculo marca o que vai ser salvo e o resto
+ * da imagem fica acinzentado. A prévia usa a mesma conta do recorte (`cropRect`): o que se vê é exatamente o que é salvo.
  * Quem usa a tela passa uma `key` por arquivo: cada foto nova começa centrada e sem zoom.
  */
 export function PhotoEditor({
@@ -38,7 +55,8 @@ export function PhotoEditor({
   const [url, setUrl] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [crop, setCrop] = useState<PhotoCrop>(CENTERED);
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  // Os dedos (ou o mouse) que estão na imagem agora, pela identidade de cada ponteiro.
+  const pointers = useRef(new Map<number, Point>());
 
   useEffect(() => {
     const created = URL.createObjectURL(file);
@@ -48,24 +66,30 @@ export function PhotoEditor({
   }, [file]);
 
   const rect = size ? cropRect(size.w, size.h, crop) : null;
-  const scale = rect ? BOX / rect.side : 1;
+  const scale = rect ? CIRCLE / rect.side : 1;
 
   /**
-   * Move o centro pelo deslocamento na tela (e troca o zoom, se vier) e o devolve para dentro da imagem, senão o arrasto
-   * "acumula" além da borda. Atualização funcional: no arrasto rápido chegam vários eventos antes de redesenhar.
+   * Move o centro pelo deslocamento na tela, troca o zoom se vier (valor ou conta sobre o atual) e devolve o centro para
+   * dentro da imagem, senão o arrasto "acumula" além da borda. Atualização funcional: no arrasto e na pinça chegam vários
+   * eventos antes de redesenhar, e nenhum pode se perder.
    */
-  function moveBy(dx: number, dy: number, zoom?: number) {
+  function moveBy(
+    dx: number,
+    dy: number,
+    zoom?: number | ((current: number) => number),
+  ) {
     if (!size) return;
     setCrop((prev) => {
-      const k = BOX / cropRect(size.w, size.h, prev).side;
-      const next = { ...prev, zoom: zoom ?? prev.zoom };
+      const k = CIRCLE / cropRect(size.w, size.h, prev).side;
+      const asked = typeof zoom === 'function' ? zoom(prev.zoom) : zoom;
+      const z = Math.min(Math.max(asked ?? prev.zoom, 1), MAX_ZOOM);
       const r = cropRect(size.w, size.h, {
-        ...next,
+        zoom: z,
         x: prev.x - dx / k / size.w,
         y: prev.y - dy / k / size.h,
       });
       return {
-        zoom: next.zoom,
+        zoom: z,
         x: (r.sx + r.side / 2) / size.w,
         y: (r.sy + r.side / 2) / size.h,
       };
@@ -73,14 +97,38 @@ export function PhotoEditor({
   }
 
   function pointerDown(event: PointerEvent<HTMLButtonElement>) {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, y: event.clientY };
+    // O toque já fica preso ao elemento onde começou; o mouse precisa pedir, senão o arrasto "escapa" ao sair da prévia.
+    if (event.pointerType === 'mouse') {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    pointers.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
   }
 
   function pointerMove(event: PointerEvent<HTMLButtonElement>) {
-    if (!drag.current) return;
-    moveBy(event.clientX - drag.current.x, event.clientY - drag.current.y);
-    drag.current = { x: event.clientX, y: event.clientY };
+    const all = pointers.current;
+    const before = all.get(event.pointerId);
+    if (!before) return;
+    const now = { x: event.clientX, y: event.clientY };
+    const other = [...all].find(([id]) => id !== event.pointerId)?.[1];
+    all.set(event.pointerId, now);
+
+    if (!other) {
+      moveBy(now.x - before.x, now.y - before.y);
+      return;
+    }
+    // Pinça: a distância entre os dedos dá o zoom e o ponto do meio arrasta a foto.
+    const from = middle(before, other);
+    const to = middle(now, other);
+    moveBy(to.x - from.x, to.y - from.y, (current) =>
+      pinchZoom(current, distance(before, other), distance(now, other)),
+    );
+  }
+
+  function pointerEnd(event: PointerEvent<HTMLButtonElement>) {
+    pointers.current.delete(event.pointerId);
   }
 
   function keyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -91,19 +139,19 @@ export function PhotoEditor({
   }
 
   return (
-    <div className="mt-3 space-y-3">
-      {/* Botão de verdade: recebe foco e as setas do teclado, além do arrasto. */}
+    <div className="space-y-4">
+      {/* Botão de verdade: recebe foco e as setas do teclado, além do arrasto e da pinça. */}
       <button
         type="button"
-        aria-label="Prévia da foto. Arraste ou use as setas do teclado para enquadrar."
+        aria-label="Prévia da foto. Arraste para enquadrar, faça pinça com dois dedos para o zoom, ou use as setas do teclado."
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
-        onPointerUp={() => (drag.current = null)}
-        onPointerCancel={() => (drag.current = null)}
+        onPointerUp={pointerEnd}
+        onPointerCancel={pointerEnd}
         onKeyDown={keyDown}
-        style={{ width: BOX, height: BOX }}
-        // `touch-none`: no celular, arrastar move a foto em vez de rolar a página.
-        className="relative mx-auto block cursor-grab touch-none overflow-hidden rounded-full bg-track ring-1 ring-hairline select-none focus-visible:outline-2 active:cursor-grabbing sm:mx-0"
+        style={{ width: OUTER, height: OUTER }}
+        // `touch-none`: no celular, arrastar e fazer pinça mexem na foto, e não rolam nem ampliam a página.
+        className="relative mx-auto block cursor-grab touch-none overflow-hidden rounded-2xl bg-track select-none focus-visible:outline-2 active:cursor-grabbing"
       >
         {url && (
           <img
@@ -123,16 +171,23 @@ export function PhotoEditor({
                 ? {
                     width: size.w * scale,
                     height: size.h * scale,
-                    left: -rect.sx * scale,
-                    top: -rect.sy * scale,
+                    left: PAD - rect.sx * scale,
+                    top: PAD - rect.sy * scale,
                   }
                 : { visibility: 'hidden' }
             }
           />
         )}
+        {/* O círculo do recorte: a sombra enorme acinzenta tudo o que fica fora dele. */}
+        <span
+          aria-hidden="true"
+          data-testid="foto-circulo"
+          style={{ inset: PAD }}
+          className="pointer-events-none absolute rounded-full shadow-[0_0_0_9999px_rgb(15_23_42/0.55)] ring-2 ring-white"
+        />
       </button>
 
-      <label className="mx-auto block max-w-60 text-sm font-medium sm:mx-0 sm:max-w-none">
+      <label className="mx-auto block w-60 text-sm font-medium">
         Zoom
         <input
           type="range"
@@ -145,7 +200,7 @@ export function PhotoEditor({
         />
       </label>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => onSave(crop)}

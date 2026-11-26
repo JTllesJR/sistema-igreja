@@ -17,6 +17,12 @@ export interface PhotoCrop {
 
 export const CENTERED: PhotoCrop = { zoom: 1, x: 0.5, y: 0.5 };
 
+/** Pinça com dois dedos: o zoom acompanha a razão entre a distância dos dedos agora e antes, entre 1× e o máximo. */
+export function pinchZoom(zoom: number, before: number, after: number): number {
+  if (before <= 0) return zoom;
+  return Math.min(Math.max((zoom * after) / before, 1), MAX_ZOOM);
+}
+
 /**
  * O quadrado (em pixels da imagem) que vira a foto. É a MESMA conta para a prévia do editor e para o recorte final: o que a
  * pessoa vê é o que é salvo. O quadrado nunca sai da imagem (centro perto da borda para na borda).

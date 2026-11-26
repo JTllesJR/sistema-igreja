@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cropRect, MAX_ZOOM } from './photo';
+import { cropRect, MAX_ZOOM, pinchZoom } from './photo';
 
 describe('cropRect (o quadrado que vira a foto de perfil)', () => {
   it('sem ajuste: o maior quadrado possível, no centro', () => {
@@ -36,5 +36,21 @@ describe('cropRect (o quadrado que vira a foto de perfil)', () => {
     expect(cropRect(800, 600, { zoom: 99, x: 0.5, y: 0.5 }).side).toBe(
       600 / MAX_ZOOM,
     );
+  });
+});
+
+describe('pinchZoom (dois dedos na imagem)', () => {
+  it('afastar os dedos aumenta o zoom na mesma proporção; aproximar diminui', () => {
+    expect(pinchZoom(1, 100, 150)).toBe(1.5);
+    expect(pinchZoom(2, 200, 100)).toBe(1);
+  });
+
+  it('fica entre 1 e o máximo, por mais que os dedos se afastem ou se juntem', () => {
+    expect(pinchZoom(3, 100, 1000)).toBe(MAX_ZOOM);
+    expect(pinchZoom(1.2, 100, 10)).toBe(1);
+  });
+
+  it('dedos na mesma posição (distância zero no começo) não mudam o zoom', () => {
+    expect(pinchZoom(2, 0, 50)).toBe(2);
   });
 });

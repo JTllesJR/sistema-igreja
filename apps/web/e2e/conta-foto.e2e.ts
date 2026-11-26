@@ -27,16 +27,38 @@ test('F1 · foto de perfil: escolhe em Minha conta, aparece no menu e se remove'
       mimeType: 'image/png',
       buffer: PIXEL,
     });
-    // Antes de enviar, a pessoa enquadra: zoom e arrastar (a prévia usa a mesma conta do recorte).
-    const preview = card.getByRole('button', { name: /Prévia da foto/ });
-    await expect(card.getByTestId('foto-previa')).toBeVisible();
-    await card.getByLabel('Zoom').fill('2');
+    // Antes de enviar, abre o modal para enquadrar: zoom e arrastar (a prévia usa a mesma conta do recorte).
+    const modal = page.getByRole('dialog', { name: 'Ajustar a foto' });
+    const preview = modal.getByRole('button', { name: /Prévia da foto/ });
+    await expect(modal.getByTestId('foto-previa')).toBeVisible();
+    // Pinça com dois dedos na própria imagem (no celular, não só pela barra): o zoom sobe e a barra acompanha.
+    const zoom = modal.getByRole('slider', { name: 'Zoom' });
+    await expect(zoom).toHaveValue('1');
     const box = (await preview.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const touch = (type: string, pointerId: number, x: number) =>
+      preview.dispatchEvent(type, {
+        pointerId,
+        pointerType: 'touch',
+        isPrimary: pointerId === 1,
+        clientX: x,
+        clientY: cy,
+      });
+    await touch('pointerdown', 1, cx - 20);
+    await touch('pointerdown', 2, cx + 20);
+    await touch('pointermove', 1, cx - 40);
+    await touch('pointermove', 2, cx + 40);
+    await touch('pointerup', 1, cx - 40);
+    await touch('pointerup', 2, cx + 40);
+    expect(Number(await zoom.inputValue())).toBeGreaterThan(1.5);
+    await expect(modal.getByTestId('foto-circulo')).toBeVisible();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2);
     await page.mouse.up();
-    await card.getByRole('button', { name: 'Salvar a foto' }).click();
+    await modal.getByRole('button', { name: 'Salvar a foto' }).click();
+    await expect(modal).toBeHidden();
     await expect(card.getByRole('status')).toHaveText('Foto salva.');
     await expect(header.getByTestId('avatar-foto')).toBeVisible();
     await expect(card.getByText('Trocar a foto')).toBeVisible();
