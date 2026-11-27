@@ -19,7 +19,8 @@ const PATHS: Record<
   | 'receipt'
   | 'wallet'
   | 'filter'
-  | 'more',
+  | 'more'
+  | 'chevron',
   string[]
 > = {
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10', 'M10 20v-6h4v6'],
@@ -78,6 +79,7 @@ const PATHS: Record<
     'M15 12a3 3 0 11-6 0 3 3 0 016 0z',
   ],
   filter: ['M4 6h16', 'M7 12h10', 'M10 18h4'],
+  chevron: ['M9 6l6 6-6 6'],
   // Três pontos: círculos de raio 1, engrossados pelo traço.
   more: [
     'M6 12a1 1 0 11-2 0 1 1 0 012 0z',

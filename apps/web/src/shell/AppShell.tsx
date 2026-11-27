@@ -86,12 +86,12 @@ function Shell({ user }: { user: CurrentUser }) {
               grid
             />
           )}
-          {/* A conta num bloco marinho: o mesmo do menu lateral, com o foco dourado. */}
-          <div
-            className={`rounded-[18px] bg-brand p-4 text-on-brand ${onBrand}`}
-          >
-            {who}
-          </div>
+          <Who
+            user={user}
+            roles={describeRoles(user, names)}
+            onNavigate={close}
+            sheet
+          />
         </BottomSheet>
       )}
 
@@ -188,10 +188,13 @@ function Who({
   user,
   roles,
   onNavigate,
+  sheet = false,
 }: {
   user: CurrentUser;
   roles: string[];
   onNavigate: () => void;
+  /** Na folha "Mais" do celular: claro, como o resto da folha; o bloco marinho fica só no menu lateral do computador. */
+  sheet?: boolean;
 }) {
   const sessionManager = useSessionManager();
   const navigate = useNavigate();
@@ -200,6 +203,56 @@ function Who({
   async function logout() {
     await sessionManager.logout();
     void navigate('/entrar', { replace: true });
+  }
+
+  if (sheet) {
+    // A pessoa em cima e as duas ações como linhas de uma lista, com filete entre elas; "Sair" em vermelho.
+    const row =
+      'flex min-h-12 w-full items-center gap-3 px-3 text-left text-[15px] font-semibold active:bg-track';
+    const rowIcon =
+      'grid size-8 flex-none place-items-center rounded-lg [&_svg]:size-[18px]';
+    return (
+      <section
+        aria-label="Sua conta"
+        className="grid gap-3 border-t border-hairline pt-4"
+      >
+        <div className="flex items-center gap-3 px-1">
+          <Avatar
+            userId={user.id}
+            photoId={user.photoId}
+            name={name}
+            className="size-11 bg-gold font-semibold text-brand"
+          />
+          <div className="min-w-0">
+            <strong className="block truncate font-bold">{name}</strong>
+            <p className="truncate text-xs text-muted">
+              {roles.length === 0 ? 'Nenhum papel atribuído' : roles.join(', ')}
+            </p>
+          </div>
+        </div>
+        <div className="divide-y divide-hairline overflow-hidden rounded-2xl ring-1 ring-hairline">
+          <Link to="/conta" onClick={onNavigate} className={row}>
+            <span className={`${rowIcon} bg-track`}>
+              <Icon name="user" />
+            </span>
+            <span className="flex-1">Minha conta</span>
+            <span className="text-muted [&_svg]:size-4">
+              <Icon name="chevron" />
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className={`${row} text-alert-ink`}
+          >
+            <span className={`${rowIcon} bg-alert-tint`}>
+              <Icon name="logout" />
+            </span>
+            <span className="flex-1">Sair</span>
+          </button>
+        </div>
+      </section>
+    );
   }
 
   const action =
