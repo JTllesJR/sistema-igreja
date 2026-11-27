@@ -1,6 +1,6 @@
 # ADR 0033 — Cantina: pedidos, clientes da Cantina, categorias e fotos
 
-- **Status:** aceita (fatia 1 implementada; fatias 2 e 3 planejadas)
+- **Status:** aceita (fatias 1 e 2 implementadas; fatia 3 planejada)
 - **Data:** 2026-11-25
 - **Ajusta:** ADR 0027 (Cantina). Desenho completo, com as alternativas e as decisões de cada ponto:
   [`docs/superpowers/specs/2026-11-25-cantina-pedidos-design.md`](../superpowers/specs/2026-11-25-cantina-pedidos-design.md).
@@ -39,7 +39,10 @@ só tem nome, preço e ativo; e só membros aparecem como cliente.
    apontando para categoria de outra congregação); `canteen_product.category_id` e `photo_file_id`; rotas
    `/canteen/categories` e `/canteen/products/:id/photo`; Cardápio com as abas Produtos | Categorias, foto e categoria no
    produto; Vender com abas e fotos.
-2. **Clientes da Cantina** — plano próprio.
+2. **Clientes da Cantina — feita.** Tabela `canteen_customer` (nome, telefone só com os dígitos, sem nome único); rotas
+   `/canteen/customers` (listar, cadastrar, editar, apagar) e `/canteen/buyers` (a busca única: membros pela consulta mínima do
+   `members` e clientes, numa lista só); tela **Clientes** no "Mais" da Cantina. Leituras auditadas antes de devolver; a trilha
+   só guarda ids e contagens. Apagar é de vez nesta fatia (LGPD); com pedidos (fatia 3), vira anonimizar.
 3. **Pedidos** — plano próprio.
 
 ## Consequências

@@ -5,10 +5,12 @@ import type {
 import type { CalendarDate } from '../../../shared/domain/calendar-date.js';
 import type { CashEntry } from './cash.js';
 import type { Category, Product, StockMovement, Supply } from './catalog.js';
+import type { Customer } from './customers.js';
 import type {
   CashEntryId,
   CashSessionId,
   CategoryId,
+  CustomerId,
   CreditPaymentId,
   ProductId,
   SaleId,
@@ -41,6 +43,26 @@ export interface ProductRepository {
     organizationId: OrganizationId,
     categoryId: CategoryId,
   ): Promise<number>;
+}
+
+/**
+ * Clientes da Cantina (ADR 0033): sem nome único (homônimos existem). `search` acha por parte do nome, sem caixa nem acento,
+ * na congregação, em ordem de nome; `term` null = todos. `save` com versão velha = conflito; inexistente = NotFound.
+ */
+export interface CustomerRepository {
+  add(customer: Customer): Promise<void>;
+  save(customer: Customer): Promise<void>;
+  remove(organizationId: OrganizationId, id: CustomerId): Promise<void>;
+  findById(
+    organizationId: OrganizationId,
+    id: CustomerId,
+  ): Promise<Customer | null>;
+  search(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    term: string | null,
+    limit: number,
+  ): Promise<Customer[]>;
 }
 
 /** Categorias do cardápio (ADR 0033): as mesmas regras do produto (nome único, versão); `remove` apaga de vez. */

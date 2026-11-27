@@ -4,6 +4,8 @@ import type {
   CashEntryRequest,
   CloseRegisterRequest,
   CreateCanteenCategoryRequest,
+  CreateCanteenCustomerRequest,
+  SaveCanteenCustomerRequest,
   CreateProductRequest,
   CreateSupplyRequest,
   CreditLimitRequest,
@@ -57,6 +59,16 @@ export function useProducts(congregationId: string | null) {
   return useQuery({
     queryKey: [...CANTEEN_KEY, 'products', congregationId],
     queryFn: () => canteen.products(congregationId!),
+    enabled: congregationId !== null,
+  });
+}
+
+/** Os clientes da Cantina (ADR 0033), com a busca por nome. Leitura auditada no servidor. */
+export function useCustomers(congregationId: string | null, search: string) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'customers', congregationId, search],
+    queryFn: () => canteen.customers(congregationId!, search),
     enabled: congregationId !== null,
   });
 }
@@ -164,6 +176,20 @@ export function useCanteenMutations() {
     updateProduct: useMutation({
       mutationFn: (i: { id: string; request: UpdateProductRequest }) =>
         canteen.updateProduct(i.id, i.request),
+      ...on,
+    }),
+    createCustomer: useMutation({
+      mutationFn: (r: CreateCanteenCustomerRequest) =>
+        canteen.createCustomer(r),
+      ...on,
+    }),
+    updateCustomer: useMutation({
+      mutationFn: (i: { id: string; request: SaveCanteenCustomerRequest }) =>
+        canteen.updateCustomer(i.id, i.request),
+      ...on,
+    }),
+    deleteCustomer: useMutation({
+      mutationFn: (id: string) => canteen.deleteCustomer(id),
       ...on,
     }),
     createCategory: useMutation({

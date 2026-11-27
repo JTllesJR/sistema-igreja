@@ -60,6 +60,7 @@ import {
 import type {
   CashEntryRepository,
   CategoryRepository,
+  CustomerRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
@@ -70,6 +71,7 @@ import type {
 } from './domain/canteen.repositories.js';
 import {
   PrismaCategoryRepository,
+  PrismaCustomerRepository,
   PrismaProductRepository,
   PrismaStockMovementRepository,
   PrismaSupplyRepository,
@@ -83,10 +85,19 @@ import {
 } from './infrastructure/prisma-sales.repositories.js';
 import { CanteenCashController } from './presentation/http/canteen-cash.controller.js';
 import { CanteenSalesController } from './presentation/http/canteen-sales.controller.js';
+import {
+  CreateCustomerUseCase,
+  DeleteCustomerUseCase,
+  ListCustomersUseCase,
+  SearchBuyersUseCase,
+  UpdateCustomerUseCase,
+} from './application/customers.use-cases.js';
+import { CanteenCustomersController } from './presentation/http/canteen-customers.controller.js';
 import { CanteenController } from './presentation/http/canteen.controller.js';
 
 const PRODUCTS = Symbol('CanteenProductRepository');
 const CATEGORIES = Symbol('CanteenCategoryRepository');
+const CUSTOMERS = Symbol('CanteenCustomerRepository');
 const SUPPLIES = Symbol('CanteenSupplyRepository');
 const MOVEMENTS = Symbol('CanteenStockMovementRepository');
 const SESSIONS = Symbol('CanteenCashSessionRepository');
@@ -102,6 +113,7 @@ const CLOCK = Symbol('CanteenClock');
 type Deps = {
   products: ProductRepository;
   categories: CategoryRepository;
+  customers: CustomerRepository;
   files: FileStorage;
   supplies: SupplyRepository;
   movements: StockMovementRepository;
@@ -119,6 +131,7 @@ type Deps = {
 const ALL = [
   PRODUCTS,
   CATEGORIES,
+  CUSTOMERS,
   FILE_STORAGE,
   SUPPLIES,
   MOVEMENTS,
@@ -143,6 +156,7 @@ const useCase = <T>(
   useFactory: (
     products: ProductRepository,
     categories: CategoryRepository,
+    customers: CustomerRepository,
     files: FileStorage,
     supplies: SupplyRepository,
     movements: StockMovementRepository,
@@ -160,6 +174,7 @@ const useCase = <T>(
     build({
       products,
       categories,
+      customers,
       files,
       supplies,
       movements,
@@ -195,12 +210,14 @@ const prismaRepository = <T>(
   ],
   controllers: [
     CanteenController,
+    CanteenCustomersController,
     CanteenSalesController,
     CanteenCashController,
   ],
   providers: [
     prismaRepository(PRODUCTS, PrismaProductRepository),
     prismaRepository(CATEGORIES, PrismaCategoryRepository),
+    prismaRepository(CUSTOMERS, PrismaCustomerRepository),
     prismaRepository(SUPPLIES, PrismaSupplyRepository),
     prismaRepository(MOVEMENTS, PrismaStockMovementRepository),
     prismaRepository(SESSIONS, PrismaCashSessionRepository),
@@ -244,6 +261,27 @@ const prismaRepository = <T>(
     useCase(
       UpdateProductUseCase,
       (d) => new UpdateProductUseCase(d.products, d.categories, d.audit),
+    ),
+    useCase(
+      ListCustomersUseCase,
+      (d) => new ListCustomersUseCase(d.customers, d.audit),
+    ),
+    useCase(
+      CreateCustomerUseCase,
+      (d) =>
+        new CreateCustomerUseCase(d.customers, d.directory, d.ids, d.audit),
+    ),
+    useCase(
+      UpdateCustomerUseCase,
+      (d) => new UpdateCustomerUseCase(d.customers, d.audit),
+    ),
+    useCase(
+      DeleteCustomerUseCase,
+      (d) => new DeleteCustomerUseCase(d.customers, d.audit),
+    ),
+    useCase(
+      SearchBuyersUseCase,
+      (d) => new SearchBuyersUseCase(d.customers, d.members, d.audit),
     ),
     useCase(
       ListCategoriesUseCase,

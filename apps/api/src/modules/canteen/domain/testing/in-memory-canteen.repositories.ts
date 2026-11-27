@@ -5,8 +5,10 @@ import type {
 } from '../../../../shared/domain/identifiers.js';
 import { comparisonKey } from '../../../../shared/domain/text.js';
 import { Category, Product, StockMovement, Supply } from '../catalog.js';
+import { Customer } from '../customers.js';
 import type {
   CategoryRepository,
+  CustomerRepository,
   CongregationScope,
   ProductRepository,
   StockMovementRepository,
@@ -14,12 +16,14 @@ import type {
 } from '../canteen.repositories.js';
 import {
   CategoryNotFoundError,
+  CustomerNotFoundError,
   NameInUseError,
   ProductNotFoundError,
   SupplyNotFoundError,
 } from '../errors.js';
 import type {
   CategoryId,
+  CustomerId,
   ProductId,
   StockMovementId,
   SupplyId,
@@ -221,6 +225,71 @@ export class InMemoryStockMovementRepository implements StockMovementRepository 
           m.organizationId === organizationId &&
           m.congregationId === congregationId,
       ),
+    );
+  }
+}
+
+export class InMemoryCustomerRepository implements CustomerRepository {
+  readonly #items = new Map<string, Customer>();
+  readonly #copy = (c: Customer, version: number) =>
+    Customer.restore({
+      id: c.id,
+      organizationId: c.organizationId,
+      congregationId: c.congregationId,
+      name: c.name,
+      phone: c.phone,
+      version,
+    });
+
+  add(c: Customer): Promise<void> {
+    this.#items.set(c.id, this.#copy(c, 0));
+    return Promise.resolve();
+  }
+
+  save(c: Customer): Promise<void> {
+    const current = this.#items.get(c.id);
+    if (!current || current.organizationId !== c.organizationId) {
+      return Promise.reject(new CustomerNotFoundError());
+    }
+    if (current.version !== c.version) {
+      return Promise.reject(new ConcurrencyConflictError());
+    }
+    this.#items.set(c.id, this.#copy(c, c.version + 1));
+    return Promise.resolve();
+  }
+
+  remove(organizationId: OrganizationId, id: CustomerId): Promise<void> {
+    if (this.#items.get(id)?.organizationId === organizationId) {
+      this.#items.delete(id);
+    }
+    return Promise.resolve();
+  }
+
+  findById(organizationId: OrganizationId, id: CustomerId) {
+    const c = this.#items.get(id);
+    return Promise.resolve(
+      c?.organizationId === organizationId ? this.#copy(c, c.version) : null,
+    );
+  }
+
+  search(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    term: string | null,
+    limit: number,
+  ) {
+    const wanted = term === null ? '' : comparisonKey(term);
+    return Promise.resolve(
+      [...this.#items.values()]
+        .filter(
+          (c) =>
+            c.organizationId === organizationId &&
+            c.congregationId === congregationId &&
+            comparisonKey(c.name).includes(wanted),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .slice(0, limit)
+        .map((c) => this.#copy(c, c.version)),
     );
   }
 }

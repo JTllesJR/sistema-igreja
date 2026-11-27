@@ -8,6 +8,7 @@ import {
 import { PrismaFileStorage } from '../src/modules/files/infrastructure/prisma-file-storage.js';
 import {
   PrismaCategoryRepository,
+  PrismaCustomerRepository,
   PrismaProductRepository,
   PrismaStockMovementRepository,
   PrismaSupplyRepository,
@@ -42,6 +43,7 @@ async function seeded() {
   return {
     products: new PrismaProductRepository(prisma),
     categories: new PrismaCategoryRepository(prisma),
+    customers: new PrismaCustomerRepository(prisma),
     files: new PrismaFileStorage(prisma),
     supplies: new PrismaSupplyRepository(prisma),
     movements: new PrismaStockMovementRepository(prisma),

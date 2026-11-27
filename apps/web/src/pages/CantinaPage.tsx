@@ -56,6 +56,12 @@ export function CantinaPage() {
               Quem deve, receber e o limite
             </span>
           </Link>
+          <Link to={`/cantina/clientes${suffix}`} className={tileClass}>
+            <span className="text-lg font-semibold">Clientes</span>
+            <span className="text-sm text-muted">
+              Quem compra e não é membro
+            </span>
+          </Link>
           <Link to={`/cantina/caixas${suffix}`} className={tileClass}>
             <span className="text-lg font-semibold">Fechamentos</span>
             <span className="text-sm text-muted">

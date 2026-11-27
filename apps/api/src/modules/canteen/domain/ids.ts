@@ -11,6 +11,11 @@ export const CategoryId = {
   of: (value: string): CategoryId => parseIdentifier<'CategoryId'>(value),
 };
 
+export type CustomerId = Brand<string, 'CustomerId'>;
+export const CustomerId = {
+  of: (value: string): CustomerId => parseIdentifier<'CustomerId'>(value),
+};
+
 export type SupplyId = Brand<string, 'SupplyId'>;
 export const SupplyId = {
   of: (value: string): SupplyId => parseIdentifier<'SupplyId'>(value),

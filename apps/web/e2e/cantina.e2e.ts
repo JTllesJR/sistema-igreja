@@ -60,6 +60,7 @@ test('C1 · Cantina no celular: só a Cantina, cardápio e estoque', async ({
       'Vender',
       'Caixa',
       'Fiado',
+      'Clientes',
       'Cardápio',
       'Estoque',
       'Fechamentos',
@@ -237,6 +238,29 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await page.getByRole('tab', { name: 'Categorias' }).click();
     await page.getByRole('button', { name: 'Apagar Bebidas' }).click();
     await expect(main(page)).toContainText('1 produto usa esta categoria');
+    await toCanteen(page);
+  });
+
+  await test.step('C2.1c clientes da Cantina: cadastra, acha e edita (ADR 0033)', async () => {
+    await page.getByRole('button', { name: 'Mais', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Principal' })
+      .getByRole('link', { name: 'Clientes', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Novo cliente' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Novo cliente' });
+    await sheet.getByLabel('Nome').fill('Lia Visitante');
+    await sheet.getByLabel('Telefone (opcional)').fill('(27) 99999-1234');
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+    const customers = page.getByRole('list', { name: 'Clientes da Cantina' });
+    await expect(customers).toContainText('(27) 99999-1234');
+
+    await page.getByLabel('Buscar cliente').fill('lia');
+    await customers.getByRole('button', { name: /Lia Visitante/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar cliente' });
+    await edit.getByLabel('Telefone (opcional)').fill('27 3333 4444');
+    await edit.getByRole('button', { name: 'Salvar' }).click();
+    await expect(customers).toContainText('(27) 3333-4444');
     await toCanteen(page);
   });
 

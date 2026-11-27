@@ -23,6 +23,12 @@ export class CategoryInUseError extends DomainError {
   }
 }
 
+export class CustomerNotFoundError extends DomainError {
+  constructor() {
+    super('canteen.customer_not_found', 'Cliente não encontrado.');
+  }
+}
+
 export class SupplyNotFoundError extends DomainError {
   constructor() {
     super('canteen.supply_not_found', 'Insumo não encontrado.');

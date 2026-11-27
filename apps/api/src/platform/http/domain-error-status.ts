@@ -80,6 +80,7 @@ export const DOMAIN_ERROR_STATUS: Readonly<Record<string, number>> = {
   'canteen.product_not_found': 404,
   'canteen.category_not_found': 404,
   'canteen.category_in_use': 409,
+  'canteen.customer_not_found': 404,
   'canteen.supply_not_found': 404,
   'canteen.movement_not_found': 404,
   'canteen.access_denied': 403,

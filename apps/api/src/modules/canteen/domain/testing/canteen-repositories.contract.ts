@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConcurrencyConflictError } from '../../../../shared/domain/concurrency-conflict.error.js';
 import { Category } from '../catalog.js';
+import { Customer } from '../customers.js';
 import type {
   CategoryRepository,
+  CustomerRepository,
   ProductRepository,
   StockMovementRepository,
   SupplyRepository,
 } from '../canteen.repositories.js';
 import {
   CategoryNotFoundError,
+  CustomerNotFoundError,
   NameInUseError,
   ProductNotFoundError,
   SupplyNotFoundError,
@@ -19,6 +22,7 @@ import {
   aSupply,
   categoryId,
   congId,
+  customerId,
   movementId,
   orgId,
   productId,
@@ -28,6 +32,7 @@ import {
 export interface CanteenRepositories {
   products: ProductRepository;
   categories: CategoryRepository;
+  customers: CustomerRepository;
   /**
    * Só para a foto do produto existir de verdade (no banco, a coluna aponta para `stored_file`). Descrito aqui, e não com
    * a porta `FileStorage`, porque o domínio não importa a camada de aplicação (ADR 0001).
@@ -161,6 +166,68 @@ export function describeCanteenRepositoriesContract(
       expect(
         await repos.products.countByCategory(orgId(2), categoryId(1)),
       ).toBe(0);
+    });
+
+    const customer = (
+      n: number,
+      name: string,
+      where: { congregation?: number; organization?: number } = {},
+    ) =>
+      Customer.create({
+        id: customerId(n),
+        organizationId: orgId(where.organization ?? 1),
+        congregationId: congId(where.congregation ?? 1),
+        name,
+        phone: n % 2 === 0 ? '27999990000' : null,
+      });
+
+    it('cliente: homônimos convivem; busca sem acento, só da congregação e da igreja, em ordem de nome', async () => {
+      await repos.customers.add(customer(1, 'Ana Souza'));
+      await repos.customers.add(customer(2, 'Ana Souza'));
+      await repos.customers.add(customer(3, 'João Pedro'));
+      await repos.customers.add(customer(4, 'Joana Lima', { congregation: 2 }));
+      await repos.customers.add(
+        customer(5, 'João Outro', { organization: 2, congregation: 10 }),
+      );
+      expect(
+        (await repos.customers.search(orgId(1), congId(1), 'joao', 10)).map(
+          (c) => c.name,
+        ),
+      ).toEqual(['João Pedro']);
+      expect(
+        (await repos.customers.search(orgId(1), congId(1), null, 10)).map(
+          (c) => c.name,
+        ),
+      ).toEqual(['Ana Souza', 'Ana Souza', 'João Pedro']);
+      expect(
+        await repos.customers.search(orgId(1), congId(1), null, 2),
+      ).toHaveLength(2);
+      expect(
+        await repos.customers.findById(orgId(2), customerId(1)),
+      ).toBeNull();
+      expect(
+        await repos.customers.findById(orgId(1), customerId(2)),
+      ).toMatchObject({ phone: '27999990000', version: 0 });
+    });
+
+    it('cliente: save com versão; remove; inexistente é NotFound', async () => {
+      await repos.customers.add(customer(1, 'Lia'));
+      const lia = (await repos.customers.findById(orgId(1), customerId(1)))!;
+      lia.update({ name: 'Lia Souza', phone: '2733334444' });
+      await repos.customers.save(lia);
+      expect(
+        await repos.customers.findById(orgId(1), customerId(1)),
+      ).toMatchObject({ name: 'Lia Souza', phone: '2733334444', version: 1 });
+      await expect(repos.customers.save(lia)).rejects.toBeInstanceOf(
+        ConcurrencyConflictError,
+      );
+      await expect(
+        repos.customers.save(customer(9, 'Ninguém')),
+      ).rejects.toBeInstanceOf(CustomerNotFoundError);
+      await repos.customers.remove(orgId(1), customerId(1));
+      expect(
+        await repos.customers.findById(orgId(1), customerId(1)),
+      ).toBeNull();
     });
 
     it('nome repetido na congregação (sem caixa nem acento) é recusado; noutra congregação, não', async () => {

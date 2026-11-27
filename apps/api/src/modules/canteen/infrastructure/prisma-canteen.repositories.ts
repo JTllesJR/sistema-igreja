@@ -7,6 +7,7 @@ import {
   OrganizationId,
 } from '../../../shared/domain/identifiers.js';
 import { comparisonKey } from '../../../shared/domain/text.js';
+import { Customer } from '../domain/customers.js';
 import {
   Category,
   Product,
@@ -16,6 +17,7 @@ import {
 } from '../domain/catalog.js';
 import type {
   CategoryRepository,
+  CustomerRepository,
   CongregationScope,
   ProductRepository,
   StockMovementRepository,
@@ -23,12 +25,14 @@ import type {
 } from '../domain/canteen.repositories.js';
 import {
   CategoryNotFoundError,
+  CustomerNotFoundError,
   NameInUseError,
   ProductNotFoundError,
   SupplyNotFoundError,
 } from '../domain/errors.js';
 import {
   CategoryId,
+  CustomerId,
   ProductId,
   StockMovementId,
   SupplyId,
@@ -366,5 +370,87 @@ export class PrismaStockMovementRepository implements StockMovementRepository {
       orderBy: { createdAt: 'asc' },
     });
     return rows.map(toMovement);
+  }
+}
+
+function toCustomer(row: Prisma.CanteenCustomerGetPayload<object>): Customer {
+  return Customer.restore({
+    id: CustomerId.of(row.id),
+    organizationId: OrganizationId.of(row.organizationId),
+    congregationId: CongregationId.of(row.congregationId),
+    name: row.name,
+    phone: row.phone,
+    version: row.version,
+  });
+}
+
+export class PrismaCustomerRepository implements CustomerRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async add(c: Customer): Promise<void> {
+    await this.prisma.canteenCustomer.create({
+      data: {
+        id: c.id,
+        organizationId: c.organizationId,
+        congregationId: c.congregationId,
+        name: c.name,
+        nameKey: comparisonKey(c.name),
+        phone: c.phone,
+        version: 0,
+      },
+    });
+  }
+
+  async save(c: Customer): Promise<void> {
+    const { count } = await this.prisma.canteenCustomer.updateMany({
+      where: { id: c.id, organizationId: c.organizationId, version: c.version },
+      data: {
+        name: c.name,
+        nameKey: comparisonKey(c.name),
+        phone: c.phone,
+        version: { increment: 1 },
+      },
+    });
+    if (count === 0) {
+      await failedSave(
+        this.prisma.canteenCustomer.findFirst({
+          where: { id: c.id, organizationId: c.organizationId },
+          select: { id: true },
+        }),
+        () => new CustomerNotFoundError(),
+      );
+    }
+  }
+
+  async remove(organizationId: OrganizationId, id: CustomerId): Promise<void> {
+    await this.prisma.canteenCustomer.deleteMany({
+      where: { id, organizationId },
+    });
+  }
+
+  async findById(organizationId: OrganizationId, id: CustomerId) {
+    const row = await this.prisma.canteenCustomer.findFirst({
+      where: { id, organizationId },
+    });
+    return row ? toCustomer(row) : null;
+  }
+
+  async search(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    term: string | null,
+    limit: number,
+  ) {
+    const rows = await this.prisma.canteenCustomer.findMany({
+      where: {
+        organizationId,
+        congregationId,
+        ...(term === null
+          ? {}
+          : { nameKey: { contains: comparisonKey(term) } }),
+      },
+    });
+    // Ordem em português (a do banco depende da collation instalada); o corte vem depois da ordem.
+    return byName(rows.map(toCustomer)).slice(0, limit);
   }
 }
