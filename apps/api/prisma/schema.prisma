@@ -48,6 +48,7 @@ model Organization {
   sundaySchoolMagazines SundaySchoolMagazineMovement[]
   canteenProducts       CanteenProduct[]
   canteenCategories     CanteenCategory[]
+  canteenCustomers      CanteenCustomer[]
   canteenSupplies       CanteenSupply[]
   canteenMovements      CanteenStockMovement[]
   canteenSessions       CanteenCashSession[]
@@ -87,6 +88,7 @@ model Congregation {
   sundaySchoolMagazines SundaySchoolMagazineMovement[]
   canteenProducts       CanteenProduct[]
   canteenCategories     CanteenCategory[]
+  canteenCustomers      CanteenCustomer[]
   canteenSupplies       CanteenSupply[]
   canteenMovements      CanteenStockMovement[]
   canteenSessions       CanteenCashSession[]
@@ -824,6 +826,28 @@ model CanteenProduct {
   @@unique([organizationId, congregationId, nameKey])
   @@index([organizationId, categoryId])
   @@map("canteen_product")
+}
+
+/// Cliente da Cantina (ADR 0033): quem compra e não é membro. Dado pessoal (nome e telefone).
+model CanteenCustomer {
+  id             String   @id @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  congregationId String   @map("congregation_id") @db.Uuid
+  name           String
+  /// `comparisonKey(name)`: a busca sem caixa nem acento. Não é única (homônimos existem).
+  nameKey        String   @map("name_key")
+  /// Só os dígitos, com DDD (10 ou 11).
+  phone          String?
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, congregationId, nameKey])
+  @@map("canteen_customer")
 }
 
 /// Categoria do cardápio (ADR 0033): vira uma aba do Vender, na ordem de `position`.

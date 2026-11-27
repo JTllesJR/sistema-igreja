@@ -293,3 +293,63 @@ describe('Cantina, categorias e fotos dos produtos (ADR 0033): API + PostgreSQL'
       .expect(404);
   });
 });
+
+describe('Cantina, clientes (ADR 0033): API + PostgreSQL', () => {
+  it('cadastra com telefone (só dígitos), acha na busca única, edita, apaga; outra igreja não vê', async () => {
+    const mine = await church('Igreja Central', 'admin@central.com');
+    const other = await church('Igreja Vizinha', 'admin@vizinha.com');
+    const server = app.getHttpServer();
+    const sede = mine.headquartersId;
+
+    const lia = await request(server)
+      .post('/canteen/customers')
+      .set(mine.auth)
+      .send({
+        congregationId: sede,
+        name: 'Lia Visitante',
+        phone: '(27) 99999-1234',
+      })
+      .expect(201);
+    expect(lia.body).toMatchObject({
+      name: 'Lia Visitante',
+      phone: '27999991234',
+    });
+    await request(server)
+      .post('/canteen/customers')
+      .set(mine.auth)
+      .send({ congregationId: sede, name: 'Rui', phone: '1234' })
+      .expect(422);
+
+    const buyers = await request(server)
+      .get('/canteen/buyers')
+      .query({ congregationId: sede, search: 'lia' })
+      .set(mine.auth)
+      .expect(200);
+    expect(buyers.body).toEqual([
+      expect.objectContaining({ kind: 'customer', name: 'Lia Visitante' }),
+    ]);
+    // Outra igreja: a consulta é sempre filtrada pela igreja de quem pede (ADR 0003), então volta vazia.
+    const leaked = await request(server)
+      .get('/canteen/customers')
+      .query({ congregationId: sede })
+      .set(other.auth)
+      .expect(200);
+    expect(leaked.body).toEqual([]);
+
+    await request(server)
+      .put(`/canteen/customers/${lia.body.id as string}`)
+      .set(mine.auth)
+      .send({ name: 'Lia Souza', phone: null })
+      .expect(200);
+    await request(server)
+      .delete(`/canteen/customers/${lia.body.id as string}`)
+      .set(mine.auth)
+      .expect(204);
+    const list = await request(server)
+      .get('/canteen/customers')
+      .query({ congregationId: sede })
+      .set(mine.auth)
+      .expect(200);
+    expect(list.body).toEqual([]);
+  });
+});

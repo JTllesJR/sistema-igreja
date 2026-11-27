@@ -183,3 +183,11 @@ export function debtBadge(
     ? { tone: 'alert', text: 'Mais de 30 dias · fiado bloqueado' }
     : { tone: 'peach', text: `Deve ${formatMoney(debtCents)}` };
 }
+
+/** "27999991234" → "(27) 99999-1234"; "2733334444" → "(27) 3333-4444". */
+export function formatPhone(digits: string): string {
+  const ddd = digits.slice(0, 2);
+  const rest = digits.slice(2);
+  const cut = rest.length === 9 ? 5 : 4;
+  return `(${ddd}) ${rest.slice(0, cut)}-${rest.slice(cut)}`;
+}

@@ -330,6 +330,51 @@ export const saleCreatedSchema = z.object({
 export const cancelRequestSchema = z.object({ reason: text(200) });
 export type CancelRequest = z.infer<typeof cancelRequestSchema>;
 
+/** Cliente da Cantina (ADR 0033): quem compra e não é membro. `phone` só com os dígitos (10 ou 11). */
+export const canteenCustomerSchema = z.object({
+  id: z.uuid(),
+  congregationId: z.uuid(),
+  name: z.string(),
+  phone: z.string().nullable(),
+});
+export type CanteenCustomerView = z.infer<typeof canteenCustomerSchema>;
+export const canteenCustomerListSchema = z.array(canteenCustomerSchema);
+
+export const canteenCustomerQuerySchema = z.object({
+  congregationId: z.uuid(),
+  search: text(100).optional(),
+});
+export type CanteenCustomerQuery = z.infer<typeof canteenCustomerQuerySchema>;
+
+export const saveCanteenCustomerRequestSchema = z.object({
+  name: text(100),
+  /** Do jeito que a pessoa digitou ("(27) 99999-1234"); o servidor guarda só os dígitos. Vazio ou null = sem telefone. */
+  phone: text(30).nullable(),
+});
+export type SaveCanteenCustomerRequest = z.infer<
+  typeof saveCanteenCustomerRequestSchema
+>;
+export const createCanteenCustomerRequestSchema =
+  saveCanteenCustomerRequestSchema.extend({ congregationId: z.uuid() });
+export type CreateCanteenCustomerRequest = z.infer<
+  typeof createCanteenCustomerRequestSchema
+>;
+
+/** Quem compra, na busca única do pedido: um membro ou um cliente da Cantina. */
+export const canteenBuyerSchema = z.object({
+  kind: z.enum(['member', 'customer']),
+  id: z.uuid(),
+  name: z.string(),
+  phone: z.string().nullable(),
+});
+export type CanteenBuyerView = z.infer<typeof canteenBuyerSchema>;
+export const canteenBuyerListSchema = z.array(canteenBuyerSchema);
+export const canteenBuyerSearchSchema = z.object({
+  congregationId: z.uuid(),
+  search: text(100),
+});
+export type CanteenBuyerSearch = z.infer<typeof canteenBuyerSearchSchema>;
+
 export const canteenMemberSearchSchema = z.object({
   congregationId: z.uuid(),
   search: text(100),

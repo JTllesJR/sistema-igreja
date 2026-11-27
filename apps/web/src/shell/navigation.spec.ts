@@ -107,6 +107,7 @@ describe('navigationFor', () => {
       'Vender',
       'Caixa',
       'Fiado',
+      'Clientes',
       'Cardápio',
       'Estoque',
       'Fechamentos',

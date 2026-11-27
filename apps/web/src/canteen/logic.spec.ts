@@ -5,6 +5,7 @@ import {
   changeCart,
   debtBadge,
   filterProducts,
+  formatPhone,
   productInitials,
   changeFor,
   daysBetween,
@@ -171,5 +172,12 @@ describe('debtBadge (selo de quem deve)', () => {
       tone: 'alert',
       text: 'Mais de 30 dias · fiado bloqueado',
     });
+  });
+});
+
+describe('formatPhone (cliente da Cantina)', () => {
+  it('celular com 9 dígitos depois do DDD e fixo com 8', () => {
+    expect(formatPhone('27999991234')).toBe('(27) 99999-1234');
+    expect(formatPhone('2733334444')).toBe('(27) 3333-4444');
   });
 });

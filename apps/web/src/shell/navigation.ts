@@ -19,7 +19,8 @@ export type IconName =
   | 'tag'
   | 'dollar'
   | 'plus'
-  | 'receipt';
+  | 'receipt'
+  | 'user';
 
 export interface NavItem {
   to: string;
@@ -67,6 +68,12 @@ export function navigationFor(
         label: 'Fiado',
         icon: 'users',
         description: 'Quem deve, receber e o limite.',
+      },
+      {
+        to: '/cantina/clientes',
+        label: 'Clientes',
+        icon: 'user',
+        description: 'Quem compra e não é membro.',
       },
       {
         to: '/cantina/cardapio',

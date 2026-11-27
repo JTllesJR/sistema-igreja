@@ -25,7 +25,7 @@ export const MAX_QUANTITY_MILLI = 100_000_000;
 export const UNITS = ['un', 'kg', 'g', 'l', 'ml', 'pct', 'cx'] as const;
 export type Unit = (typeof UNITS)[number];
 
-function itemName(raw: string): string {
+export function itemName(raw: string): string {
   const value = collapseWhitespace(raw);
   if (value.length < 2 || value.length > 60) {
     throw new ValidationError('name', 'Informe o nome (de 2 a 60 caracteres).');

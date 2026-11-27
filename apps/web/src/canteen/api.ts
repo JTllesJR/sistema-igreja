@@ -8,6 +8,11 @@ import {
   debtorsSchema,
   memberCreditSchema,
   canteenCategoryListSchema,
+  canteenCustomerListSchema,
+  canteenCustomerSchema,
+  type CanteenCustomerView,
+  type CreateCanteenCustomerRequest,
+  type SaveCanteenCustomerRequest,
   canteenCategorySchema,
   productListSchema,
   productSchema,
@@ -47,6 +52,18 @@ export interface CanteenApi {
   congregations(which?: 'read' | 'cash'): Promise<CanteenCongregation[]>;
   products(congregationId: string): Promise<ProductView[]>;
   categories(congregationId: string): Promise<CanteenCategoryView[]>;
+  customers(
+    congregationId: string,
+    search: string,
+  ): Promise<CanteenCustomerView[]>;
+  createCustomer(
+    request: CreateCanteenCustomerRequest,
+  ): Promise<CanteenCustomerView>;
+  updateCustomer(
+    id: string,
+    request: SaveCanteenCustomerRequest,
+  ): Promise<CanteenCustomerView>;
+  deleteCustomer(id: string): Promise<void>;
   createCategory(
     request: CreateCanteenCategoryRequest,
   ): Promise<CanteenCategoryView>;
@@ -120,6 +137,25 @@ export function createCanteenApi(api: AuthorizedApi): CanteenApi {
         { method: 'GET' },
         productListSchema,
       ),
+    customers: (congregationId, search) =>
+      api.request(
+        `/canteen/customers${toQueryString({ congregationId, search: search || undefined })}`,
+        { method: 'GET' },
+        canteenCustomerListSchema,
+      ),
+    createCustomer: (request) =>
+      api.request(
+        '/canteen/customers',
+        { method: 'POST', body: request },
+        canteenCustomerSchema,
+      ),
+    updateCustomer: (id, request) =>
+      api.request(
+        one('customers', id),
+        { method: 'PUT', body: request },
+        canteenCustomerSchema,
+      ),
+    deleteCustomer: (id) => send(one('customers', id), 'DELETE'),
     categories: (congregationId) =>
       api.request(
         `/canteen/categories${toQueryString({ congregationId })}`,
