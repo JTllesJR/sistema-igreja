@@ -105,6 +105,7 @@ describe('navigationFor', () => {
     ).toEqual([
       'Cantina',
       'Vender',
+      'Pedidos',
       'Caixa',
       'Fiado',
       'Clientes',

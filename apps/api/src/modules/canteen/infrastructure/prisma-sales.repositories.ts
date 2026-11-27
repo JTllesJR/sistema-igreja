@@ -12,6 +12,8 @@ import type {
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
+  OrderRepository,
+  OrderWithSale,
   SaleRepository,
 } from '../domain/canteen.repositories.js';
 import {
@@ -20,6 +22,8 @@ import {
   CashSessionAlreadyOpenError,
   CashSessionNotFoundError,
   CreditPaymentNotFoundError,
+  OrderAlreadyReceivedError,
+  OrderNotFoundError,
   RegisterClosedError,
   SaleNotFoundError,
 } from '../domain/errors.js';
@@ -27,9 +31,13 @@ import {
   CashEntryId,
   CashSessionId,
   CreditPaymentId,
+  CustomerId,
+  OrderId,
   ProductId,
   SaleId,
 } from '../domain/ids.js';
+import { type Buyer, Order } from '../domain/orders.js';
+import { failedSave } from './prisma-canteen.repositories.js';
 import {
   type Cancellation,
   CashSession,
@@ -200,6 +208,7 @@ function toSale(
     soldBy: ActorId.of(row.soldBy),
     soldAt: row.soldAt,
     cancellation: cancellationOf(row),
+    orderId: row.orderId ? OrderId.of(row.orderId) : null,
   });
 }
 
@@ -211,6 +220,22 @@ export class PrismaSaleRepository implements SaleRepository {
    * `organization_id` do item pela venda e recusaria repeti-lo, mas o item precisa dele na chave composta do produto.
    */
   async add(sale: Sale): Promise<void> {
+    try {
+      await this.#insert(sale);
+    } catch (error) {
+      // O índice parcial (uma venda valendo por pedido): o segundo "Receber" simultâneo cai aqui.
+      if (
+        sale.orderId !== null &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new OrderAlreadyReceivedError();
+      }
+      throw error;
+    }
+  }
+
+  async #insert(sale: Sale): Promise<void> {
     await this.prisma.$transaction([
       this.prisma.canteenSale.create({
         data: {
@@ -223,6 +248,7 @@ export class PrismaSaleRepository implements SaleRepository {
           memberId: sale.memberId,
           soldBy: sale.soldBy,
           soldAt: sale.soldAt,
+          orderId: sale.orderId,
         },
       }),
       this.prisma.canteenSaleItem.createMany({
@@ -497,5 +523,196 @@ export class PrismaCashEntryRepository implements CashEntryRepository {
       orderBy: { createdAt: 'asc' },
     });
     return rows.map(toEntry);
+  }
+}
+
+// --- Pedidos (ADR 0033) -----------------------------------------------------------------------------------------------
+
+const orderInclude = {
+  items: { orderBy: { position: 'asc' } },
+  // A venda valendo (no máximo uma, pelo índice parcial): é ela que diz se o pedido foi recebido.
+  sales: {
+    where: { cancelledAt: null },
+    select: { id: true, date: true },
+  },
+} as const satisfies Prisma.CanteenOrderInclude;
+type OrderRow = Prisma.CanteenOrderGetPayload<{ include: typeof orderInclude }>;
+
+function toOrder(row: OrderRow): OrderWithSale {
+  const buyer: Buyer = row.memberId
+    ? { kind: 'member', memberId: row.memberId }
+    : row.customerId
+      ? { kind: 'customer', customerId: CustomerId.of(row.customerId) }
+      : { kind: 'name', name: row.customerName ?? '' };
+  return {
+    order: Order.restore({
+      id: OrderId.of(row.id),
+      organizationId: OrganizationId.of(row.organizationId),
+      congregationId: CongregationId.of(row.congregationId),
+      number: row.number,
+      buyer,
+      items: row.items.map((i) => ({
+        productId: ProductId.of(i.productId),
+        quantity: i.quantity,
+        unitPriceCents: i.unitPriceCents,
+      })),
+      status: row.status,
+      createdBy: ActorId.of(row.createdBy),
+      createdAt: row.createdAt,
+      cancelledBy: row.cancelledBy ? ActorId.of(row.cancelledBy) : null,
+      cancelledAt: row.cancelledAt,
+      version: row.version,
+    }),
+    activeSaleId: row.sales[0]?.id ?? null,
+  };
+}
+
+const buyerColumns = (buyer: Buyer) => ({
+  memberId: buyer.kind === 'member' ? buyer.memberId : null,
+  customerId: buyer.kind === 'customer' ? buyer.customerId : null,
+  customerName: buyer.kind === 'name' ? buyer.name : null,
+});
+
+const itemRows = (order: Order) =>
+  order.items.map((item, position) => ({
+    organizationId: order.organizationId,
+    orderId: order.id,
+    position,
+    productId: item.productId,
+    quantity: item.quantity,
+    unitPriceCents: item.unitPriceCents,
+  }));
+
+export class PrismaOrderRepository implements OrderRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** O número é o maior da congregação + 1; se outro pedido pegar o mesmo número no meio, tenta de novo. */
+  async add(order: Order): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      const last = await this.prisma.canteenOrder.aggregate({
+        where: {
+          organizationId: order.organizationId,
+          congregationId: order.congregationId,
+        },
+        _max: { number: true },
+      });
+      try {
+        await this.prisma.$transaction([
+          this.prisma.canteenOrder.create({
+            data: {
+              id: order.id,
+              organizationId: order.organizationId,
+              congregationId: order.congregationId,
+              number: (last._max.number ?? 0) + 1,
+              ...buyerColumns(order.buyer),
+              status: order.status,
+              createdBy: order.createdBy,
+              createdAt: order.createdAt,
+              version: 0,
+            },
+          }),
+          this.prisma.canteenOrderItem.createMany({ data: itemRows(order) }),
+        ]);
+        return;
+      } catch (error) {
+        const clash =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002';
+        if (!clash || attempt >= 3) throw error;
+      }
+    }
+  }
+
+  async save(order: Order): Promise<void> {
+    const key = { id: order.id, organizationId: order.organizationId };
+    const [{ count }] = await this.prisma.$transaction([
+      this.prisma.canteenOrder.updateMany({
+        where: { ...key, version: order.version },
+        data: {
+          ...buyerColumns(order.buyer),
+          status: order.status,
+          cancelledBy: order.cancelledBy,
+          cancelledAt: order.cancelledAt,
+          version: { increment: 1 },
+        },
+      }),
+    ]);
+    if (count === 0) {
+      await failedSave(
+        this.prisma.canteenOrder.findFirst({
+          where: key,
+          select: { id: true },
+        }),
+        () => new OrderNotFoundError(),
+      );
+    }
+    // Os itens são trocados por inteiro (o pedido não é dinheiro): só depois que a versão conferiu.
+    await this.prisma.$transaction([
+      this.prisma.canteenOrderItem.deleteMany({
+        where: { organizationId: order.organizationId, orderId: order.id },
+      }),
+      this.prisma.canteenOrderItem.createMany({ data: itemRows(order) }),
+    ]);
+  }
+
+  async findById(organizationId: OrganizationId, id: OrderId) {
+    const row = await this.prisma.canteenOrder.findFirst({
+      where: { id, organizationId },
+      include: orderInclude,
+    });
+    return row ? toOrder(row) : null;
+  }
+
+  async listOpen(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ) {
+    const rows = await this.prisma.canteenOrder.findMany({
+      where: {
+        organizationId,
+        congregationId,
+        status: 'OPEN',
+        sales: { none: { cancelledAt: null } },
+      },
+      include: orderInclude,
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toOrder);
+  }
+
+  async listReceivedOn(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: CalendarDate,
+  ) {
+    const rows = await this.prisma.canteenOrder.findMany({
+      where: {
+        organizationId,
+        congregationId,
+        sales: { some: { cancelledAt: null, date: date.toDate() } },
+      },
+      include: orderInclude,
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(toOrder);
+  }
+
+  async hasCustomer(organizationId: OrganizationId, customerId: CustomerId) {
+    return (
+      (await this.prisma.canteenOrder.count({
+        where: { organizationId, customerId },
+      })) > 0
+    );
+  }
+
+  countOpen(organizationId: OrganizationId, congregationId: CongregationId) {
+    return this.prisma.canteenOrder.count({
+      where: {
+        organizationId,
+        congregationId,
+        status: 'OPEN',
+        sales: { none: { cancelledAt: null } },
+      },
+    });
   }
 }

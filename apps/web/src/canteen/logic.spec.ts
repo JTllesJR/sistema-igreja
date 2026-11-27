@@ -6,6 +6,7 @@ import {
   debtBadge,
   filterProducts,
   formatPhone,
+  openSince,
   productInitials,
   changeFor,
   daysBetween,
@@ -179,5 +180,19 @@ describe('formatPhone (cliente da Cantina)', () => {
   it('celular com 9 dígitos depois do DDD e fixo com 8', () => {
     expect(formatPhone('27999991234')).toBe('(27) 99999-1234');
     expect(formatPhone('2733334444')).toBe('(27) 3333-4444');
+  });
+});
+
+describe('openSince (pedidos de dias anteriores)', () => {
+  it('pedido de hoje: 0 dias; de ontem à noite (horário de Brasília): 1 dia, com a data dd/mm', () => {
+    expect(openSince('2026-11-26T14:00:00.000Z', '2026-11-26')).toEqual({
+      days: 0,
+      date: '26/11',
+    });
+    // 23h30 de 25/11 em Brasília já é 26/11 em UTC: continua sendo "de ontem".
+    expect(openSince('2026-11-26T02:30:00.000Z', '2026-11-26')).toEqual({
+      days: 1,
+      date: '25/11',
+    });
   });
 });

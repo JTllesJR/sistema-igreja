@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ConcurrencyConflictError } from '../../../../shared/domain/concurrency-conflict.error.js';
 import type {
   CashEntryRepository,
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
+  OrderRepository,
   SaleRepository,
 } from '../canteen.repositories.js';
 import {
@@ -12,6 +14,7 @@ import {
   RegisterClosedError,
   CashSessionAlreadyOpenError,
   CreditPaymentNotFoundError,
+  OrderAlreadyReceivedError,
   SaleNotFoundError,
 } from '../errors.js';
 import { Sale } from '../sales.js';
@@ -21,10 +24,13 @@ import {
   aPayment,
   aSale,
   aSession,
+  anOrder,
+  customerId,
   actor,
   congId,
   day,
   memberId,
+  orderId,
   orgId,
   paymentId,
   productId,
@@ -38,6 +44,7 @@ export interface SalesRepositories {
   payments: CreditPaymentRepository;
   limits: CreditLimitRepository;
   entries: CashEntryRepository;
+  orders: OrderRepository;
 }
 
 const cancelBy = {
@@ -60,6 +67,96 @@ export function describeSalesRepositoriesContract(
 
     beforeEach(async () => {
       repos = await make();
+    });
+
+    it('pedido: número sequencial por congregação; acha só na igreja; aberto sem venda', async () => {
+      await repos.orders.add(anOrder(1));
+      await repos.orders.add(anOrder(2));
+      await repos.orders.add(anOrder(3, { congregation: 2 }));
+      const found = await repos.orders.findById(orgId(1), orderId(2));
+      expect(found?.order).toMatchObject({
+        number: 2,
+        status: 'OPEN',
+        version: 0,
+      });
+      expect(found?.activeSaleId).toBeNull();
+      expect(
+        (await repos.orders.findById(orgId(1), orderId(3)))?.order.number,
+      ).toBe(1);
+      expect(await repos.orders.findById(orgId(2), orderId(1))).toBeNull();
+      expect(await repos.orders.hasCustomer(orgId(1), customerId(1))).toBe(
+        false,
+      );
+    });
+
+    it('pedido: muda itens e comprador com versão; versão velha é conflito', async () => {
+      await repos.orders.add(anOrder(1));
+      const first = (await repos.orders.findById(orgId(1), orderId(1)))!.order;
+      const stale = (await repos.orders.findById(orgId(1), orderId(1)))!.order;
+      first.changeItems([
+        { productId: productId(2), quantity: 3, unitPriceCents: 250 },
+      ]);
+      first.changeBuyer({ kind: 'member', memberId: memberId(1) });
+      await repos.orders.save(first);
+      const saved = (await repos.orders.findById(orgId(1), orderId(1)))!.order;
+      expect(saved).toMatchObject({
+        totalCents: 750,
+        buyer: { kind: 'member', memberId: memberId(1) },
+        version: 1,
+      });
+      stale.cancel(actor(), new Date());
+      await expect(repos.orders.save(stale)).rejects.toBeInstanceOf(
+        ConcurrencyConflictError,
+      );
+    });
+
+    it('pedido recebido = venda valendo com o order_id; cancelar a venda reabre; duas vendas valendo, não', async () => {
+      const session = aSession(1, '2026-11-02');
+      await repos.sessions.add(session);
+      await repos.orders.add(
+        anOrder(1, { createdAt: new Date('2026-11-01T10:00:00Z') }),
+      );
+      await repos.orders.add(
+        anOrder(2, { createdAt: new Date('2026-11-01T09:00:00Z') }),
+      );
+      expect(
+        (await repos.orders.listOpen(orgId(1), congId(1))).map(
+          (o) => o.order.number,
+        ),
+      ).toEqual([2, 1]);
+      expect(await repos.orders.countOpen(orgId(1), congId(1))).toBe(2);
+
+      const sale = aSale(1, session, { order: 1 });
+      await repos.sales.add(sale);
+      expect(
+        (await repos.orders.findById(orgId(1), orderId(1)))?.activeSaleId,
+      ).toBe(saleId(1));
+      expect(await repos.orders.countOpen(orgId(1), congId(1))).toBe(1);
+      expect(
+        (
+          await repos.orders.listReceivedOn(
+            orgId(1),
+            congId(1),
+            day('2026-11-02'),
+          )
+        ).map((o) => o.order.number),
+      ).toEqual([1]);
+      await expect(
+        repos.sales.add(aSale(2, session, { order: 1 })),
+      ).rejects.toBeInstanceOf(OrderAlreadyReceivedError);
+
+      sale.cancel(cancelBy);
+      await repos.sales.saveCancellation(sale);
+      expect(
+        (await repos.orders.listOpen(orgId(1), congId(1))).map(
+          (o) => o.order.number,
+        ),
+      ).toEqual([2, 1]);
+      // Reaberto, o pedido pode ser recebido de novo.
+      await repos.sales.add(aSale(3, session, { order: 1 }));
+      expect(
+        (await repos.orders.findById(orgId(1), orderId(1)))?.activeSaleId,
+      ).toBe(saleId(3));
     });
 
     it('caixa: um por congregação e por dia; acha pelo id e pela data, só na igreja', async () => {

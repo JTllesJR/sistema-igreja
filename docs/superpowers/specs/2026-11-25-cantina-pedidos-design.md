@@ -88,7 +88,8 @@ de `members` (ADR 0001): o membro é lido pela porta que já existe (`MemberDire
   membros na Cantina (só quem tem a Cantina na congregação; auditada antes de devolver, ADR 0013).
 - **`canteen_order`**: id, número curto por congregação (o "Nº 2917" do Nex: sequência simples, para falar em voz alta),
   cliente (**exatamente um**: `member_id`, `customer_id` ou `customer_name` livre — CHECK no banco), situação
-  (`OPEN`, `RECEIVED`, `CANCELLED`), feito por/quando, `sale_id` (preenchido ao receber), cancelado por/quando.
+  (`OPEN`, `CANCELLED`), feito por/quando, cancelado por/quando. *Na implementação (ADR 0033, fatia 3):* "recebido" não é
+  guardado; é derivado da venda não cancelada com aquele `order_id` (índice único parcial no banco).
 - **`canteen_order_item`**: produto, quantidade, **preço do momento em que o item entrou** (como a venda). Ao receber, a venda
   copia estes preços. *Ver decisão do construtor sobre mudança de preço.*
 - **`canteen_sale`** ganha `order_id` (opcional; vendas antigas e vendas rápidas ficam sem). É assim que o histórico de vendas

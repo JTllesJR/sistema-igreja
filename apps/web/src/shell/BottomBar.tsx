@@ -1,6 +1,7 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { useCanteenCongregation, useOpenOrdersCount } from '../canteen/queries';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Icon } from '../ui/Icon';
 import { tintClass, tintFor } from '../ui/tint';
@@ -151,8 +152,22 @@ function Shortcut({ item, current }: { item: NavItem; current: boolean }) {
     >
       <span className={pillClass}>
         <Icon name={item.icon} />
+        {item.to === '/cantina/pedidos' && <OpenOrdersBadge />}
       </span>
       {item.label}
     </Link>
+  );
+}
+
+/** A bolinha dos Pedidos (ADR 0033): quantos estão abertos, como o "Em aberto (48)•" do Nex. Só o número, sem nomes. */
+function OpenOrdersBadge() {
+  const choice = useCanteenCongregation();
+  const count = useOpenOrdersCount(choice.selected?.id ?? null).data ?? 0;
+  if (count === 0) return null;
+  return (
+    <span className="absolute -top-1 right-2 grid h-5 min-w-5 place-items-center rounded-full bg-[#e11d48] px-1 text-[11px] leading-none font-extrabold text-white ring-2 ring-surface">
+      {count}
+      <span className="sr-only"> {count === 1 ? 'aberto' : 'abertos'}</span>
+    </span>
   );
 }

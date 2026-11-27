@@ -49,6 +49,7 @@ model Organization {
   canteenProducts       CanteenProduct[]
   canteenCategories     CanteenCategory[]
   canteenCustomers      CanteenCustomer[]
+  canteenOrders         CanteenOrder[]
   canteenSupplies       CanteenSupply[]
   canteenMovements      CanteenStockMovement[]
   canteenSessions       CanteenCashSession[]
@@ -89,6 +90,7 @@ model Congregation {
   canteenProducts       CanteenProduct[]
   canteenCategories     CanteenCategory[]
   canteenCustomers      CanteenCustomer[]
+  canteenOrders         CanteenOrder[]
   canteenSupplies       CanteenSupply[]
   canteenMovements      CanteenStockMovement[]
   canteenSessions       CanteenCashSession[]
@@ -296,6 +298,7 @@ model Member {
   sundaySchoolStudents SundaySchoolStudent[]
   sundaySchoolTerms    SundaySchoolTerm[]
   canteenSales         CanteenSale[]
+  canteenOrders        CanteenOrder[]
   canteenPayments      CanteenCreditPayment[]
   userAccount          UserAccount?
 
@@ -816,16 +819,69 @@ model CanteenProduct {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  congregation Congregation      @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
-  category     CanteenCategory?  @relation(fields: [organizationId, congregationId, categoryId], references: [organizationId, congregationId, id], onDelete: Restrict)
-  photoFile    StoredFile?       @relation(fields: [organizationId, photoFileId], references: [organizationId, id], onDelete: Restrict)
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation       @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  category     CanteenCategory?   @relation(fields: [organizationId, congregationId, categoryId], references: [organizationId, congregationId, id], onDelete: Restrict)
+  photoFile    StoredFile?        @relation(fields: [organizationId, photoFileId], references: [organizationId, id], onDelete: Restrict)
   saleItems    CanteenSaleItem[]
+  orderItems   CanteenOrderItem[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, congregationId, nameKey])
   @@index([organizationId, categoryId])
   @@map("canteen_product")
+}
+
+/// Pedido da Cantina (ADR 0033): itens e comprador antes de virar venda. Mutável enquanto aberto. "Recebido" = ter uma
+/// venda não cancelada com este `order_id` (não é gravado aqui). Comprador: exatamente um dos três (CHECK manual).
+model CanteenOrder {
+  id             String             @id @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  congregationId String             @map("congregation_id") @db.Uuid
+  /// Número curto para falar em voz alta, por congregação (não zera por dia).
+  number         Int
+  memberId       String?            @map("member_id") @db.Uuid
+  customerId     String?            @map("customer_id") @db.Uuid
+  customerName   String?            @map("customer_name")
+  status         CanteenOrderStatus @default(OPEN)
+  createdBy      String             @map("created_by") @db.Uuid
+  createdAt      DateTime           @map("created_at") @db.Timestamptz(3)
+  cancelledBy    String?            @map("cancelled_by") @db.Uuid
+  cancelledAt    DateTime?          @map("cancelled_at") @db.Timestamptz(3)
+  version        Int                @default(0)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation       @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  member       Member?            @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
+  customer     CanteenCustomer?   @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict)
+  items        CanteenOrderItem[]
+  sales        CanteenSale[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, congregationId, number])
+  @@index([organizationId, congregationId, status])
+  @@map("canteen_order")
+}
+
+enum CanteenOrderStatus {
+  OPEN
+  CANCELLED
+}
+
+/// Item do pedido, com o preço do cardápio de quando entrou. Trocados por inteiro ao editar (o pedido não é dinheiro).
+model CanteenOrderItem {
+  organizationId String @map("organization_id") @db.Uuid
+  orderId        String @map("order_id") @db.Uuid
+  position       Int
+  productId      String @map("product_id") @db.Uuid
+  quantity       Int
+  unitPriceCents Int    @map("unit_price_cents")
+
+  order   CanteenOrder   @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade)
+  product CanteenProduct @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+
+  @@id([orderId, position])
+  @@map("canteen_order_item")
 }
 
 /// Cliente da Cantina (ADR 0033): quem compra e não é membro. Dado pessoal (nome e telefone).
@@ -842,8 +898,9 @@ model CanteenCustomer {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  congregation Congregation @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  congregation Congregation   @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
+  orders       CanteenOrder[]
 
   @@unique([organizationId, id])
   @@index([organizationId, congregationId, nameKey])
@@ -980,11 +1037,14 @@ model CanteenSale {
   cancelledAt    DateTime?            @map("cancelled_at") @db.Timestamptz(3)
   cancelledBy    String?              @map("cancelled_by") @db.Uuid
   cancelReason   String?              @map("cancel_reason")
+  /// O pedido que esta venda recebeu (ADR 0033). No máximo uma venda valendo por pedido: índice parcial manual.
+  orderId        String?              @map("order_id") @db.Uuid
 
   organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   congregation Congregation       @relation(fields: [organizationId, congregationId], references: [organizationId, id], onDelete: Restrict)
   session      CanteenCashSession @relation(fields: [organizationId, congregationId, sessionId], references: [organizationId, congregationId, id], onDelete: Restrict)
   member       Member?            @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict)
+  order        CanteenOrder?      @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Restrict)
   items        CanteenSaleItem[]
 
   @@unique([organizationId, id])

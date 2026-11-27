@@ -96,6 +96,8 @@ test('X2 · Administrador: todas as telas', async ({ page }) => {
     '/cantina/estoque',
     '/cantina/caixa',
     '/cantina/vender',
+    '/cantina/pedidos',
+    '/cantina/clientes',
     '/cantina/fiado',
     '/cantina/caixas',
     '/cantina/relatorios',

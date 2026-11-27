@@ -9,6 +9,17 @@ import {
   memberCreditSchema,
   canteenCategoryListSchema,
   canteenCustomerListSchema,
+  canteenBuyerListSchema,
+  canteenOpenOrdersCountSchema,
+  canteenOrderListSchema,
+  canteenOrderReceivedSchema,
+  canteenOrderSchema,
+  type CanteenBuyerView,
+  type CanteenOrderView,
+  type CanteenOrdersQuery,
+  type CreateCanteenOrderRequest,
+  type ReceiveCanteenOrderRequest,
+  type UpdateCanteenOrderRequest,
   canteenCustomerSchema,
   type CanteenCustomerView,
   type CreateCanteenCustomerRequest,
@@ -64,6 +75,20 @@ export interface CanteenApi {
     request: SaveCanteenCustomerRequest,
   ): Promise<CanteenCustomerView>;
   deleteCustomer(id: string): Promise<void>;
+  /** A busca única do pedido: membros e clientes da Cantina (ADR 0033). */
+  buyers(congregationId: string, search: string): Promise<CanteenBuyerView[]>;
+  orders(query: CanteenOrdersQuery): Promise<CanteenOrderView[]>;
+  openOrders(congregationId: string): Promise<number>;
+  createOrder(request: CreateCanteenOrderRequest): Promise<CanteenOrderView>;
+  updateOrder(
+    id: string,
+    request: UpdateCanteenOrderRequest,
+  ): Promise<CanteenOrderView>;
+  cancelOrder(id: string): Promise<void>;
+  receiveOrder(
+    id: string,
+    request: ReceiveCanteenOrderRequest,
+  ): Promise<{ saleId: string; totalCents: number }>;
   createCategory(
     request: CreateCanteenCategoryRequest,
   ): Promise<CanteenCategoryView>;
@@ -156,6 +181,45 @@ export function createCanteenApi(api: AuthorizedApi): CanteenApi {
         canteenCustomerSchema,
       ),
     deleteCustomer: (id) => send(one('customers', id), 'DELETE'),
+    buyers: (congregationId, search) =>
+      api.request(
+        `/canteen/buyers${toQueryString({ congregationId, search })}`,
+        { method: 'GET' },
+        canteenBuyerListSchema,
+      ),
+    orders: (query) =>
+      api.request(
+        `/canteen/orders${toQueryString(query)}`,
+        { method: 'GET' },
+        canteenOrderListSchema,
+      ),
+    openOrders: async (congregationId) =>
+      (
+        await api.request(
+          `/canteen/orders/open-count${toQueryString({ congregationId })}`,
+          { method: 'GET' },
+          canteenOpenOrdersCountSchema,
+        )
+      ).count,
+    createOrder: (request) =>
+      api.request(
+        '/canteen/orders',
+        { method: 'POST', body: request },
+        canteenOrderSchema,
+      ),
+    updateOrder: (id, request) =>
+      api.request(
+        one('orders', id),
+        { method: 'PUT', body: request },
+        canteenOrderSchema,
+      ),
+    cancelOrder: (id) => send(`${one('orders', id)}/cancel`, 'POST'),
+    receiveOrder: (id, request) =>
+      api.request(
+        `${one('orders', id)}/receive`,
+        { method: 'POST', body: request },
+        canteenOrderReceivedSchema,
+      ),
     categories: (congregationId) =>
       api.request(
         `/canteen/categories${toQueryString({ congregationId })}`,

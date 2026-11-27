@@ -4,12 +4,15 @@ import {
   aProduct,
   aSale,
   aSession,
+  anOrder,
   anEntry,
   entryId,
   memberId,
+  orderId,
   orgId,
   congId,
 } from '../src/modules/canteen/domain/testing/fixtures.js';
+import { OrderAlreadyReceivedError } from '../src/modules/canteen/domain/errors.js';
 import { describeSalesRepositoriesContract } from '../src/modules/canteen/domain/testing/sales-repositories.contract.js';
 import { PrismaProductRepository } from '../src/modules/canteen/infrastructure/prisma-canteen.repositories.js';
 import {
@@ -17,6 +20,7 @@ import {
   PrismaCashSessionRepository,
   PrismaCreditLimitRepository,
   PrismaCreditPaymentRepository,
+  PrismaOrderRepository,
   PrismaSaleRepository,
 } from '../src/modules/canteen/infrastructure/prisma-sales.repositories.js';
 import { ConfigModule } from '../src/platform/config/config.module.js';
@@ -66,6 +70,7 @@ async function seeded() {
     payments: new PrismaCreditPaymentRepository(prisma),
     limits: new PrismaCreditLimitRepository(prisma),
     entries: new PrismaCashEntryRepository(prisma),
+    orders: new PrismaOrderRepository(prisma),
   };
 }
 
@@ -217,5 +222,32 @@ describe('Caixa e fiado: o que só o banco real prova', () => {
         },
       }),
     ).rejects.toThrow(/drawer_is_cash/);
+  });
+
+  it('dois "Receber" ao mesmo tempo para o mesmo pedido: só uma venda vale (índice parcial)', async () => {
+    const repos = await seeded();
+    const session = aSession(1);
+    await repos.sessions.add(session);
+    await repos.orders.add(anOrder(1));
+    const results = await Promise.allSettled([
+      repos.sales.add(aSale(1, session, { order: 1 })),
+      repos.sales.add(aSale(2, session, { order: 1 })),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const refused = results.find((r) => r.status === 'rejected');
+    expect(refused?.status === 'rejected' && refused.reason).toBeInstanceOf(
+      OrderAlreadyReceivedError,
+    );
+  });
+
+  it('o CHECK recusa pedido com dois compradores, mesmo contornando o domínio', async () => {
+    const repos = await seeded();
+    await repos.orders.add(anOrder(1));
+    await expect(
+      prisma.canteenOrder.updateMany({
+        where: { id: orderId(1) },
+        data: { memberId: memberId(1) },
+      }),
+    ).rejects.toThrow(/one_buyer/);
   });
 });

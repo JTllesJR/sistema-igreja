@@ -15,6 +15,7 @@ import {
 import type {
   CashSessionId,
   CreditPaymentId,
+  OrderId,
   ProductId,
   SaleId,
 } from './ids.js';
@@ -195,6 +196,32 @@ export interface SaleItem {
 }
 
 /**
+ * Os itens de uma venda ou de um pedido (ADR 0033): de 1 a 50, cada produto uma vez (com a quantidade), quantidade de 1 a 99
+ * e preço maior que zero.
+ */
+export function validItems(raw: readonly SaleItem[]): SaleItem[] {
+  if (raw.length < 1 || raw.length > MAX_SALE_ITEMS) {
+    throw new ValidationError('items', 'Escolha ao menos um produto.');
+  }
+  if (new Set(raw.map((i) => i.productId)).size !== raw.length) {
+    throw new ValidationError(
+      'items',
+      'Cada produto entra uma vez, com a quantidade.',
+    );
+  }
+  return raw.map((item) => ({
+    productId: item.productId,
+    quantity: amount(item.quantity, 'quantity', 1, MAX_ITEM_QUANTITY),
+    unitPriceCents: amount(
+      item.unitPriceCents,
+      'unitPriceCents',
+      1,
+      MAX_PRICE_CENTS,
+    ),
+  }));
+}
+
+/**
  * Venda do caixa rápido (CAN-06 a CAN-08). Nunca muda: errou, cancela com motivo e ela sai das contas, mas fica no
  * histórico. Fiado exige o membro; à vista é "cliente geral".
  */
@@ -214,6 +241,7 @@ export class Sale {
     readonly soldBy: ActorId,
     readonly soldAt: Date,
     cancelled: Cancellation | null,
+    readonly orderId: OrderId | null = null,
   ) {
     this.#cancellation = cancelled;
   }
@@ -226,28 +254,10 @@ export class Sale {
     memberId: string | null;
     soldBy: ActorId;
     soldAt: Date;
+    /** O pedido que esta venda recebe (ADR 0033); a venda rápida não tem. */
+    orderId?: OrderId | null;
   }): Sale {
-    if (input.items.length < 1 || input.items.length > MAX_SALE_ITEMS) {
-      throw new ValidationError('items', 'Escolha ao menos um produto.');
-    }
-    if (
-      new Set(input.items.map((i) => i.productId)).size !== input.items.length
-    ) {
-      throw new ValidationError(
-        'items',
-        'Cada produto entra uma vez, com a quantidade.',
-      );
-    }
-    const items = input.items.map((item) => ({
-      productId: item.productId,
-      quantity: amount(item.quantity, 'quantity', 1, MAX_ITEM_QUANTITY),
-      unitPriceCents: amount(
-        item.unitPriceCents,
-        'unitPriceCents',
-        1,
-        MAX_PRICE_CENTS,
-      ),
-    }));
+    const items = validItems(input.items);
     if (input.method === 'CREDIT' && input.memberId === null) {
       throw new ValidationError('memberId', 'Fiado exige o membro.');
     }
@@ -269,6 +279,7 @@ export class Sale {
       input.soldBy,
       input.soldAt,
       null,
+      input.orderId ?? null,
     );
   }
 
@@ -284,6 +295,7 @@ export class Sale {
     soldBy: ActorId;
     soldAt: Date;
     cancellation: Cancellation | null;
+    orderId?: OrderId | null;
   }): Sale {
     return new Sale(
       input.id,
@@ -297,6 +309,7 @@ export class Sale {
       input.soldBy,
       input.soldAt,
       input.cancellation,
+      input.orderId ?? null,
     );
   }
 

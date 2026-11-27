@@ -5,6 +5,9 @@ import type {
   CloseRegisterRequest,
   CreateCanteenCategoryRequest,
   CreateCanteenCustomerRequest,
+  CreateCanteenOrderRequest,
+  ReceiveCanteenOrderRequest,
+  UpdateCanteenOrderRequest,
   SaveCanteenCustomerRequest,
   CreateProductRequest,
   CreateSupplyRequest,
@@ -70,6 +73,47 @@ export function useCustomers(congregationId: string | null, search: string) {
     queryKey: [...CANTEEN_KEY, 'customers', congregationId, search],
     queryFn: () => canteen.customers(congregationId!, search),
     enabled: congregationId !== null,
+  });
+}
+
+/** A busca única de quem compra (membros e clientes), a partir de 2 letras. */
+export function useBuyerSearch(congregationId: string | null, search: string) {
+  const { canteen } = useApis();
+  const term = search.trim();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'buyers', congregationId, term],
+    queryFn: () => canteen.buyers(congregationId!, term),
+    enabled: congregationId !== null && term.length >= 2,
+  });
+}
+
+/** Os pedidos abertos, ou os recebidos num dia (ADR 0033). */
+export function useOrders(
+  congregationId: string | null,
+  view: 'open' | 'received',
+  date: string,
+) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'orders', congregationId, view, date],
+    queryFn: () =>
+      canteen.orders(
+        view === 'open'
+          ? { congregationId: congregationId!, view }
+          : { congregationId: congregationId!, view, date },
+      ),
+    enabled: congregationId !== null,
+  });
+}
+
+/** A bolinha da barra: quantos pedidos abertos. Confere de novo a cada minuto e ao voltar para a tela. */
+export function useOpenOrdersCount(congregationId: string | null) {
+  const { canteen } = useApis();
+  return useQuery({
+    queryKey: [...CANTEEN_KEY, 'orders-count', congregationId],
+    queryFn: () => canteen.openOrders(congregationId!),
+    enabled: congregationId !== null,
+    refetchInterval: 60_000,
   });
 }
 
@@ -176,6 +220,24 @@ export function useCanteenMutations() {
     updateProduct: useMutation({
       mutationFn: (i: { id: string; request: UpdateProductRequest }) =>
         canteen.updateProduct(i.id, i.request),
+      ...on,
+    }),
+    createOrder: useMutation({
+      mutationFn: (r: CreateCanteenOrderRequest) => canteen.createOrder(r),
+      ...on,
+    }),
+    updateOrder: useMutation({
+      mutationFn: (i: { id: string; request: UpdateCanteenOrderRequest }) =>
+        canteen.updateOrder(i.id, i.request),
+      ...on,
+    }),
+    cancelOrder: useMutation({
+      mutationFn: (id: string) => canteen.cancelOrder(id),
+      ...on,
+    }),
+    receiveOrder: useMutation({
+      mutationFn: (i: { id: string; request: ReceiveCanteenOrderRequest }) =>
+        canteen.receiveOrder(i.id, i.request),
       ...on,
     }),
     createCustomer: useMutation({

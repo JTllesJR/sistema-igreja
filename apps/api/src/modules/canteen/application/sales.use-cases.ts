@@ -35,6 +35,7 @@ import {
 import {
   CashSessionId,
   CreditPaymentId,
+  type OrderId,
   ProductId,
   SaleId,
 } from '../domain/ids.js';
@@ -44,6 +45,7 @@ import {
   type PaymentMethod,
   type ReceiptMethod,
   Sale,
+  type SaleItem,
   assertCreditAllowed,
   creditStatus,
 } from '../domain/sales.js';
@@ -69,7 +71,7 @@ function readable(access: CanteenAccess, raw: string): CongregationId {
 }
 
 /** O caixa em que a pessoa vende; se nem vê a congregação, o caixa "não existe". */
-async function sellingSession(
+export async function sellingSession(
   sessions: CashSessionRepository,
   context: RequestContext,
   access: CanteenAccess,
@@ -454,52 +456,94 @@ export class SellUseCase {
         };
       }),
     );
-    const memberId =
-      command.memberId === null ? null : memberRef(command.memberId);
-    const sale = Sale.create({
-      id: SaleId.of(this.ids.next()),
-      session,
-      items,
-      method: command.method,
-      memberId,
-      soldBy: context.actorId,
-      soldAt: this.clock.now(),
-    });
-
-    if (sale.method === 'CREDIT' && memberId !== null) {
-      const [found] = await this.members.findMany(context.organizationId, [
-        memberId,
-      ]);
-      if (!found) throw new MemberUnavailableError();
-      const [status, limitCents] = await Promise.all([
-        statusOf(
-          this.sales,
-          this.payments,
-          context,
-          session.congregationId,
-          memberId,
-        ),
-        this.limits.find(context.organizationId, session.congregationId),
-      ]);
-      assertCreditAllowed({
-        status,
-        limitCents,
-        totalCents: sale.totalCents,
-        date: sale.date,
-      });
-    }
-
-    await this.sales.add(sale);
-    await audited(
-      this.audit,
+    return recordSale(
+      {
+        sales: this.sales,
+        payments: this.payments,
+        limits: this.limits,
+        members: this.members,
+        ids: this.ids,
+        clock: this.clock,
+        audit: this.audit,
+      },
       context,
-      'canteen.sale_recorded',
-      'canteen_sale',
-      sale.id,
-      { totalCents: sale.totalCents, method: sale.method },
+      { session, items, method: command.method, memberId: command.memberId },
     );
-    return { id: sale.id, totalCents: sale.totalCents };
   }
+}
+
+export interface RecordSaleDeps {
+  sales: SaleRepository;
+  payments: CreditPaymentRepository;
+  limits: CreditLimitRepository;
+  members: MemberDirectory;
+  ids: IdGenerator;
+  clock: Clock;
+  audit: AuditLog;
+}
+
+/**
+ * O miolo da venda (CAN-06/07): cria a venda imutável, aplica a regra do fiado (30 dias e limite), grava e registra na
+ * trilha. Usado pela venda rápida (preços do cardápio agora) e pelo Receber do pedido (preços guardados no pedido, ADR 0033).
+ */
+export async function recordSale(
+  deps: RecordSaleDeps,
+  context: RequestContext,
+  command: {
+    session: CashSession;
+    items: readonly SaleItem[];
+    method: PaymentMethod;
+    memberId: string | null;
+    orderId?: OrderId | null;
+  },
+): Promise<{ id: string; totalCents: number }> {
+  const { session } = command;
+  const memberId =
+    command.memberId === null ? null : memberRef(command.memberId);
+  const sale = Sale.create({
+    id: SaleId.of(deps.ids.next()),
+    session,
+    items: command.items,
+    method: command.method,
+    memberId,
+    soldBy: context.actorId,
+    soldAt: deps.clock.now(),
+    orderId: command.orderId ?? null,
+  });
+
+  if (sale.method === 'CREDIT' && memberId !== null) {
+    const [found] = await deps.members.findMany(context.organizationId, [
+      memberId,
+    ]);
+    if (!found) throw new MemberUnavailableError();
+    const [status, limitCents] = await Promise.all([
+      statusOf(
+        deps.sales,
+        deps.payments,
+        context,
+        session.congregationId,
+        memberId,
+      ),
+      deps.limits.find(context.organizationId, session.congregationId),
+    ]);
+    assertCreditAllowed({
+      status,
+      limitCents,
+      totalCents: sale.totalCents,
+      date: sale.date,
+    });
+  }
+
+  await deps.sales.add(sale);
+  await audited(
+    deps.audit,
+    context,
+    'canteen.sale_recorded',
+    'canteen_sale',
+    sale.id,
+    { totalCents: sale.totalCents, method: sale.method },
+  );
+  return { id: sale.id, totalCents: sale.totalCents };
 }
 
 /** Cancela a venda com motivo. Fiado já pago não se cancela: a dívida ficaria negativa (cancele o recebimento antes). */

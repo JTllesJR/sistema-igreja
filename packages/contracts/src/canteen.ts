@@ -437,3 +437,94 @@ export const creditLimitRequestSchema = z.object({
   limitCents: z.number().int().nullable(),
 });
 export type CreditLimitRequest = z.infer<typeof creditLimitRequestSchema>;
+
+// --- Pedidos (ADR 0033) -----------------------------------------------------------------------------------------------
+
+/** Quem compra, na tela: membro, cliente da Cantina ou um nome digitado (que pode virar cliente com `save`). */
+export const canteenBuyerInputSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('member'), id: z.uuid() }),
+  z.object({ kind: z.literal('customer'), id: z.uuid() }),
+  z.object({
+    kind: z.literal('name'),
+    name: text(100),
+    save: z.boolean().optional(),
+    phone: text(30).nullable().optional(),
+  }),
+]);
+export type CanteenBuyerInput = z.infer<typeof canteenBuyerInputSchema>;
+
+const orderItemsSchema = z
+  .array(z.object({ productId: z.uuid(), quantity: z.number().int() }))
+  .max(50);
+
+export const createCanteenOrderRequestSchema = z.object({
+  /** O caixa aberto de hoje: sem caixa aberto não se faz pedido. */
+  sessionId: z.uuid(),
+  buyer: canteenBuyerInputSchema,
+  items: orderItemsSchema,
+});
+export type CreateCanteenOrderRequest = z.infer<
+  typeof createCanteenOrderRequestSchema
+>;
+
+export const updateCanteenOrderRequestSchema = z.object({
+  buyer: canteenBuyerInputSchema.optional(),
+  items: orderItemsSchema.optional(),
+});
+export type UpdateCanteenOrderRequest = z.infer<
+  typeof updateCanteenOrderRequestSchema
+>;
+
+export const receiveCanteenOrderRequestSchema = z.object({
+  /** O caixa aberto de HOJE: é nele que o dinheiro entra. */
+  sessionId: z.uuid(),
+  method: paymentMethodSchema,
+});
+export type ReceiveCanteenOrderRequest = z.infer<
+  typeof receiveCanteenOrderRequestSchema
+>;
+export const canteenOrderReceivedSchema = z.object({
+  saleId: z.uuid(),
+  totalCents: z.number().int(),
+});
+
+export const canteenOrderSchema = z.object({
+  id: z.uuid(),
+  congregationId: z.uuid(),
+  number: z.number().int(),
+  buyer: z.object({
+    kind: z.enum(['member', 'customer', 'name']),
+    id: z.uuid().nullable(),
+    name: z.string(),
+    phone: z.string().nullable(),
+  }),
+  items: z.array(
+    z.object({
+      productId: z.uuid(),
+      name: z.string(),
+      quantity: z.number().int(),
+      unitPriceCents: z.number().int(),
+      /** O produto ainda está à venda; fora do cardápio, o pedido se recebe com o preço guardado. */
+      available: z.boolean(),
+    }),
+  ),
+  totalCents: z.number().int(),
+  createdAt: z.string(),
+  status: z.enum(['OPEN', 'RECEIVED', 'CANCELLED']),
+  saleId: z.uuid().nullable(),
+});
+export type CanteenOrderView = z.infer<typeof canteenOrderSchema>;
+export const canteenOrderListSchema = z.array(canteenOrderSchema);
+
+export const canteenOrdersQuerySchema = z.discriminatedUnion('view', [
+  z.object({ congregationId: z.uuid(), view: z.literal('open') }),
+  z.object({
+    congregationId: z.uuid(),
+    view: z.literal('received'),
+    date: isoDate,
+  }),
+]);
+export type CanteenOrdersQuery = z.infer<typeof canteenOrdersQuerySchema>;
+export const canteenOpenOrdersCountSchema = z.object({
+  count: z.number().int(),
+});

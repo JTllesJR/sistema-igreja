@@ -58,6 +58,12 @@ export function navigationFor(
         description: 'Escolher os itens e cobrar.',
       },
       {
+        to: '/cantina/pedidos',
+        label: 'Pedidos',
+        icon: 'receipt',
+        description: 'Pedidos em aberto e recebidos hoje.',
+      },
+      {
         to: '/cantina/caixa',
         label: 'Caixa',
         icon: 'receipt',
@@ -309,17 +315,18 @@ export function bottomBarFor(
           icon: 'cup',
           description: 'Painel da Cantina.',
         },
+        // Pedidos no lugar do Cardápio (ADR 0033): é onde se recebe; o Cardápio fica no "Mais".
+        {
+          to: '/cantina/pedidos',
+          label: 'Pedidos',
+          icon: 'receipt',
+          description: 'Pedidos em aberto e recebidos hoje.',
+        },
         {
           to: '/cantina/fiado',
           label: 'Fiado',
           icon: 'users',
           description: 'Quem deve e quanto.',
-        },
-        {
-          to: '/cantina/cardapio',
-          label: 'Cardápio',
-          icon: 'tag',
-          description: 'Produtos e preços.',
         },
       ],
       center: hasPermissionAnywhere(user, 'canteen:sell')

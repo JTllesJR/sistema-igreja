@@ -191,3 +191,22 @@ export function formatPhone(digits: string): string {
   const cut = rest.length === 9 ? 5 : 4;
   return `(${ddd}) ${rest.slice(0, cut)}-${rest.slice(cut)}`;
 }
+
+// O dia de um instante no horário de Brasília (o caixa da Cantina conta o dia assim, ADR 0027).
+const brasiliaDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+});
+
+/** Há quantos dias o pedido está aberto e de que dia ele é (dd/mm), para a faixa e o selo dos pedidos antigos (ADR 0033). */
+export function openSince(
+  createdAtIso: string,
+  today: string,
+): { days: number; date: string } {
+  const created = brasiliaDay.format(new Date(createdAtIso));
+  const days = Math.round(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${created}T00:00:00Z`)) /
+      86_400_000,
+  );
+  const [, month, day] = created.split('-');
+  return { days, date: `${day}/${month}` };
+}

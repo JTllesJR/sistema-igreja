@@ -3,7 +3,10 @@ import type { IdGenerator } from '../../../shared/application/id-generator.js';
 import type { RequestContext } from '../../../shared/application/request-context.js';
 import { ValidationError } from '../../../shared/domain/domain-error.js';
 import { CongregationId } from '../../../shared/domain/identifiers.js';
-import type { CustomerRepository } from '../domain/canteen.repositories.js';
+import type {
+  CustomerRepository,
+  OrderRepository,
+} from '../domain/canteen.repositories.js';
 import { Customer } from '../domain/customers.js';
 import {
   CanteenAccessDeniedError,
@@ -145,10 +148,14 @@ export class UpdateCustomerUseCase {
   }
 }
 
-/** Apaga de vez (LGPD: a pessoa pode pedir para sair). Na fatia 3, quem tem pedido será anonimizado em vez disso. */
+/**
+ * Tira o cliente (LGPD: a pessoa pode pedir para sair). Sem pedido, apaga de vez; com pedido (o histórico precisa dele),
+ * anonimiza: o nome vira "Cliente removido" e o telefone some, como nos membros.
+ */
 export class DeleteCustomerUseCase {
   constructor(
     private readonly customers: CustomerRepository,
+    private readonly orders: OrderRepository,
     private readonly audit: AuditLog,
   ) {}
 
@@ -158,6 +165,18 @@ export class DeleteCustomerUseCase {
     id: string,
   ): Promise<void> {
     const customer = await changeable(this.customers, context, access, id);
+    if (await this.orders.hasCustomer(context.organizationId, customer.id)) {
+      customer.update({ name: 'Cliente removido', phone: null });
+      await this.customers.save(customer);
+      await audited(
+        this.audit,
+        context,
+        'canteen.customer_anonymized',
+        'canteen_customer',
+        customer.id,
+      );
+      return;
+    }
     await this.customers.remove(context.organizationId, customer.id);
     await audited(
       this.audit,

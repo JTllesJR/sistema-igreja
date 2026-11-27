@@ -57,7 +57,7 @@ async function namedWrite(write: () => Promise<unknown>): Promise<void> {
 }
 
 /** `UPDATE ... WHERE version = ?` não pegou nada: inexistente ou versão velha. */
-async function failedSave(
+export async function failedSave(
   exists: Promise<unknown>,
   notFound: () => Error,
 ): Promise<never> {

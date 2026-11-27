@@ -22,7 +22,11 @@ import {
   differenceText,
   parseMoneyOrZero,
 } from './logic';
-import { useCanteenMutations } from './queries';
+import {
+  useCanteenCongregation,
+  useCanteenMutations,
+  useOpenOrdersCount,
+} from './queries';
 import { ReasonDialog } from './ReasonDialog';
 
 const errorText = (error: unknown) =>
@@ -336,6 +340,9 @@ function CloseDialog({
   onDone: (message: string) => void;
 }) {
   const { closeRegister } = useCanteenMutations();
+  // Pedidos ainda abertos passam para amanhã (ADR 0033): o fechamento avisa, sem impedir.
+  const choice = useCanteenCongregation();
+  const openOrders = useOpenOrdersCount(choice.selected?.id ?? null).data ?? 0;
   const [counted, setCounted] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -375,6 +382,13 @@ function CloseDialog({
       <p>
         Esperado na gaveta: <strong>{formatMoney(expectedCents)}</strong>
       </p>
+      {openOrders > 0 && (
+        <Notice tone="warn">
+          {openOrders === 1
+            ? '1 pedido continua aberto e passa para amanhã.'
+            : `${openOrders} pedidos continuam abertos e passam para amanhã.`}
+        </Notice>
+      )}
       <Field id="fechamento-contado" label="Dinheiro contado (R$)">
         {(props) => (
           <input

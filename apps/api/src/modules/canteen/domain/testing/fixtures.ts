@@ -1,3 +1,4 @@
+import { Order, type Buyer } from '../orders.js';
 import { CalendarDate } from '../../../../shared/domain/calendar-date.js';
 import {
   CongregationId,
@@ -18,6 +19,7 @@ import {
   CreditPaymentId,
   CategoryId,
   CustomerId,
+  OrderId,
   ProductId,
   SaleId,
   StockMovementId,
@@ -41,6 +43,7 @@ export const categoryId = (n: number): CategoryId =>
   CategoryId.of(uuidFor(19_000 + n));
 export const customerId = (n: number): CustomerId =>
   CustomerId.of(uuidFor(20_000 + n));
+export const orderId = (n: number): OrderId => OrderId.of(uuidFor(21_000 + n));
 export const supplyId = (n: number): SupplyId =>
   SupplyId.of(uuidFor(12_000 + n));
 export const movementId = (n: number): StockMovementId =>
@@ -135,6 +138,7 @@ export const aSale = (
     quantity?: number;
     unitPriceCents?: number;
     soldAt?: Date;
+    order?: number;
   } = {},
 ) => {
   const method = options.method ?? 'CASH';
@@ -152,6 +156,7 @@ export const aSale = (
     memberId: method === 'CREDIT' ? memberId(options.member ?? 1) : null,
     soldBy: actor(),
     soldAt: options.soldAt ?? new Date(`${session.date.value}T22:00:00.000Z`),
+    orderId: options.order === undefined ? null : orderId(options.order),
   });
 };
 
@@ -191,4 +196,32 @@ export const anEntry = (
     description: 'levado à tesouraria',
     by: actor(),
     at: options.at ?? new Date(session.date.value + 'T23:00:00.000Z'),
+  });
+
+/** Pedido aberto: por padrão, para um nome digitado, com o produto 1 da congregação 1. */
+export const anOrder = (
+  n: number,
+  options: {
+    congregation?: number;
+    buyer?: Buyer;
+    createdAt?: Date;
+    quantity?: number;
+  } = {},
+) =>
+  Order.create({
+    id: orderId(n),
+    organizationId: orgId(1),
+    congregationId: congId(options.congregation ?? 1),
+    number: 0,
+    buyer: options.buyer ?? { kind: 'name', name: `Cliente ${n}` },
+    items: [
+      {
+        productId: productId(1),
+        quantity: options.quantity ?? 1,
+        unitPriceCents: 500,
+      },
+    ],
+    createdBy: actor(),
+    createdAt:
+      options.createdAt ?? new Date(`2026-11-01T1${n % 10}:00:00.000Z`),
   });

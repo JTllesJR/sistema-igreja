@@ -1,4 +1,5 @@
 import type { CalendarDate } from '../../../../shared/domain/calendar-date.js';
+import { ConcurrencyConflictError } from '../../../../shared/domain/concurrency-conflict.error.js';
 import type {
   CongregationId,
   OrganizationId,
@@ -9,6 +10,8 @@ import type {
   CashSessionRepository,
   CreditLimitRepository,
   CreditPaymentRepository,
+  OrderRepository,
+  OrderWithSale,
   SaleRepository,
 } from '../canteen.repositories.js';
 import {
@@ -17,6 +20,8 @@ import {
   CashSessionAlreadyOpenError,
   CashSessionNotFoundError,
   CreditPaymentNotFoundError,
+  OrderAlreadyReceivedError,
+  OrderNotFoundError,
   RegisterClosedError,
   SaleNotFoundError,
 } from '../errors.js';
@@ -24,8 +29,11 @@ import type {
   CashEntryId,
   CashSessionId,
   CreditPaymentId,
+  CustomerId,
+  OrderId,
   SaleId,
 } from '../ids.js';
+import { Order } from '../orders.js';
 import { CashSession, CreditPayment, Sale } from '../sales.js';
 
 /** O caixa muda ao fechar: o fake guarda cópias, como o banco (fechar o que se leu não fecha o guardado sem salvar). */
@@ -209,13 +217,25 @@ export class InMemorySaleRepository implements SaleRepository {
         soldBy: s.soldBy,
         soldAt: s.soldAt,
         cancellation,
+        orderId: s.orderId,
       }),
     () => new SaleNotFoundError(),
     (s) => s.soldAt,
   );
 
-  add = (sale: Sale) => this.#store.add(sale);
+  add = (sale: Sale) => {
+    // O índice parcial do banco: no máximo uma venda valendo por pedido.
+    const taken =
+      sale.orderId !== null &&
+      this.#store.find((s) => s.orderId === sale.orderId && s.valid).length > 0;
+    return taken
+      ? Promise.reject(new OrderAlreadyReceivedError())
+      : this.#store.add(sale);
+  };
   saveCancellation = (sale: Sale) => this.#store.saveCancellation(sale);
+  /** Para o fake de pedidos: a venda valendo de um pedido. */
+  activeFor = (orderId: string): Sale | null =>
+    this.#store.find((s) => s.orderId === orderId && s.valid)[0] ?? null;
 
   findById(organizationId: OrganizationId, id: SaleId) {
     return Promise.resolve(
@@ -339,5 +359,115 @@ export class InMemoryCreditLimitRepository implements CreditLimitRepository {
   ) {
     this.#limits.set(`${organizationId}/${congregationId}`, limitCents);
     return Promise.resolve();
+  }
+}
+
+export class InMemoryOrderRepository implements OrderRepository {
+  readonly #items = new Map<string, Order>();
+
+  constructor(private readonly sales: InMemorySaleRepository) {}
+
+  #copy(o: Order, version: number, number = o.number): Order {
+    return Order.restore({
+      id: o.id,
+      organizationId: o.organizationId,
+      congregationId: o.congregationId,
+      number,
+      buyer: { ...o.buyer },
+      items: o.items.map((i) => ({ ...i })),
+      status: o.status,
+      createdBy: o.createdBy,
+      createdAt: o.createdAt,
+      cancelledBy: o.cancelledBy,
+      cancelledAt: o.cancelledAt,
+      version,
+    });
+  }
+
+  #withSale(o: Order): OrderWithSale {
+    return {
+      order: this.#copy(o, o.version),
+      activeSaleId: this.sales.activeFor(o.id)?.id ?? null,
+    };
+  }
+
+  #of(organizationId: OrganizationId, congregationId: CongregationId) {
+    return [...this.#items.values()]
+      .filter(
+        (o) =>
+          o.organizationId === organizationId &&
+          o.congregationId === congregationId,
+      )
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  }
+
+  add(order: Order): Promise<void> {
+    const number =
+      this.#of(order.organizationId, order.congregationId).reduce(
+        (max, o) => Math.max(max, o.number),
+        0,
+      ) + 1;
+    this.#items.set(order.id, this.#copy(order, 0, number));
+    return Promise.resolve();
+  }
+
+  save(order: Order): Promise<void> {
+    const current = this.#items.get(order.id);
+    if (!current || current.organizationId !== order.organizationId) {
+      return Promise.reject(new OrderNotFoundError());
+    }
+    if (current.version !== order.version) {
+      return Promise.reject(new ConcurrencyConflictError());
+    }
+    this.#items.set(
+      order.id,
+      this.#copy(order, order.version + 1, current.number),
+    );
+    return Promise.resolve();
+  }
+
+  findById(organizationId: OrganizationId, id: OrderId) {
+    const o = this.#items.get(id);
+    return Promise.resolve(
+      o?.organizationId === organizationId ? this.#withSale(o) : null,
+    );
+  }
+
+  listOpen(organizationId: OrganizationId, congregationId: CongregationId) {
+    return Promise.resolve(
+      this.#of(organizationId, congregationId)
+        .filter((o) => o.status === 'OPEN' && !this.sales.activeFor(o.id))
+        .map((o) => this.#withSale(o)),
+    );
+  }
+
+  listReceivedOn(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: CalendarDate,
+  ) {
+    return Promise.resolve(
+      this.#of(organizationId, congregationId)
+        .filter((o) => this.sales.activeFor(o.id)?.date.value === date.value)
+        .map((o) => this.#withSale(o)),
+    );
+  }
+
+  hasCustomer(organizationId: OrganizationId, customerId: CustomerId) {
+    return Promise.resolve(
+      [...this.#items.values()].some(
+        (o) =>
+          o.organizationId === organizationId &&
+          o.buyer.kind === 'customer' &&
+          o.buyer.customerId === customerId,
+      ),
+    );
+  }
+
+  async countOpen(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ) {
+    return (await this.listOpen(organizationId, congregationId)).length;
   }
 }

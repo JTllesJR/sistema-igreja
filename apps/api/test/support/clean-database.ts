@@ -16,6 +16,9 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe(
     'TRUNCATE TABLE "canteen_sale_item", "canteen_sale", "canteen_credit_payment", "canteen_cash_entry", "canteen_cash_session"',
   );
+  // Pedidos depois das vendas (a venda aponta para o pedido) e antes de produtos e clientes (o pedido aponta para eles).
+  await prisma.canteenOrderItem.deleteMany();
+  await prisma.canteenOrder.deleteMany();
   await prisma.canteenCreditLimit.deleteMany();
   await prisma.canteenStockMovement.deleteMany();
   await prisma.canteenSupply.deleteMany();

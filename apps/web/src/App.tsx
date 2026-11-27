@@ -13,6 +13,7 @@ import { EbdRevistasPage } from './pages/EbdRevistasPage';
 import { CantinaCardapioPage } from './pages/CantinaCardapioPage';
 import { CantinaCaixaPage } from './pages/CantinaCaixaPage';
 import { CantinaClientesPage } from './pages/CantinaClientesPage';
+import { CantinaPedidosPage } from './pages/CantinaPedidosPage';
 import { CantinaVenderPage } from './pages/CantinaVenderPage';
 import { CantinaCaixasPage } from './pages/CantinaCaixasPage';
 import { CantinaEstoquePage } from './pages/CantinaEstoquePage';
@@ -116,6 +117,7 @@ export function App() {
             <Route path="cantina/caixa" element={<CantinaCaixaPage />} />
             <Route path="cantina/vender" element={<CantinaVenderPage />} />
             <Route path="cantina/clientes" element={<CantinaClientesPage />} />
+            <Route path="cantina/pedidos" element={<CantinaPedidosPage />} />
             <Route path="cantina/fiado" element={<CantinaFiadoPage />} />
             <Route path="cantina/caixas" element={<CantinaCaixasPage />} />
             <Route

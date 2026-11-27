@@ -29,6 +29,25 @@ export class CustomerNotFoundError extends DomainError {
   }
 }
 
+export class OrderNotFoundError extends DomainError {
+  constructor() {
+    super('canteen.order_not_found', 'Pedido não encontrado.');
+  }
+}
+
+/** O pedido já virou venda (ou duas pessoas tocaram "Receber" ao mesmo tempo): não muda nem se recebe de novo. */
+export class OrderAlreadyReceivedError extends DomainError {
+  constructor() {
+    super('canteen.order_already_received', 'Este pedido já foi recebido.');
+  }
+}
+
+export class OrderCancelledError extends DomainError {
+  constructor() {
+    super('canteen.order_cancelled', 'Este pedido foi cancelado.');
+  }
+}
+
 export class SupplyNotFoundError extends DomainError {
   constructor() {
     super('canteen.supply_not_found', 'Insumo não encontrado.');

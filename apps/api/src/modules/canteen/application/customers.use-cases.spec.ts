@@ -8,8 +8,13 @@ import {
   CanteenAccessDeniedError,
   CustomerNotFoundError,
 } from '../domain/errors.js';
-import { congId } from '../domain/testing/fixtures.js';
+import { anOrder, congId } from '../domain/testing/fixtures.js';
+import { CustomerId } from '../domain/ids.js';
 import { InMemoryCustomerRepository } from '../domain/testing/in-memory-canteen.repositories.js';
+import {
+  InMemoryOrderRepository,
+  InMemorySaleRepository,
+} from '../domain/testing/in-memory-sales.repositories.js';
 import {
   CreateCustomerUseCase,
   DeleteCustomerUseCase,
@@ -27,6 +32,7 @@ import {
 
 function bed(audit: AuditLog = new InMemoryAuditLog()) {
   const customers = new InMemoryCustomerRepository();
+  const orders = new InMemoryOrderRepository(new InMemorySaleRepository());
   const ids = new SequentialIdGenerator(700);
   const directory = {
     statusOf: (_: unknown, id: CongregationId) =>
@@ -39,7 +45,8 @@ function bed(audit: AuditLog = new InMemoryAuditLog()) {
     audit,
     create: new CreateCustomerUseCase(customers, directory, ids, audit),
     update: new UpdateCustomerUseCase(customers, audit),
-    remove: new DeleteCustomerUseCase(customers, audit),
+    orders,
+    remove: new DeleteCustomerUseCase(customers, orders, audit),
     list: new ListCustomersUseCase(customers, audit),
     search: new SearchBuyersUseCase(customers, members, audit),
   };
@@ -131,5 +138,23 @@ describe('clientes da Cantina (ADR 0033)', () => {
         b.search.execute(context, cantina, { ...sede, search: 'ana' }),
       ),
     ).toBeInstanceOf(Error);
+  });
+
+  it('cliente com pedido não se apaga: vira "Cliente removido", sem telefone', async () => {
+    const b = bed();
+    const rui = await b.create.execute(context, cantina, {
+      ...sede,
+      name: 'Rui',
+      phone: '27999990000',
+    });
+    await b.orders.add(
+      anOrder(1, {
+        buyer: { kind: 'customer', customerId: CustomerId.of(rui.id) },
+      }),
+    );
+    await b.remove.execute(context, cantina, rui.id);
+    expect(await b.list.execute(context, cantina, sede)).toEqual([
+      expect.objectContaining({ name: 'Cliente removido', phone: null }),
+    ]);
   });
 });

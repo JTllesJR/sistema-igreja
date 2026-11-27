@@ -1,48 +1,35 @@
-import type {
-  CanteenCategoryView,
-  PaymentMethod,
-  ProductView,
-} from '@igreja/contracts';
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import type { CanteenCategoryView, ProductView } from '@igreja/contracts';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ApiError } from '../auth/http';
 import { hasPermission } from '../auth/permissions';
 import { useSession } from '../auth/SessionProvider';
 import { CanteenHeader } from '../canteen/CanteenHeader';
 import {
-  METHOD_LABELS,
   cartTotal,
   changeCart,
-  changeFor,
   filterProducts,
   type Cart,
 } from '../canteen/logic';
 import {
   useCanteenCongregation,
-  useCanteenMemberSearch,
   useCanteenMutations,
   useCategories,
-  useMemberCredit,
+  useOrders,
   useProducts,
   useRegister,
 } from '../canteen/queries';
+import { BuyerPicker } from '../canteen/BuyerPicker';
+import { PayDialog } from '../canteen/PayDialog';
 import { ProductPhoto } from '../canteen/ProductPhoto';
 import { today } from '../finance/logic';
-import { MemberSearch, type PickedMember } from '../sunday-school/MemberSearch';
-import { brDate } from '../sunday-school/logic';
-import { BottomSheet } from '../ui/BottomSheet';
-import { ErrorAlert, Field } from '../ui/Field';
+import { ErrorAlert } from '../ui/Field';
 import { Icon } from '../ui/Icon';
-import { formatMoney, parseMoney } from '../ui/money';
+import { formatMoney } from '../ui/money';
 import { Notice } from '../ui/Notice';
-import {
-  fieldClass,
-  primaryButtonClass,
-  saleButtonClass,
-  secondaryButtonClass,
-} from '../ui/styles';
+import { primaryButtonClass, saleButtonClass } from '../ui/styles';
 import { Toast } from '../ui/Toast';
 
-import { Link } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError
@@ -50,9 +37,9 @@ const errorText = (error: unknown) =>
     : 'Não foi possível concluir. Tente novamente.';
 
 /**
- * Vender (ADR 0032 e 0033): só escolher os itens. Busca, abas de categoria, grade com foto; o total e o "Cobrar" numa barra
- * logo acima da barra inferior; cobrar abre uma folha de baixo. A venda grava e o carrinho limpa na hora: as animações só
- * acompanham. Sem caixa aberto não se vende: a tela diz isso e leva ao Caixa.
+ * Vender (ADR 0032 e 0033): só escolher os itens. Busca, abas de categoria, grade com foto; o total e o "Escolher cliente"
+ * numa barra logo acima da barra inferior. Escolhido o cliente, nasce o pedido (recebe-se depois, em Pedidos); "Sem nome,
+ * receber agora" é a venda rápida. Com `?pedido=<id>`, os itens vão para um pedido aberto. Sem caixa aberto não se vende.
  */
 export function CantinaVenderPage() {
   const session = useSession();
@@ -63,9 +50,17 @@ export function CantinaVenderPage() {
   const register = useRegister(congregationId, date);
   const products = useProducts(congregationId);
   const categories = useCategories(congregationId);
+  const { createOrder, updateOrder } = useCanteenMutations();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Modo "Adicionar ao Nº 31": vem da tela do pedido.
+  const addingTo = params.get('pedido');
+  const openOrders = useOrders(addingTo ? congregationId : null, 'open', date);
+  const target = (openOrders.data ?? []).find((o) => o.id === addingTo) ?? null;
   const [cart, setCart] = useState<Cart>({});
-  const [paying, setPaying] = useState(false);
-  // A venda concluída vira um aviso que desce do topo.
+  const [step, setStep] = useState<'grid' | 'buyer' | 'pay'>('grid');
+  const [error, setError] = useState<string | null>(null);
+  // A venda ou o pedido concluído vira um aviso que desce do topo.
   const [sold, setSold] = useState<string | null>(null);
   // O último produto tocado, para o "+1" subir só nele (e não ao tirar um).
   const [lastAdded, setLastAdded] = useState<{ id: string; n: number } | null>(
@@ -84,12 +79,54 @@ export function CantinaVenderPage() {
   const open = register.data?.session ?? null;
   const closed = open?.closing ?? null;
   const suffix = congregationId ? `?congregacao=${congregationId}` : '';
+  const items = Object.entries(cart).map(([productId, quantity]) => ({
+    productId,
+    quantity,
+  }));
+  const clear = () => {
+    setCart({});
+    setLastAdded(null);
+    setStep('grid');
+  };
+
+  function addToOrder() {
+    if (!target) return;
+    // Os que já estavam somam a quantidade; os novos entram (com o preço de agora, no servidor).
+    const merged = new Map(target.items.map((i) => [i.productId, i.quantity]));
+    for (const { productId, quantity } of items) {
+      merged.set(productId, (merged.get(productId) ?? 0) + quantity);
+    }
+    updateOrder.mutate(
+      {
+        id: target.id,
+        request: {
+          items: [...merged].map(([productId, quantity]) => ({
+            productId,
+            quantity,
+          })),
+        },
+      },
+      {
+        onSuccess: () => {
+          clear();
+          void navigate(`/cantina/pedidos${suffix}`);
+        },
+        onError: (e) => setError(errorText(e)),
+      },
+    );
+  }
 
   return (
     // Espaço embaixo para a barra do carrinho não cobrir o fim da grade.
     <div className={`space-y-5 ${count > 0 ? 'pb-24' : ''}`}>
       <CanteenHeader title="Vender" choice={choice} />
       {sold && <Toast key={sold} title={sold} onDone={() => setSold(null)} />}
+      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {target && (
+        <Notice>
+          Adicionando itens ao pedido Nº {target.number} de {target.buyer.name}.
+        </Notice>
+      )}
 
       {register.isPending && congregationId !== null ? (
         <p role="status" className="text-sm text-muted">
@@ -122,6 +159,7 @@ export function CantinaVenderPage() {
           cart={cart}
           lastAdded={lastAdded}
           onAdd={(id) => {
+            setError(null);
             setCart((c) => changeCart(c, id, 1));
             setLastAdded((last) => ({ id, n: (last?.n ?? 0) + 1 }));
           }}
@@ -149,28 +187,66 @@ export function CantinaVenderPage() {
           >
             {formatMoney(total)}
           </span>
-          <button
-            type="button"
-            className={`${saleButtonClass} min-w-28`}
-            onClick={() => setPaying(true)}
-          >
-            Cobrar
-          </button>
+          {target ? (
+            <button
+              type="button"
+              className={`${saleButtonClass} min-w-28`}
+              disabled={updateOrder.isPending}
+              onClick={addToOrder}
+            >
+              Adicionar ao Nº {target.number}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`${saleButtonClass} min-w-28`}
+              onClick={() => setStep('buyer')}
+            >
+              Escolher cliente
+            </button>
+          )}
         </section>
       )}
 
-      {paying && open && congregationId && (
+      {step === 'buyer' && open && congregationId && (
+        <BuyerPicker
+          congregationId={congregationId}
+          busy={createOrder.isPending}
+          onClose={() => setStep('grid')}
+          onQuickSale={() => setStep('pay')}
+          onPick={(buyer, name) =>
+            createOrder.mutate(
+              { sessionId: open.id, buyer, items },
+              {
+                onSuccess: (order) => {
+                  clear();
+                  setSold(
+                    `Pedido Nº ${order.number} de ${name}: ${formatMoney(order.totalCents)}. Receba em Pedidos.`,
+                  );
+                },
+                onError: (e) => {
+                  setStep('grid');
+                  setError(errorText(e));
+                },
+              },
+            )
+          }
+        />
+      )}
+
+      {step === 'pay' && open && congregationId && (
         <PayDialog
           sessionId={open.id}
           congregationId={congregationId}
-          cart={cart}
-          products={byId}
           totalCents={total}
-          onChange={(id, delta) => setCart((c) => changeCart(c, id, delta))}
-          onClose={() => setPaying(false)}
+          cart={{
+            items: cart,
+            products: byId,
+            onChange: (id, delta) => setCart((c) => changeCart(c, id, delta)),
+          }}
+          onClose={() => setStep('grid')}
           onSold={(message) => {
-            setCart({});
-            setLastAdded(null);
+            clear();
             setSold(message);
           }}
         />
@@ -297,261 +373,6 @@ function ProductGrid({
         </ul>
       )}
     </section>
-  );
-}
-
-/** Os itens dentro da folha de cobrar: dá para corrigir a quantidade antes de confirmar. */
-/** Os itens dentro da folha de cobrar: dá para corrigir a quantidade antes de confirmar. */
-function CartList({
-  cart,
-  products,
-  onChange,
-}: {
-  cart: Cart;
-  products: ReadonlyMap<string, ProductView>;
-  onChange: (id: string, delta: number) => void;
-}) {
-  return (
-    <ul aria-label="Carrinho" className="grid gap-1">
-      {Object.entries(cart).map(([id, quantity]) => {
-        const product = products.get(id);
-        return (
-          <li
-            key={id}
-            className="grid min-h-12 grid-cols-[1fr_auto_auto] items-center gap-2"
-          >
-            <span className="min-w-0 font-bold">{product?.name}</span>
-            <span className="flex items-center rounded-full bg-track">
-              <button
-                type="button"
-                className="grid size-11 place-items-center"
-                aria-label={`Tirar um ${product?.name ?? ''}`}
-                onClick={() => onChange(id, -1)}
-              >
-                <Icon name="minus" />
-              </button>
-              <span className="min-w-6 text-center font-extrabold tabular-nums">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                className="grid size-11 place-items-center"
-                aria-label={`Mais um ${product?.name ?? ''}`}
-                onClick={() => onChange(id, 1)}
-              >
-                <Icon name="plus" />
-              </button>
-            </span>
-            <span className="min-w-16 text-right font-bold tabular-nums">
-              {formatMoney(quantity * (product?.priceCents ?? 0))}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-const METHODS: PaymentMethod[] = ['CASH', 'PIX', 'CARD', 'CREDIT'];
-
-/** Cobrar: os itens, a forma de pagamento; no dinheiro, o troco; no fiado, o membro e quanto ele já deve. */
-function PayDialog({
-  sessionId,
-  congregationId,
-  cart,
-  products,
-  totalCents,
-  onChange,
-  onClose,
-  onSold,
-}: {
-  sessionId: string;
-  congregationId: string;
-  cart: Cart;
-  products: ReadonlyMap<string, ProductView>;
-  totalCents: number;
-  onChange: (id: string, delta: number) => void;
-  onClose: () => void;
-  onSold: (message: string) => void;
-}) {
-  const { sell } = useCanteenMutations();
-  const [method, setMethod] = useState<PaymentMethod>('CASH');
-  const [received, setReceived] = useState('');
-  const [member, setMember] = useState<PickedMember | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const credit = useMemberCredit(
-    method === 'CREDIT' ? congregationId : null,
-    member?.id ?? null,
-  );
-  const receivedCents = parseMoney(received);
-  const change =
-    receivedCents === null ? null : changeFor(receivedCents, totalCents);
-  // As notas que mais aparecem na gaveta, só as que cobrem o total: um toque e o troco aparece.
-  const quick = [
-    totalCents,
-    ...[1000, 2000, 5000, 10000].filter((v) => v > totalCents).slice(0, 3),
-  ];
-
-  function confirm(event: FormEvent) {
-    event.preventDefault();
-    if (method === 'CREDIT' && !member) {
-      return setError('Escolha o membro do fiado.');
-    }
-    if (method === 'CASH' && received.trim() !== '' && change === null) {
-      return setError('O valor recebido não cobre o total.');
-    }
-    sell.mutate(
-      {
-        sessionId,
-        items: Object.entries(cart).map(([productId, quantity]) => ({
-          productId,
-          quantity,
-        })),
-        method,
-        memberId: method === 'CREDIT' ? member!.id : null,
-      },
-      {
-        onSuccess: (sale) => {
-          onSold(
-            `Venda de ${formatMoney(sale.totalCents)} registrada (${METHOD_LABELS[method]})${
-              method === 'CASH' && change
-                ? `. Troco: ${formatMoney(change)}`
-                : ''
-            }.`,
-          );
-          onClose();
-        },
-        onError: (e) => setError(errorText(e)),
-      },
-    );
-  }
-
-  return (
-    <BottomSheet title={`Cobrar ${formatMoney(totalCents)}`} onClose={onClose}>
-      <form onSubmit={confirm} className="grid gap-4">
-        {error && <ErrorAlert>{error}</ErrorAlert>}
-        <CartList cart={cart} products={products} onChange={onChange} />
-        <fieldset>
-          <legend className="text-sm font-bold">Forma de pagamento</legend>
-          <div className="mt-2 grid grid-cols-4 gap-1.5">
-            {METHODS.map((m) => (
-              <label
-                key={m}
-                className={`relative flex min-h-13 cursor-pointer items-center justify-center rounded-[14px] px-1 text-sm font-bold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold-ink ${
-                  method === m ? 'bg-brand text-gold' : 'bg-track text-ink'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="forma-pagamento"
-                  className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-                  checked={method === m}
-                  onChange={() => {
-                    setError(null);
-                    setMethod(m);
-                  }}
-                />
-                {METHOD_LABELS[m]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {method === 'CASH' && (
-          <>
-            <div
-              role="group"
-              aria-label="Valor recebido rápido"
-              className="flex flex-wrap gap-1.5"
-            >
-              {quick.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={receivedCents === v}
-                  onClick={() =>
-                    setReceived((v / 100).toFixed(2).replace('.', ','))
-                  }
-                  className="min-h-11 rounded-full bg-track px-3.5 font-bold aria-pressed:bg-gold-tint aria-pressed:text-gold-ink aria-pressed:ring-2 aria-pressed:ring-gold aria-pressed:ring-inset"
-                >
-                  {v === totalCents ? 'Exato' : formatMoney(v)}
-                </button>
-              ))}
-            </div>
-            <Field
-              id="venda-recebido"
-              label="Valor recebido (R$)"
-              hint="Opcional: para calcular o troco."
-            >
-              {(props) => (
-                <input
-                  {...props}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={received}
-                  onChange={(e) => setReceived(e.target.value)}
-                  className={fieldClass}
-                />
-              )}
-            </Field>
-            {change !== null && (
-              <p
-                className="flex items-baseline justify-between rounded-[14px] bg-mint-tint px-3.5 py-3 font-extrabold text-mint-ink"
-                aria-live="polite"
-              >
-                <span>Troco:</span>
-                <span className="text-[22px] tabular-nums">
-                  {formatMoney(change)}
-                </span>
-              </p>
-            )}
-          </>
-        )}
-
-        {method === 'CREDIT' && (
-          <>
-            <MemberSearch
-              id="venda-membro"
-              label="Membro do fiado"
-              congregationId={congregationId}
-              member={member}
-              onChange={(m) => {
-                setError(null);
-                setMember(m);
-              }}
-              useSearch={useCanteenMemberSearch}
-            />
-            {credit.data && (
-              <p className="text-sm" aria-live="polite">
-                {credit.data.debtCents === 0
-                  ? 'Não deve nada na Cantina.'
-                  : `Deve ${formatMoney(credit.data.debtCents)} desde ${brDate(credit.data.oldestOpenDate!)}.`}
-                {credit.data.limitCents !== null &&
-                  ` Limite: ${formatMoney(credit.data.limitCents)}.`}
-              </p>
-            )}
-          </>
-        )}
-
-        <div className="grid grid-cols-[auto_1fr] gap-2">
-          <button
-            type="button"
-            className={secondaryButtonClass}
-            onClick={onClose}
-          >
-            Voltar
-          </button>
-          <button
-            type="submit"
-            className={`${saleButtonClass} h-14`}
-            disabled={sell.isPending}
-          >
-            <Icon name="check" />
-            Confirmar venda
-          </button>
-        </div>
-      </form>
-    </BottomSheet>
   );
 }
 

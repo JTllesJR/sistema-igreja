@@ -1,6 +1,6 @@
 # ADR 0033 — Cantina: pedidos, clientes da Cantina, categorias e fotos
 
-- **Status:** aceita (fatias 1 e 2 implementadas; fatia 3 planejada)
+- **Status:** aceita (fatias 1, 2 e 3 implementadas)
 - **Data:** 2026-11-25
 - **Ajusta:** ADR 0027 (Cantina). Desenho completo, com as alternativas e as decisões de cada ponto:
   [`docs/superpowers/specs/2026-11-25-cantina-pedidos-design.md`](../superpowers/specs/2026-11-25-cantina-pedidos-design.md).
@@ -43,7 +43,17 @@ só tem nome, preço e ativo; e só membros aparecem como cliente.
    `/canteen/customers` (listar, cadastrar, editar, apagar) e `/canteen/buyers` (a busca única: membros pela consulta mínima do
    `members` e clientes, numa lista só); tela **Clientes** no "Mais" da Cantina. Leituras auditadas antes de devolver; a trilha
    só guarda ids e contagens. Apagar é de vez nesta fatia (LGPD); com pedidos (fatia 3), vira anonimizar.
-3. **Pedidos** — plano próprio.
+3. **Pedidos — feita.** Tabelas `canteen_order` (número curto por congregação, comprador em exatamente uma de três formas:
+   membro, cliente ou nome livre, com CHECK no banco) e `canteen_order_item` (preço guardado quando o item entrou);
+   `canteen_sale.order_id`. Rotas `/canteen/orders` (listar abertos ou recebidos num dia, contar abertos, criar, mudar,
+   cancelar e receber). Vender termina em "Escolher cliente"; tela **Pedidos** (abas Em aberto e Recebidos hoje, faixa dos
+   dias anteriores); bolinha no atalho; aviso no fechamento. Apagar cliente que tem pedido vira anonimizar.
+   - *Ajuste no desenho:* o pedido **não guarda** a situação "recebido" nem o `sale_id`. Recebido é derivado: existe venda
+     **não cancelada** com aquele `order_id`. Um índice único parcial (`order_id` onde `cancelled_at` é nulo) garante no
+     banco que só uma venda vale por pedido, mesmo com dois "Receber" ao mesmo tempo (o segundo recebe 409). Cancelar a
+     venda (caso de uso que já existia) reabre o pedido sem nenhuma linha nova de código, porque não há estado para
+     sincronizar. *Descartado:* a situação `RECEIVED` com `sale_id`, que exigiria mudar o cancelamento da venda para
+     atualizar o pedido na mesma transação, e duas fontes da mesma verdade podendo divergir.
 
 ## Consequências
 

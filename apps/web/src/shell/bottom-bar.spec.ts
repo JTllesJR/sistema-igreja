@@ -38,13 +38,13 @@ describe('bottomBarFor (ADR 0032, item 3)', () => {
       icon: 'dollar',
       to: '/cantina/vender',
     });
-    expect(shortcuts(canteen)).toEqual(['Cantina', 'Fiado', 'Cardápio']);
+    expect(shortcuts(canteen)).toEqual(['Cantina', 'Pedidos', 'Fiado']);
   });
 
   it('só da Cantina, mas sem vender: atalhos sem o botão do centro', () => {
     const viewer = user(role('Cantina', ['canteen:read'], 'c1'));
     expect(bottomBarFor(viewer, 'hq').center).toBeNull();
-    expect(shortcuts(viewer)).toEqual(['Cantina', 'Fiado', 'Cardápio']);
+    expect(shortcuts(viewer)).toEqual(['Cantina', 'Pedidos', 'Fiado']);
   });
 
   it('o Administrador lança no centro (Entrada e Saída) e tem 3 atalhos', () => {

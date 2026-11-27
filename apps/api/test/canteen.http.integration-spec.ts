@@ -353,3 +353,93 @@ describe('Cantina, clientes (ADR 0033): API + PostgreSQL', () => {
     expect(list.body).toEqual([]);
   });
 });
+
+describe('Cantina, pedidos (ADR 0033): API + PostgreSQL', () => {
+  it('pedido para um nome digitado: edita, recebe, cancelar a venda reabre; fiado para nome é 422', async () => {
+    const mine = await church('Igreja Central', 'admin@central.com');
+    const server = app.getHttpServer();
+    const sede = mine.headquartersId;
+    const register = await request(server)
+      .post('/canteen/register')
+      .set(mine.auth)
+      .send({ congregationId: sede, date: '2026-11-26', openingCents: 5000 })
+      .expect(201);
+    const sessionId = register.body.id as string;
+    const product = async (name: string, priceCents: number) =>
+      (
+        await request(server)
+          .post('/canteen/products')
+          .set(mine.auth)
+          .send({ congregationId: sede, name, priceCents })
+          .expect(201)
+      ).body.id as string;
+    const pastel = await product('Pastel', 700);
+    const suco = await product('Suco', 500);
+
+    const order = await request(server)
+      .post('/canteen/orders')
+      .set(mine.auth)
+      .send({
+        sessionId,
+        buyer: { kind: 'name', name: 'Lia Visitante' },
+        items: [{ productId: pastel, quantity: 1 }],
+      })
+      .expect(201);
+    expect(order.body).toMatchObject({
+      number: 1,
+      status: 'OPEN',
+      totalCents: 700,
+    });
+    const id = order.body.id as string;
+
+    await request(server)
+      .put(`/canteen/orders/${id}`)
+      .set(mine.auth)
+      .send({
+        items: [
+          { productId: pastel, quantity: 1 },
+          { productId: suco, quantity: 2 },
+        ],
+      })
+      .expect(200);
+    await request(server)
+      .post(`/canteen/orders/${id}/receive`)
+      .set(mine.auth)
+      .send({ sessionId, method: 'CREDIT' })
+      .expect(422);
+    const received = await request(server)
+      .post(`/canteen/orders/${id}/receive`)
+      .set(mine.auth)
+      .send({ sessionId, method: 'CASH' })
+      .expect(200);
+    expect(received.body.totalCents).toBe(1700);
+    const today = await request(server)
+      .get('/canteen/orders')
+      .query({ congregationId: sede, view: 'received', date: '2026-11-26' })
+      .set(mine.auth)
+      .expect(200);
+    expect(today.body).toEqual([
+      expect.objectContaining({ id, status: 'RECEIVED' }),
+    ]);
+
+    await request(server)
+      .post(`/canteen/sales/${received.body.saleId as string}/cancel`)
+      .set(mine.auth)
+      .send({ reason: 'recebido na forma errada' })
+      .expect(204);
+    const open = await request(server)
+      .get('/canteen/orders')
+      .query({ congregationId: sede, view: 'open' })
+      .set(mine.auth)
+      .expect(200);
+    expect(open.body).toEqual([
+      expect.objectContaining({ id, status: 'OPEN' }),
+    ]);
+    const count = await request(server)
+      .get('/canteen/orders/open-count')
+      .query({ congregationId: sede })
+      .set(mine.auth)
+      .expect(200);
+    expect(count.body).toEqual({ count: 1 });
+  });
+});

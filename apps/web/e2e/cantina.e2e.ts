@@ -31,6 +31,11 @@ const toSell = (page: Page) =>
     .getByRole('navigation', { name: 'Atalhos' })
     .getByRole('link', { name: 'Vender' })
     .click();
+// A venda rápida (ADR 0033): "Escolher cliente" e o atalho "Sem nome, receber agora" abrem a folha de cobrar.
+async function quickSale(page: Page) {
+  await bar(page).getByRole('button', { name: 'Escolher cliente' }).click();
+  await page.getByRole('button', { name: 'Sem nome, receber agora' }).click();
+}
 async function toRegister(page: Page) {
   await page.getByRole('button', { name: 'Mais', exact: true }).click();
   await page
@@ -58,6 +63,7 @@ test('C1 · Cantina no celular: só a Cantina, cardápio e estoque', async ({
     ).toHaveText([
       'Cantina',
       'Vender',
+      'Pedidos',
       'Caixa',
       'Fiado',
       'Clientes',
@@ -311,7 +317,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await expect(grid(page)).not.toContainText('Suco');
     await page.getByLabel('Buscar produto').fill('');
 
-    await bar(page).getByRole('button', { name: 'Cobrar' }).click();
+    await quickSale(page);
     const pay = page.getByRole('dialog', { name: /Cobrar/ });
     await pay.getByLabel('Valor recebido (R$)').fill('20');
     await expect(pay).toContainText(brl('3,50'));
@@ -331,7 +337,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await grid(page)
       .getByRole('button', { name: /^Coxinha/ })
       .click();
-    await bar(page).getByRole('button', { name: 'Cobrar' }).click();
+    await quickSale(page);
     const pay = page.getByRole('dialog', { name: /Cobrar/ });
     await pay.getByLabel('Fiado').check();
     await pay.getByLabel('Membro do fiado').fill('Ana');
@@ -400,7 +406,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await grid(page)
       .getByRole('button', { name: /^Coxinha/ })
       .click();
-    await bar(page).getByRole('button', { name: 'Cobrar' }).click();
+    await quickSale(page);
     const pay = page.getByRole('dialog', { name: /Cobrar/ });
     await pay.getByLabel('Fiado').check();
     await pay.getByLabel('Membro do fiado').fill('Ana');
@@ -413,6 +419,39 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await pay.getByRole('button', { name: 'Voltar' }).click();
     // O carrinho continua: dá para cobrar de outro jeito.
     await expect(bar(page)).toContainText('1 item');
+  });
+
+  await test.step('C2.8 pedido para a Lia (cliente): a bolinha, Pedidos, mais um item e Receber; sem fiado (ADR 0033)', async () => {
+    // O carrinho da C2.7 (uma coxinha) vira o pedido da Lia Visitante, cliente cadastrada na C2.1c.
+    await bar(page).getByRole('button', { name: 'Escolher cliente' }).click();
+    const picker = page.getByRole('dialog', { name: 'Quem está comprando?' });
+    await picker.getByLabel('Nome de quem compra').fill('Lia');
+    await picker
+      .getByRole('list', { name: 'Encontrados' })
+      .getByRole('button', { name: /Lia Visitante/ })
+      .click();
+    await expect(main(page)).toContainText('Pedido Nº 1 de Lia Visitante');
+    await expect(bar(page)).toHaveCount(0);
+
+    const shortcuts = page.getByRole('navigation', { name: 'Atalhos' });
+    await expect(
+      shortcuts.getByRole('link', { name: /1 aberto/ }),
+    ).toBeVisible();
+    await shortcuts.getByRole('link', { name: /Pedidos/ }).click();
+    const orders = page.getByRole('list', { name: 'Pedidos' });
+    await orders.getByRole('button', { name: /Nº 1 · Lia Visitante/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Pedido Nº 1' });
+    await sheet.getByRole('button', { name: 'Mais um Coxinha' }).click();
+    await expect(sheet).toContainText(brl('12,00'));
+    await sheet.getByRole('button', { name: /^Receber/ }).click();
+    const pay = page.getByRole('dialog', { name: /Receber/ });
+    // Lia não é membro: o fiado fica desativado, com o motivo escrito.
+    await expect(pay.getByLabel('Fiado')).toBeDisabled();
+    await expect(pay).toContainText('Fiado só para membro.');
+    await pay.getByRole('button', { name: 'Confirmar recebimento' }).click();
+    await expect(main(page)).toContainText('Pedido Nº 1 recebido');
+    await page.getByRole('tab', { name: 'Recebidos hoje' }).click();
+    await expect(orders).toContainText('Lia Visitante');
   });
 });
 
@@ -467,17 +506,18 @@ test('C3 · Cantina no celular: movimentos, fechamento, relatório e a Tesoureir
     await dialog.getByRole('button', { name: 'Estornar' }).click();
     await expect(movements(page)).toContainText('Estornado');
     await expect(movements(page)).toContainText('Estorno: não veio troco');
-    // Gaveta: R$ 50,00 + 20 − 20 (estorno) − 30 = R$ 20,00; a despesa foi por PIX.
+    // Gaveta: R$ 50,00 + 20 − 20 (estorno) − 30 = R$ 20,00, mais os R$ 12,00 do pedido da Lia (C2.8) = R$ 32,00;
+    // a despesa foi por PIX.
     await expect(
       page.getByRole('region', { name: 'Resumo do caixa' }),
-    ).toContainText(brl('20,00'));
+    ).toContainText(brl('32,00'));
   });
 
-  await test.step('C3.2 fecha contando R$ 19: falta de R$ 1; o caixa para de vender', async () => {
+  await test.step('C3.2 fecha contando R$ 31: falta de R$ 1; o caixa para de vender', async () => {
     await page.getByRole('button', { name: 'Fechar o caixa' }).click();
     const dialog = page.getByRole('dialog', { name: 'Fechar o caixa' });
-    await expect(dialog).toContainText(brl('20,00'));
-    await dialog.getByLabel('Dinheiro contado (R$)').fill('19');
+    await expect(dialog).toContainText(brl('32,00'));
+    await dialog.getByLabel('Dinheiro contado (R$)').fill('31');
     await expect(dialog).toContainText(/Falta de R\$\s?1,00/);
     await dialog.getByLabel('Observação (opcional)').fill('faltou uma moeda');
     await dialog.getByRole('button', { name: 'Fechar o caixa' }).click();

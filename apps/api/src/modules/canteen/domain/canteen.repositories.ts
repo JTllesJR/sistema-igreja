@@ -6,11 +6,13 @@ import type { CalendarDate } from '../../../shared/domain/calendar-date.js';
 import type { CashEntry } from './cash.js';
 import type { Category, Product, StockMovement, Supply } from './catalog.js';
 import type { Customer } from './customers.js';
+import type { Order } from './orders.js';
 import type {
   CashEntryId,
   CashSessionId,
   CategoryId,
   CustomerId,
+  OrderId,
   CreditPaymentId,
   ProductId,
   SaleId,
@@ -216,4 +218,43 @@ export interface CashEntryRepository {
     organizationId: OrganizationId,
     sessionId: CashSessionId,
   ): Promise<CashEntry[]>;
+}
+
+/** O pedido com a venda que o recebeu (a que vale), ou `null` se ainda está aberto (ADR 0033). */
+export interface OrderWithSale {
+  order: Order;
+  activeSaleId: string | null;
+}
+
+/**
+ * Pedidos da Cantina (ADR 0033). `add` dá o número (maior + 1 na congregação). "Recebido" não é gravado no pedido: é ter
+ * uma venda não cancelada com o `order_id` dele. `save` grava itens, comprador e cancelamento, com versão.
+ */
+export interface OrderRepository {
+  add(order: Order): Promise<void>;
+  save(order: Order): Promise<void>;
+  findById(
+    organizationId: OrganizationId,
+    id: OrderId,
+  ): Promise<OrderWithSale | null>;
+  /** Abertos e sem venda valendo, os mais antigos primeiro. */
+  listOpen(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ): Promise<OrderWithSale[]>;
+  /** Os recebidos por uma venda valendo daquele dia de caixa. */
+  listReceivedOn(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+    date: CalendarDate,
+  ): Promise<OrderWithSale[]>;
+  countOpen(
+    organizationId: OrganizationId,
+    congregationId: CongregationId,
+  ): Promise<number>;
+  /** Algum pedido (de qualquer situação) aponta para este cliente? Então ele se anonimiza em vez de apagar. */
+  hasCustomer(
+    organizationId: OrganizationId,
+    customerId: CustomerId,
+  ): Promise<boolean>;
 }
