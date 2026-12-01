@@ -371,7 +371,7 @@ export class RequestReversalUseCase {
     const now = this.clock.now();
     const occurredOn = command.occurredOn
       ? CalendarDate.parse(command.occurredOn, 'occurredOn')
-      : CalendarDate.fromInstant(now);
+      : CalendarDate.todayAt(now);
 
     const original = await this.entries.findById(
       context.organizationId,

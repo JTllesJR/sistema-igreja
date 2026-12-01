@@ -70,7 +70,7 @@ export class GetDashboardUseCase {
     access: FinanceAccess,
     query: DashboardQuery,
   ): Promise<DashboardView> {
-    const today = CalendarDate.fromInstant(this.clock.now());
+    const today = CalendarDate.todayAt(this.clock.now());
     const from = query.from
       ? CalendarDate.parse(query.from, 'from')
       : CalendarDate.parse(`${today.value.slice(0, 8)}01`, 'from');

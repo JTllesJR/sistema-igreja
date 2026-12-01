@@ -48,6 +48,7 @@ casos de uso, modelo ER, sequências, atividades e estados, distinguindo impleme
 | [0032](adr/0032-visual-vivo-e-barra-inferior.md) | Visual vivo, celular primeiro: cores de apoio, barra inferior com ação central, animação curta em CSS | aceita |
 | [0033](adr/0033-cantina-pedidos-clientes-categorias-fotos.md) | Cantina: pedido separado da venda, clientes da Cantina, categorias e fotos dos produtos (fatias 1 e 2 feitas) | aceita |
 | [0034](adr/0034-padroes-de-tela-no-celular.md) | Padrões de tela no celular: entrada compacta, cabeçalho fixo com o voltar, filtros e ações em folha | aceita |
+| [0035](adr/0035-o-dia-de-hoje-e-o-de-brasilia.md) | O "dia de hoje" é o de Brasília, não o do UTC | aceita |
 
 ## Como usar os ADRs
 Toda decisão estrutural nova vira um ADR curto (contexto, decisão, alternativas, consequências). Se uma decisão mudar,

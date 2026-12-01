@@ -16,6 +16,7 @@ import {
   congId,
   member,
   orgId,
+  NOW,
 } from '../domain/testing/fixtures.js';
 import {
   FakeFinanceAccess,
@@ -579,6 +580,18 @@ describe('GetDashboardUseCase (UC-15 e UC-16)', () => {
         balanceCents: 6_000,
       },
     ]);
+  });
+
+  it('o "mês atual" é o de Brasília: às 22h do último dia ainda é este mês, não o próximo (em UTC)', async () => {
+    const bed = await aTestBed();
+    await aMonth(bed);
+    // De 22/10 12h UTC até 01/11 01h UTC, que em Brasília ainda é 31/10, 22h.
+    bed.clock.advance(Date.parse('2026-11-01T01:00:00Z') - NOW.getTime());
+
+    const view = await bed.dashboard.execute(bed.context, everything(), {});
+
+    expect(view.period).toEqual({ from: '2026-10-01', to: '2026-10-31' });
+    expect(view.totals.incomeCents).toBe(18_000);
   });
 
   it('um período escolhido recorta só aquele intervalo', async () => {

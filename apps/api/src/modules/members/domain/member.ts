@@ -91,7 +91,7 @@ export class Member {
     eventId: MemberEventId;
     now: Date;
   }): Member {
-    const today = CalendarDate.fromInstant(input.now);
+    const today = CalendarDate.todayAt(input.now);
     const birthDate = input.birthDate ?? null;
     if (birthDate?.isAfter(today)) {
       throw new ValidationError(
@@ -182,7 +182,7 @@ export class Member {
   updateProfile(changes: ProfileChanges, now: Date): string[] {
     this.#assertNotAnonymized();
 
-    if (changes.birthDate?.isAfter(CalendarDate.fromInstant(now))) {
+    if (changes.birthDate?.isAfter(CalendarDate.todayAt(now))) {
       throw new ValidationError(
         'birthDate',
         'A data de nascimento não pode estar no futuro.',
@@ -237,7 +237,7 @@ export class Member {
     this.#record({
       id: eventId,
       type: 'STATUS_CHANGE',
-      occurredOn: CalendarDate.fromInstant(now),
+      occurredOn: CalendarDate.todayAt(now),
       notes: null,
       fromStatus: from,
       toStatus: status,
@@ -261,7 +261,7 @@ export class Member {
     this.#record({
       id: eventId,
       type: 'TRANSFER',
-      occurredOn: CalendarDate.fromInstant(now),
+      occurredOn: CalendarDate.todayAt(now),
       notes: null,
       fromCongregationId: from,
       toCongregationId: destination,
@@ -278,7 +278,7 @@ export class Member {
     now: Date;
   }): void {
     this.#assertNotAnonymized();
-    if (input.occurredOn.isAfter(CalendarDate.fromInstant(input.now))) {
+    if (input.occurredOn.isAfter(CalendarDate.todayAt(input.now))) {
       throw new ValidationError(
         'occurredOn',
         'A data do fato não pode estar no futuro.',
@@ -320,7 +320,7 @@ export class Member {
     this.#record({
       id: eventId,
       type: 'ANONYMIZED',
-      occurredOn: CalendarDate.fromInstant(now),
+      occurredOn: CalendarDate.todayAt(now),
       notes: null,
       now,
     });

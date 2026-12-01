@@ -3,6 +3,15 @@ import { ValidationError } from './domain-error.js';
 const FORMAT = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MIN_YEAR = 1900;
 
+// shortcut: fuso único (Brasília) para todas as igrejas, como no ADR 0027 item 10; se houver igreja em outro fuso
+// (Manaus, Acre), o fuso vira um dado da organização.
+const CHURCH_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 /**
  * Data de calendário (sem hora nem fuso), como "2026-10-21". Datas de nascimento e de batismo são DIAS, não instantes:
  * guardá-las como `Date` faria "1990-05-10" virar "1990-05-09" para quem está a oeste de Greenwich.
@@ -38,7 +47,15 @@ export class CalendarDate {
     return new CalendarDate(raw);
   }
 
-  /** O dia (em UTC) de um instante. O Brasil está atrás do UTC, então a data local nunca passa a daqui. */
+  /**
+   * O dia de HOJE para a igreja: a data em Brasília (ADR 0035). Use este para "hoje" (mês atual, data padrão, "não pode
+   * ser no futuro"). Depois das 21h, a data em UTC já é amanhã, e o `fromInstant` daria o dia errado.
+   */
+  static todayAt(instant: Date): CalendarDate {
+    return new CalendarDate(CHURCH_DAY.format(instant));
+  }
+
+  /** O dia (em UTC) de um instante. Serve para datas gravadas à meia-noite UTC; para "hoje", use `todayAt`. */
   static fromInstant(instant: Date): CalendarDate {
     return new CalendarDate(instant.toISOString().slice(0, 10));
   }

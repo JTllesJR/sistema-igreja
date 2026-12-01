@@ -233,7 +233,7 @@ export class LedgerEntry {
       reversesEntryId?: EntryId;
     },
   ): LedgerEntry {
-    if (common.occurredOn.isAfter(CalendarDate.fromInstant(common.now))) {
+    if (common.occurredOn.isAfter(CalendarDate.todayAt(common.now))) {
       throw new ValidationError(
         'occurredOn',
         'A data do lançamento não pode estar no futuro.',
