@@ -4,6 +4,12 @@ import { thrownBy } from '../../../shared/testing/thrown-by.js';
 import { Email } from './email.js';
 
 describe('Email', () => {
+  it('remove caracteres invisíveis que vêm junto ao colar (como o espaço de largura zero)', () => {
+    expect(Email.create('​diretoria@igreja.com﻿').value).toBe(
+      'diretoria@igreja.com',
+    );
+  });
+
   it('normaliza: remove espaços nas pontas e usa minúsculas', () => {
     expect(Email.create('  Joao.Silva@Igreja.COM ').value).toBe(
       'joao.silva@igreja.com',

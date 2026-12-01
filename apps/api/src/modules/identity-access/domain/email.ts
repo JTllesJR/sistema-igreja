@@ -12,7 +12,12 @@ export class Email {
   private constructor(readonly value: string) {}
 
   static create(raw: string): Email {
-    const value = raw.trim().toLowerCase();
+    // Caracteres invisíveis (espaço de largura zero e afins) vêm junto ao colar de PDF, WhatsApp ou planilha.
+    // O `trim` não os tira; se ficassem gravados, ninguém conseguiria digitar o e-mail igual para entrar.
+    const value = raw
+      .replace(/\p{Cf}/gu, '')
+      .trim()
+      .toLowerCase();
 
     if (!isValid(value)) {
       throw new ValidationError('email', 'O e-mail informado é inválido.');
