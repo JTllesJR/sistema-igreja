@@ -527,4 +527,8 @@ export const canteenOrdersQuerySchema = z.discriminatedUnion('view', [
 export type CanteenOrdersQuery = z.infer<typeof canteenOrdersQuerySchema>;
 export const canteenOpenOrdersCountSchema = z.object({
   count: z.number().int(),
+  totalCents: z.number().int(),
+  /** Quando foi feito o pedido aberto mais antigo (o aviso dos dias anteriores); sem pedidos, nulo. */
+  oldestCreatedAt: z.string().nullable(),
 });
+export type CanteenOpenOrders = z.infer<typeof canteenOpenOrdersCountSchema>;

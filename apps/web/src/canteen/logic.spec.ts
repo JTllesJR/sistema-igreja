@@ -1,6 +1,9 @@
 import type { CurrentUser } from '@igreja/contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  barShares,
+  strongestDay,
+  todayStatus,
   cartTotal,
   changeCart,
   debtBadge,
@@ -194,5 +197,30 @@ describe('openSince (pedidos de dias anteriores)', () => {
       days: 1,
       date: '25/11',
     });
+  });
+});
+
+describe('gráficos e tela inicial da Cantina', () => {
+  it('barShares: cada valor em % do maior; tudo zero dá zeros', () => {
+    expect(barShares([500, 250, 0])).toEqual([100, 50, 0]);
+    expect(barShares([300, 100])).toEqual([100, 33]);
+    expect(barShares([0, 0])).toEqual([0, 0]);
+    expect(barShares([])).toEqual([]);
+  });
+
+  it('strongestDay: o de maior total; no empate, o primeiro; sem dias, nulo', () => {
+    const days = [
+      { date: '2026-11-20', totalCents: 1000 },
+      { date: '2026-11-21', totalCents: 3000 },
+      { date: '2026-11-22', totalCents: 3000 },
+    ];
+    expect(strongestDay(days)).toEqual(days[1]);
+    expect(strongestDay([])).toBeNull();
+  });
+
+  it('todayStatus: sem caixa, aberto ou fechado', () => {
+    expect(todayStatus(undefined)).toBe('not-open');
+    expect(todayStatus({ closing: null })).toBe('open');
+    expect(todayStatus({ closing: { countedCents: 0 } })).toBe('closed');
   });
 });

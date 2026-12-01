@@ -440,6 +440,7 @@ describe('Cantina, pedidos (ADR 0033): API + PostgreSQL', () => {
       .query({ congregationId: sede })
       .set(mine.auth)
       .expect(200);
-    expect(count.body).toEqual({ count: 1 });
+    expect(count.body).toMatchObject({ count: 1 });
+    expect(count.body.totalCents).toBeGreaterThan(0);
   });
 });

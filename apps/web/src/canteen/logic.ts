@@ -210,3 +210,27 @@ export function openSince(
   const [, month, day] = created.split('-');
   return { days, date: `${day}/${month}` };
 }
+
+/** A largura de cada barra (0 a 100) em relação à maior. Tudo zero: barras vazias, sem dividir por zero. */
+export function barShares(values: readonly number[]): number[] {
+  const max = Math.max(0, ...values);
+  return values.map((v) => (max === 0 ? 0 : Math.round((v / max) * 100)));
+}
+
+/** O dia mais forte do período (maior total); no empate fica o primeiro. */
+export function strongestDay<T extends { totalCents: number }>(
+  days: readonly T[],
+): T | null {
+  return days.reduce<T | null>(
+    (best, d) => (best === null || d.totalCents > best.totalCents ? d : best),
+    null,
+  );
+}
+
+/** Como está o caixa de hoje, para o cartão da tela inicial. */
+export function todayStatus(
+  session: { closing: unknown } | undefined,
+): 'not-open' | 'open' | 'closed' {
+  if (!session) return 'not-open';
+  return session.closing === null ? 'open' : 'closed';
+}

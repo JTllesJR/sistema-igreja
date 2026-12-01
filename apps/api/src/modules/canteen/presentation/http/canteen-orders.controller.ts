@@ -41,6 +41,7 @@ import {
 import {
   CancelOrderUseCase,
   CountOpenOrdersUseCase,
+  type OpenOrdersSummary,
   CreateOrderUseCase,
   ListOrdersUseCase,
   ReceiveOrderUseCase,
@@ -83,22 +84,16 @@ export class CanteenOrdersController {
   @RequirePermission(CANTEEN_READ)
   @ApiDoc({
     summary:
-      'Quantos pedidos estão abertos (a bolinha da barra): só o número, sem nomes.',
+      'Os pedidos abertos (a bolinha e a tela inicial): quantos, quanto somam e quando foi feito o mais antigo; sem nomes.',
     response: canteenOpenOrdersCountSchema,
   })
   @Get('open-count')
-  async openCount(
+  openCount(
     @CurrentContext() context: RequestContext,
     @CurrentPolicy() policy: AccessPolicy,
     @Query(new ZodValidationPipe(canteenQuerySchema)) query: CanteenQuery,
-  ): Promise<{ count: number }> {
-    return {
-      count: await this.count.execute(
-        context,
-        canteenAccessFrom(policy),
-        query,
-      ),
-    };
+  ): Promise<OpenOrdersSummary> {
+    return this.count.execute(context, canteenAccessFrom(policy), query);
   }
 
   @RequirePermission(CANTEEN_SELL)

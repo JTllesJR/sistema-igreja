@@ -162,7 +162,8 @@ function Shortcut({ item, current }: { item: NavItem; current: boolean }) {
 /** A bolinha dos Pedidos (ADR 0033): quantos estão abertos, como o "Em aberto (48)•" do Nex. Só o número, sem nomes. */
 function OpenOrdersBadge() {
   const choice = useCanteenCongregation();
-  const count = useOpenOrdersCount(choice.selected?.id ?? null).data ?? 0;
+  const count =
+    useOpenOrdersCount(choice.selected?.id ?? null).data?.count ?? 0;
   if (count === 0) return null;
   return (
     <span className="absolute -top-1 right-2 grid h-5 min-w-5 place-items-center rounded-full bg-[#e11d48] px-1 text-[11px] leading-none font-extrabold text-white ring-2 ring-surface">

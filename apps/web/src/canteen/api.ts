@@ -14,6 +14,7 @@ import {
   canteenOrderListSchema,
   canteenOrderReceivedSchema,
   canteenOrderSchema,
+  type CanteenOpenOrders,
   type CanteenBuyerView,
   type CanteenOrderView,
   type CanteenOrdersQuery,
@@ -78,7 +79,7 @@ export interface CanteenApi {
   /** A busca única do pedido: membros e clientes da Cantina (ADR 0033). */
   buyers(congregationId: string, search: string): Promise<CanteenBuyerView[]>;
   orders(query: CanteenOrdersQuery): Promise<CanteenOrderView[]>;
-  openOrders(congregationId: string): Promise<number>;
+  openOrders(congregationId: string): Promise<CanteenOpenOrders>;
   createOrder(request: CreateCanteenOrderRequest): Promise<CanteenOrderView>;
   updateOrder(
     id: string,
@@ -193,14 +194,12 @@ export function createCanteenApi(api: AuthorizedApi): CanteenApi {
         { method: 'GET' },
         canteenOrderListSchema,
       ),
-    openOrders: async (congregationId) =>
-      (
-        await api.request(
-          `/canteen/orders/open-count${toQueryString({ congregationId })}`,
-          { method: 'GET' },
-          canteenOpenOrdersCountSchema,
-        )
-      ).count,
+    openOrders: (congregationId) =>
+      api.request(
+        `/canteen/orders/open-count${toQueryString({ congregationId })}`,
+        { method: 'GET' },
+        canteenOpenOrdersCountSchema,
+      ),
     createOrder: (request) =>
       api.request(
         '/canteen/orders',

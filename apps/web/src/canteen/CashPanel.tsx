@@ -342,7 +342,8 @@ function CloseDialog({
   const { closeRegister } = useCanteenMutations();
   // Pedidos ainda abertos passam para amanhã (ADR 0033): o fechamento avisa, sem impedir.
   const choice = useCanteenCongregation();
-  const openOrders = useOpenOrdersCount(choice.selected?.id ?? null).data ?? 0;
+  const openOrders =
+    useOpenOrdersCount(choice.selected?.id ?? null).data?.count ?? 0;
   const [counted, setCounted] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);

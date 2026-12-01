@@ -25,6 +25,9 @@ const toCanteen = (page: Page) =>
     .getByRole('navigation', { name: 'Atalhos' })
     .getByRole('link', { name: 'Cantina', exact: true })
     .click();
+// Os atalhos da tela inicial da Cantina (embaixo dos cartões de vendas e pedidos).
+const parts = (page: Page) =>
+  page.getByRole('navigation', { name: 'Partes da Cantina' });
 // Vender e Caixa são telas separadas (ADR 0033): o botão do centro leva ao Vender; o Caixa fica no menu "Mais".
 const toSell = (page: Page) =>
   page
@@ -271,7 +274,13 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
   });
 
   await test.step('C2.2 abre o caixa com R$ 50 de troco', async () => {
-    await main(page).getByRole('link', { name: /Caixa/ }).click();
+    // A tela inicial avisa que o caixa não foi aberto (ADR 0033); os atalhos ficam embaixo.
+    await expect(
+      main(page).getByRole('link', { name: /Vendido hoje/ }),
+    ).toContainText('Abrir o caixa');
+    await parts(page)
+      .getByRole('link', { name: /^Caixa/ })
+      .click();
     await page.getByLabel('Troco na gaveta (R$)').fill('50');
     await page.getByRole('button', { name: 'Abrir o caixa' }).click();
     await expect(main(page)).toContainText('Caixa aberto');
@@ -372,7 +381,9 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
 
   await test.step('C2.6 fiado: limite de R$ 5, recebe R$ 2 da Ana por PIX', async () => {
     await toCanteen(page);
-    await main(page).getByRole('link', { name: /Fiado/ }).click();
+    await parts(page)
+      .getByRole('link', { name: /^Fiado/ })
+      .click();
     await expect(main(page)).toContainText('Sem limite');
     await page.getByRole('button', { name: 'Alterar' }).click();
     await page.getByLabel('Novo limite (R$)').fill('5');
@@ -432,6 +443,14 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
       .click();
     await expect(main(page)).toContainText('Pedido Nº 1 de Lia Visitante');
     await expect(bar(page)).toHaveCount(0);
+    // A tela inicial mostra o vendido hoje e o pedido aberto, sem nomes.
+    await toCanteen(page);
+    await expect(
+      main(page).getByRole('link', { name: /Vendido hoje/ }),
+    ).toContainText(/venda/);
+    await expect(
+      main(page).getByRole('link', { name: /Pedidos abertos/ }),
+    ).toContainText('1 aberto');
 
     const shortcuts = page.getByRole('navigation', { name: 'Atalhos' });
     await expect(
@@ -546,6 +565,10 @@ test('C3 · Cantina no celular: movimentos, fechamento, relatório e a Tesoureir
     await expect(
       page.getByRole('region', { name: 'Vendas por produto' }),
     ).toContainText('Coxinha');
+    // Os gráficos (desenho de 2026-11-26): a frase do dia mais forte fica escrita, não só na cor.
+    await expect(
+      page.getByRole('region', { name: 'Vendas por dia' }),
+    ).toContainText('Dia mais forte');
     await expect(
       page.getByRole('region', { name: 'Quem deve (fiado)' }),
     ).toContainText('Ana Teste');

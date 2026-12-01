@@ -491,6 +491,13 @@ export class ListOrdersUseCase {
 }
 
 /** Quantos pedidos abertos (a bolinha da barra): sem nomes, sem trilha. */
+/** O resumo dos pedidos abertos: só números e a data do mais antigo, sem nomes (por isso não vai para a trilha). */
+export interface OpenOrdersSummary {
+  count: number;
+  totalCents: number;
+  oldestCreatedAt: string | null;
+}
+
 export class CountOpenOrdersUseCase {
   constructor(private readonly deps: OrderDeps) {}
 
@@ -498,9 +505,18 @@ export class CountOpenOrdersUseCase {
     context: RequestContext,
     access: CanteenAccess,
     query: { congregationId: string },
-  ): Promise<number> {
+  ): Promise<OpenOrdersSummary> {
     const congregationId = CongregationId.of(query.congregationId);
     if (!access.canRead(congregationId)) throw new CanteenAccessDeniedError();
-    return this.deps.orders.countOpen(context.organizationId, congregationId);
+    // listOpen vem dos mais antigos para os mais novos.
+    const open = await this.deps.orders.listOpen(
+      context.organizationId,
+      congregationId,
+    );
+    return {
+      count: open.length,
+      totalCents: open.reduce((sum, { order }) => sum + order.totalCents, 0),
+      oldestCreatedAt: open[0]?.order.createdAt.toISOString() ?? null,
+    };
   }
 }

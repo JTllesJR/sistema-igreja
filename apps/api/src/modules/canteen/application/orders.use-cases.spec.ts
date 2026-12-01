@@ -77,6 +77,35 @@ const refri = aProduct(2, 'Refri', 500).id;
 const lia = { kind: 'name' as const, name: 'Lia Visitante' };
 
 describe('pedidos da Cantina (ADR 0033)', () => {
+  it('o resumo dos abertos (a tela inicial e a bolinha): quantos, quanto e o mais antigo, sem nomes', async () => {
+    const b = await bed();
+    const first = await b.create.execute(context, cantina, {
+      sessionId: today,
+      buyer: lia,
+      items: [{ productId: pastel, quantity: 2 }],
+    });
+    await b.create.execute(context, cantina, {
+      sessionId: today,
+      buyer: lia,
+      items: [{ productId: refri, quantity: 1 }],
+    });
+    const cancelled = await b.create.execute(context, cantina, {
+      sessionId: today,
+      buyer: lia,
+      items: [{ productId: refri, quantity: 3 }],
+    });
+    await b.cancel.execute(context, cantina, cancelled.id);
+    expect(
+      await b.count.execute(context, cantina, {
+        congregationId: first.congregationId,
+      }),
+    ).toEqual({
+      count: 2,
+      totalCents: 1900,
+      oldestCreatedAt: NOW.toISOString(),
+    });
+  });
+
   it('cria com o preço do cardápio; sem caixa aberto, recusa', async () => {
     const b = await bed();
     const order = await b.create.execute(context, cantina, {
@@ -138,7 +167,7 @@ describe('pedidos da Cantina (ADR 0033)', () => {
       await b.count.execute(context, cantina, {
         congregationId: order.congregationId,
       }),
-    ).toBe(0);
+    ).toEqual({ count: 0, totalCents: 0, oldestCreatedAt: null });
     expect(
       await rejectionOf(() =>
         b.receive.execute(context, cantina, order.id, {

@@ -106,7 +106,7 @@ export function useOrders(
   });
 }
 
-/** A bolinha da barra: quantos pedidos abertos. Confere de novo a cada minuto e ao voltar para a tela. */
+/** Os pedidos abertos (a bolinha e a tela inicial): quantos, quanto e o mais antigo. Confere de novo a cada minuto e ao voltar para a tela. */
 export function useOpenOrdersCount(congregationId: string | null) {
   const { canteen } = useApis();
   return useQuery({
