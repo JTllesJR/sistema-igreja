@@ -258,7 +258,8 @@ export function CantinaRelatoriosPage() {
         Imprimir
       </button>
 
-      {report.isPending && congregationId !== null ? (
+      {/* Também enquanto a congregação carrega: sem isso a tela fica um instante vazia, sem dizer que vem coisa. */}
+      {choice.loading || (report.isPending && congregationId !== null) ? (
         <p role="status" className="text-sm text-muted">
           Carregando…
         </p>
