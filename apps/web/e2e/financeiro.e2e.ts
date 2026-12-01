@@ -211,11 +211,13 @@ test('B · Tesoureiro da Sede: contas, entrada, saída e cancelamento', async ({
   });
 
   await test.step('B7 valor e data inválidos', async () => {
-    await page.getByLabel('Valor (R$)').fill('12,345');
+    await page.getByLabel('Valor (R$)').fill('0');
     await page.getByLabel('Data').fill(dayFromToday(1));
     await page.getByRole('button', { name: 'Registrar a entrada' }).click();
     await expect(
-      page.getByText('Valor inválido. Use o formato 1.234,56.'),
+      page.getByText(
+        'O valor precisa ser maior que zero e caber no limite de um lançamento.',
+      ),
     ).toBeVisible();
     await expect(
       page.getByText('A data não pode ser no futuro.'),

@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { ApiError } from '../auth/http';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
-import { formatMoney, parseMoney } from '../ui/money';
+import { formatMoney, parseMoney, maskMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
   cardClass,
@@ -276,10 +276,11 @@ function EntryDialog({
         {(props) => (
           <input
             {...props}
-            inputMode="decimal"
+            inputMode="numeric"
+            placeholder="0,00"
             autoComplete="off"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => setAmount(maskMoney(e.target.value))}
             className={fieldClass}
           />
         )}
@@ -394,10 +395,11 @@ function CloseDialog({
         {(props) => (
           <input
             {...props}
-            inputMode="decimal"
+            inputMode="numeric"
+            placeholder="0,00"
             autoComplete="off"
             value={counted}
-            onChange={(e) => setCounted(e.target.value)}
+            onChange={(e) => setCounted(maskMoney(e.target.value))}
             className={fieldClass}
           />
         )}

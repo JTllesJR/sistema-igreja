@@ -10,7 +10,7 @@ import { brDate } from '../sunday-school/logic';
 import { BottomSheet } from '../ui/BottomSheet';
 import { ErrorAlert, Field } from '../ui/Field';
 import { Icon } from '../ui/Icon';
-import { formatMoney, parseMoney } from '../ui/money';
+import { formatMoney, parseMoney, maskMoney } from '../ui/money';
 import {
   fieldClass,
   saleButtonClass,
@@ -247,9 +247,7 @@ export function PayDialog({
                   key={v}
                   type="button"
                   aria-pressed={receivedCents === v}
-                  onClick={() =>
-                    setReceived((v / 100).toFixed(2).replace('.', ','))
-                  }
+                  onClick={() => setReceived(maskMoney(String(v)))}
                   className="min-h-11 rounded-full bg-track px-3.5 font-bold aria-pressed:bg-gold-tint aria-pressed:text-gold-ink aria-pressed:ring-2 aria-pressed:ring-gold aria-pressed:ring-inset"
                 >
                   {v === totalCents ? 'Exato' : formatMoney(v)}
@@ -264,10 +262,11 @@ export function PayDialog({
               {(props) => (
                 <input
                   {...props}
-                  inputMode="decimal"
+                  inputMode="numeric"
+                  placeholder="0,00"
                   autoComplete="off"
                   value={received}
-                  onChange={(e) => setReceived(e.target.value)}
+                  onChange={(e) => setReceived(maskMoney(e.target.value))}
                   className={fieldClass}
                 />
               )}

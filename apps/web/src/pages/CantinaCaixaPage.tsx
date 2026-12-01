@@ -16,7 +16,7 @@ import { ReasonDialog } from '../canteen/ReasonDialog';
 import { today } from '../finance/logic';
 import { brDate } from '../sunday-school/logic';
 import { ErrorAlert, Field } from '../ui/Field';
-import { formatMoney } from '../ui/money';
+import { formatMoney, maskMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
   cardClass,
@@ -172,10 +172,11 @@ function OpenRegister({
         {(props) => (
           <input
             {...props}
-            inputMode="decimal"
+            inputMode="numeric"
+            placeholder="0,00"
             autoComplete="off"
             value={opening}
-            onChange={(e) => setOpening(e.target.value)}
+            onChange={(e) => setOpening(maskMoney(e.target.value))}
             className={fieldClass}
           />
         )}

@@ -1,7 +1,8 @@
 import { Field } from './Field';
+import { maskMoney } from './money';
 import { fieldClass } from './styles';
 
-/** Valor em reais: texto (não `type="number"`, que aceita "1e3" e esconde a vírgula); quem converte é o `parseMoney`. */
+/** Valor em reais: texto (não `type="number"`, que aceita "1e3" e esconde a vírgula); a máscara (`maskMoney`) põe a vírgula e o `parseMoney` converte. */
 export function MoneyField({
   id,
   value,
@@ -14,14 +15,20 @@ export function MoneyField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field id={id} label="Valor (R$)" hint="Ex.: 1.234,56" error={error}>
+    <Field
+      id={id}
+      label="Valor (R$)"
+      hint="Digite só os números: a vírgula entra sozinha."
+      error={error}
+    >
       {(props) => (
         <input
           {...props}
-          inputMode="decimal"
+          inputMode="numeric"
+          placeholder="0,00"
           autoComplete="off"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(maskMoney(e.target.value))}
           className={fieldClass}
         />
       )}

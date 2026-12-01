@@ -12,7 +12,7 @@ import {
 } from '../canteen/queries';
 import { BottomSheet } from '../ui/BottomSheet';
 import { ErrorAlert, Field } from '../ui/Field';
-import { formatMoney, parseMoney } from '../ui/money';
+import { formatMoney, parseMoney, maskMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
   cardClass,
@@ -283,7 +283,7 @@ function ProductForm({
   const { createProduct, updateProduct } = useCanteenMutations();
   const [name, setName] = useState(initial?.name ?? '');
   const [price, setPrice] = useState(
-    initial ? formatMoney(initial.priceCents) : '',
+    initial ? maskMoney(String(initial.priceCents)) : '',
   );
   const [active, setActive] = useState(initial?.active ?? true);
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '');
@@ -352,16 +352,17 @@ function ProductForm({
       <Field
         id={`${prefix}-preco`}
         label="Preço (R$)"
-        hint="Ex.: 7,00"
+        hint="Digite só os números: 700 vira 7,00."
         error={errors['priceCents']}
       >
         {(props) => (
           <input
             {...props}
-            inputMode="decimal"
+            inputMode="numeric"
+            placeholder="0,00"
             autoComplete="off"
             value={price}
-            onChange={(e) => setPrice(e.target.value)}
+            onChange={(e) => setPrice(maskMoney(e.target.value))}
             className={fieldClass}
           />
         )}

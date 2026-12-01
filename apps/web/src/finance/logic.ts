@@ -100,7 +100,7 @@ export function validateEntry(
     errors['amountCents'] =
       form.amount.trim() === ''
         ? 'Informe o valor.'
-        : 'Valor inválido. Use o formato 1.234,56.';
+        : 'O valor precisa ser maior que zero e caber no limite de um lançamento.';
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.occurredOn)) {
     errors['occurredOn'] = 'Informe a data.';

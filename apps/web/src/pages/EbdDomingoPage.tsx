@@ -8,7 +8,7 @@ import { brDate } from '../sunday-school/logic';
 import { useLesson, useSundaySchoolMutations } from '../sunday-school/queries';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
-import { formatMoney, parseMoney } from '../ui/money';
+import { parseMoney, maskMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
   backLinkClass,
@@ -180,7 +180,9 @@ function ClassRoll({
   );
   const [visitors, setVisitors] = useState(String(entry.record?.visitors ?? 0));
   const [offering, setOffering] = useState(
-    entry.record?.offeringCents ? formatMoney(entry.record.offeringCents) : '',
+    entry.record?.offeringCents
+      ? maskMoney(String(entry.record.offeringCents))
+      : '',
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const prefix = `classe-${entry.classId}`;
@@ -194,7 +196,8 @@ function ClassRoll({
     }
     const cents = offeringOf(offering);
     if (cents === null)
-      found['offeringCents'] = 'Valor inválido. Use 1.234,56.';
+      found['offeringCents'] =
+        'Valor inválido: maior que o limite de um lançamento.';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     recordClass.mutate(
@@ -289,11 +292,12 @@ function ClassRoll({
             {(props) => (
               <input
                 {...props}
-                inputMode="decimal"
+                inputMode="numeric"
+                placeholder="0,00"
                 autoComplete="off"
                 disabled={!editable}
                 value={offering}
-                onChange={(e) => setOffering(e.target.value)}
+                onChange={(e) => setOffering(maskMoney(e.target.value))}
                 className={`${fieldClass} w-40`}
               />
             )}

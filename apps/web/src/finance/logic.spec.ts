@@ -139,7 +139,7 @@ describe('validateEntry e conversões', () => {
 
   it('aponta cada campo com a chave que a API usa', () => {
     const errors = validateEntry(
-      { ...emptyEntryForm(''), amount: '12.34' },
+      { ...emptyEntryForm(''), amount: '0,00' },
       { needsCategory: true },
     );
     expect(Object.keys(errors).sort()).toEqual([
@@ -148,7 +148,7 @@ describe('validateEntry e conversões', () => {
       'categoryId',
       'occurredOn',
     ]);
-    expect(errors['amountCents']).toContain('1.234,56');
+    expect(errors['amountCents']).toContain('maior que zero');
   });
 
   it('saldo inicial não pede categoria; data no futuro é recusada', () => {

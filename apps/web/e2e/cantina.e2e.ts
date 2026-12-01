@@ -281,7 +281,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
     await parts(page)
       .getByRole('link', { name: /^Caixa/ })
       .click();
-    await page.getByLabel('Troco na gaveta (R$)').fill('50');
+    await page.getByLabel('Troco na gaveta (R$)').fill('50,00');
     await page.getByRole('button', { name: 'Abrir o caixa' }).click();
     await expect(main(page)).toContainText('Caixa aberto');
     // O Caixa não mostra produto nenhum: vender é na tela do Vender (ADR 0033).
@@ -328,7 +328,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
 
     await quickSale(page);
     const pay = page.getByRole('dialog', { name: /Cobrar/ });
-    await pay.getByLabel('Valor recebido (R$)').fill('20');
+    await pay.getByLabel('Valor recebido (R$)').fill('20,00');
     await expect(pay).toContainText(brl('3,50'));
     await pay.getByRole('button', { name: 'Confirmar venda' }).click();
     await expect(main(page)).toContainText('Troco: R$');
@@ -386,7 +386,7 @@ test('C2 · Cantina no celular: caixa rápido, troco, fiado, cancelamento e limi
       .click();
     await expect(main(page)).toContainText('Sem limite');
     await page.getByRole('button', { name: 'Alterar' }).click();
-    await page.getByLabel('Novo limite (R$)').fill('5');
+    await page.getByLabel('Novo limite (R$)').fill('5,00');
     await page.getByRole('button', { name: 'Salvar limite' }).click();
     await expect(main(page)).toContainText('Limite do fiado: R$');
 
@@ -511,9 +511,9 @@ test('C3 · Cantina no celular: movimentos, fechamento, relatório e a Tesoureir
       await openForm.fill('50');
       await page.getByRole('button', { name: 'Abrir o caixa' }).click();
     }
-    await entry(page, 'Reforço', '20', 'troco da tesouraria');
-    await entry(page, 'Sangria', '30', 'levado à tesouraria');
-    await entry(page, 'Despesa', '8', 'gelo');
+    await entry(page, 'Reforço', '20,00', 'troco da tesouraria');
+    await entry(page, 'Sangria', '30,00', 'levado à tesouraria');
+    await entry(page, 'Despesa', '8,00', 'gelo');
     await movements(page)
       .getByRole('listitem')
       .filter({ hasText: 'Reforço' })
@@ -536,7 +536,7 @@ test('C3 · Cantina no celular: movimentos, fechamento, relatório e a Tesoureir
     await page.getByRole('button', { name: 'Fechar o caixa' }).click();
     const dialog = page.getByRole('dialog', { name: 'Fechar o caixa' });
     await expect(dialog).toContainText(brl('32,00'));
-    await dialog.getByLabel('Dinheiro contado (R$)').fill('31');
+    await dialog.getByLabel('Dinheiro contado (R$)').fill('31,00');
     await expect(dialog).toContainText(/Falta de R\$\s?1,00/);
     await dialog.getByLabel('Observação (opcional)').fill('faltou uma moeda');
     await dialog.getByRole('button', { name: 'Fechar o caixa' }).click();

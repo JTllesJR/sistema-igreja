@@ -22,7 +22,7 @@ import { today } from '../finance/logic';
 import { brDate } from '../sunday-school/logic';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
-import { formatMoney, parseMoney } from '../ui/money';
+import { formatMoney, parseMoney, maskMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
   cardClass,
@@ -246,10 +246,11 @@ function CreditLimit({
             {(props) => (
               <input
                 {...props}
-                inputMode="decimal"
+                inputMode="numeric"
+                placeholder="0,00"
                 autoComplete="off"
                 value={value}
-                onChange={(e) => setValue(e.target.value)}
+                onChange={(e) => setValue(maskMoney(e.target.value))}
                 className={fieldClass}
               />
             )}
@@ -427,9 +428,7 @@ function ReceiveDialog({
   onDone: (message: string) => void;
 }) {
   const { receivePayment } = useCanteenMutations();
-  const [amount, setAmount] = useState(
-    (debtCents / 100).toFixed(2).replace('.', ','),
-  );
+  const [amount, setAmount] = useState(maskMoney(String(debtCents)));
   const [method, setMethod] = useState<ReceiptMethod>('PIX');
   const [error, setError] = useState<string | null>(null);
 
@@ -465,10 +464,11 @@ function ReceiveDialog({
         {(props) => (
           <input
             {...props}
-            inputMode="decimal"
+            inputMode="numeric"
+            placeholder="0,00"
             autoComplete="off"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => setAmount(maskMoney(e.target.value))}
             className={fieldClass}
           />
         )}

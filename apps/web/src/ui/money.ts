@@ -33,3 +33,23 @@ export function parseMoney(text: string): number | null {
   const cents = Number(whole) * 100 + Number(fraction);
   return cents >= 1 && cents <= MAX_ENTRY_CENTS ? cents : null;
 }
+
+// Quantos dígitos cabem no maior valor aceito: mais que isso o campo simplesmente não aceita.
+const MAX_DIGITS = String(MAX_ENTRY_CENTS).length;
+
+/**
+ * Máscara de dinheiro "de caixa eletrônico": a pessoa só digita números e eles entram pela direita, como centavos
+ * ("5" -> "0,05", "500" -> "5,00", "123456" -> "1.234,56"). Recebe o texto do campo já com a tecla nova e devolve o
+ * texto formatado, que o `parseMoney` lê. Vale também para valores iniciais: `maskMoney(String(cents))`.
+ */
+export function maskMoney(text: string): string {
+  const digits = text.replace(/\D/g, '');
+  const significant = digits.replace(/^0+/, '').slice(0, MAX_DIGITS);
+  // Só zeros: "0" digitado vira "0,00" (o troco ou o contado podem ser zero); apagar a partir de "0,00" deixa "0,0",
+  // com 2 zeros, e aí o campo esvazia, senão nunca daria para limpá-lo.
+  if (significant === '')
+    return digits === '' || digits.length === 2 ? '' : '0,00';
+  const padded = significant.padStart(3, '0');
+  const whole = padded.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${whole},${padded.slice(-2)}`;
+}

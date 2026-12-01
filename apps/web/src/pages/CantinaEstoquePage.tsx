@@ -18,7 +18,7 @@ import { today } from '../finance/logic';
 import { brDate } from '../sunday-school/logic';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorAlert, Field } from '../ui/Field';
-import { formatMoney, parseMoney } from '../ui/money';
+import { formatMoney, parseMoney, maskMoney } from '../ui/money';
 import { Badge, Notice } from '../ui/Notice';
 import {
   cardClass,
@@ -401,10 +401,11 @@ function SupplyForm({
           {(props) => (
             <input
               {...props}
-              inputMode="decimal"
+              inputMode="numeric"
+              placeholder="0,00"
               autoComplete="off"
               value={cost}
-              onChange={(e) => setCost(e.target.value)}
+              onChange={(e) => setCost(maskMoney(e.target.value))}
               className={fieldClass}
             />
           )}
