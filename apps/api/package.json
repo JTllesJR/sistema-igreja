@@ -33,7 +33,7 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "swagger-ui-dist": "5.33.1",
+    "swagger-ui-dist": "5.34.0",
     "uuid": "^14.0.3",
     "zod": "catalog:"
   },
